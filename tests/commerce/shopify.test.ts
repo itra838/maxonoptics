@@ -135,9 +135,16 @@ describe('catalog reads', () => {
   it('getProductBySku requires an exact variant sku match', async () => {
     const { provider, calls } = make([ok({ products: { nodes: [productFx] } }), ok({ products: { nodes: [productFx] } }), ok({ products: { nodes: [] } })])
     expect((await provider.getProductBySku('ASK-91F'))?.handle).toBe('askar-91f')
-    expect(calls[0].body.variables.query).toBe('sku:ASK-91F')
+    expect(calls[0].body.variables).toEqual({ query: 'sku:ASK-91F', first: 10 })
     expect(await provider.getProductBySku('ASK-91')).toBeNull()
     expect(await provider.getProductBySku('NOPE')).toBeNull()
+  })
+
+  it('getProductBySku skips prefix matches ranked ahead of the exact SKU', async () => {
+    const prefix = { ...productFx, id: 'gid://shopify/Product/2', handle: 'askar-91f-pro', variants: { nodes: [{ ...productFx.variants.nodes[0], sku: 'ASK-91F' }] } }
+    const exact = { ...productFx, handle: 'ask-91' , variants: { nodes: [{ ...productFx.variants.nodes[0], sku: 'ASK-91' }] } }
+    const { provider } = make([ok({ products: { nodes: [prefix, exact] } })])
+    expect((await provider.getProductBySku('ASK-91'))?.handle).toBe('ask-91')
   })
 
   it('maps collections and a collection with products', async () => {
@@ -197,6 +204,33 @@ describe('cart', () => {
     await provider.addToCart([{ merchandiseId: variantFx.id, quantity: 1 }])
     expect(calls.map(op)).toEqual(['VariantNodes', 'GetCart', 'CartCreate', 'CartAttributesUpdate'])
     expect(s.data.get(KEY)).toBe(CART_ID)
+  })
+
+  it('addToCart recreates the cart when cartLinesAdd reports it gone (cart: null)', async () => {
+    const s = memStorage('gid://shopify/Cart/old')
+    const { provider, calls } = make([variantNodes, ok({ cart: cartFx }), ok({ cartLinesAdd: { cart: null, userErrors: [] } }), cartResult('cartCreate'), cartResult('cartAttributesUpdate')], s)
+    await provider.addToCart([{ merchandiseId: variantFx.id, quantity: 1 }])
+    expect(calls.map(op)).toEqual(['VariantNodes', 'GetCart', 'CartLinesAdd', 'CartCreate', 'CartAttributesUpdate'])
+    expect(calls[3].body.variables.input.lines).toEqual(calls[2].body.variables.lines)
+    expect(s.data.get(KEY)).toBe(CART_ID)
+  })
+
+  it('addToCart treats a cart-not-found userError as stale and retries once', async () => {
+    const s = memStorage(CART_ID)
+    const gone: Reply = ok({ cartLinesAdd: { cart: null, userErrors: [{ message: 'The specified cart does not exist.', code: 'INVALID' }] } })
+    const { provider, calls } = make([variantNodes, ok({ cart: cartFx }), gone, cartResult('cartCreate'), cartResult('cartAttributesUpdate')], s)
+    await provider.addToCart([{ merchandiseId: variantFx.id, quantity: 1 }])
+    expect(calls.map(op)).toContain('CartCreate')
+  })
+
+  it('updateCartLines / removeCartLines on a stale id throw NOT_FOUND and clear the id', async () => {
+    const gone = (name: string): Reply => ok({ [name]: { cart: null, userErrors: [] } })
+    const a = memStorage(CART_ID)
+    await expect(make([gone('cartLinesUpdate')], a).provider.updateCartLines([{ id: 'l', quantity: 2 }])).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    expect(a.data.has(KEY)).toBe(false)
+    const b = memStorage(CART_ID)
+    await expect(make([gone('cartLinesRemove')], b).provider.removeCartLines(['l'])).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    expect(b.data.has(KEY)).toBe(false)
   })
 
   it('validates quantity and unknown merchandise before mutating', async () => {

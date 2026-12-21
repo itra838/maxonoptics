@@ -62,6 +62,12 @@ function defaultStorage(): StorageLike | null {
   }
 }
 
+class StaleCartError extends CommerceError {
+  constructor() {
+    super('Cart no longer exists', 'NOT_FOUND')
+  }
+}
+
 export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
   const domain = (cfg.domain ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '')
   const token = (cfg.token ?? '').trim()
@@ -126,10 +132,18 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
   async function mutateCart(query: string, key: string, variables: Record<string, unknown>): Promise<Cart> {
     const data = await request<Record<string, { cart: RawCart | null; userErrors?: UserError[] } | null>>(query, variables)
     const payload = data[key]
+    const scoped = key !== 'cartCreate'
     if (payload?.userErrors && payload.userErrors.length > 0) {
-      throw new CommerceError(payload.userErrors[0].message, 'USER_ERROR')
+      const e = payload.userErrors[0]
+      if (scoped && (e.code === 'CART_NOT_FOUND' || /cart.*(does not exist|not found|no longer)/i.test(e.message))) {
+        throw new StaleCartError()
+      }
+      throw new CommerceError(e.message, 'USER_ERROR')
     }
-    if (!payload?.cart) throw new CommerceError(`Shopify ${key} returned no cart`, 'NETWORK')
+    if (!payload?.cart) {
+      if (scoped) throw new StaleCartError()
+      throw new CommerceError(`Shopify ${key} returned no cart`, 'NETWORK')
+    }
     return mapCart(payload.cart)
   }
 
@@ -152,6 +166,15 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
       attributes: deriveCartAttributes(cart.lines.nodes),
     })
 
+  async function orClearStale<T>(fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn()
+    } catch (e) {
+      if (e instanceof StaleCartError) writeCartId(null)
+      throw e
+    }
+  }
+
   function requireCartId(): string {
     const id = readCartId()
     if (!id) throw new CommerceError('No active cart', 'NOT_FOUND')
@@ -167,8 +190,7 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
       const node = byId.get(i.merchandiseId)
       if (!node) throw new CommerceError(`Unknown merchandise: ${i.merchandiseId}`, 'NOT_FOUND')
       const product = mapVariantWithProduct(node).product
-      // getInventoryStatus only reads product.optics
-      const status = getInventoryStatus(product as unknown as Product, node)
+      const status = getInventoryStatus(product, node)
       const caller: Attribute[] = (i.attributes ?? []).filter((a) => a.key !== INVENTORY_KEY)
       return {
         merchandiseId: i.merchandiseId,
@@ -210,7 +232,7 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
     },
     async getProductBySku(sku) {
       const term = /^[\w.-]+$/.test(sku) ? sku : `"${sku.replace(/(["\\])/g, '\\$1')}"`
-      const data = await request<{ products: { nodes: RawProduct[] } }>(PRODUCTS_SEARCH_QUERY, { query: `sku:${term}`, first: 1 })
+      const data = await request<{ products: { nodes: RawProduct[] } }>(PRODUCTS_SEARCH_QUERY, { query: `sku:${term}`, first: 10 })
       const hit = data.products.nodes.find((p) => p.variants.nodes.some((v) => v.sku === sku))
       return hit ? mapProduct(hit) : null
     },
@@ -225,14 +247,19 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
       }
       const lines = await withInventoryAttributes(inputs)
       const existing = await currentCart()
-      let cart: Cart
-      if (existing) {
-        cart = await mutateCart(CART_LINES_ADD_MUTATION, 'cartLinesAdd', { cartId: existing.id, lines })
-      } else {
-        cart = await mutateCart(CART_CREATE_MUTATION, 'cartCreate', { input: { lines } })
+      const create = async () => {
+        const cart = await mutateCart(CART_CREATE_MUTATION, 'cartCreate', { input: { lines } })
         writeCartId(cart.id)
+        return syncAttributes(cart)
       }
-      return syncAttributes(cart)
+      if (!existing) return create()
+      try {
+        return await syncAttributes(await mutateCart(CART_LINES_ADD_MUTATION, 'cartLinesAdd', { cartId: existing.id, lines }))
+      } catch (e) {
+        if (!(e instanceof StaleCartError)) throw e
+        writeCartId(null)
+        return create()
+      }
     },
     async updateCartLines(updates) {
       for (const u of updates) {
@@ -241,17 +268,20 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
       const cartId = requireCartId()
       const removes = updates.filter((u) => u.quantity <= 0).map((u) => u.id)
       const changes = updates.filter((u) => u.quantity > 0).map((u) => ({ id: u.id, quantity: u.quantity }))
-      let cart: Cart | null = null
-      if (removes.length > 0) cart = await mutateCart(CART_LINES_REMOVE_MUTATION, 'cartLinesRemove', { cartId, lineIds: removes })
-      if (changes.length > 0) cart = await mutateCart(CART_LINES_UPDATE_MUTATION, 'cartLinesUpdate', { cartId, lines: changes })
-      if (!cart) cart = await currentCart()
-      if (!cart) throw new CommerceError('No active cart', 'NOT_FOUND')
-      return syncAttributes(cart)
+      return orClearStale(async () => {
+        let cart: Cart | null = null
+        if (removes.length > 0) cart = await mutateCart(CART_LINES_REMOVE_MUTATION, 'cartLinesRemove', { cartId, lineIds: removes })
+        if (changes.length > 0) cart = await mutateCart(CART_LINES_UPDATE_MUTATION, 'cartLinesUpdate', { cartId, lines: changes })
+        if (!cart) cart = await currentCart()
+        if (!cart) throw new CommerceError('No active cart', 'NOT_FOUND')
+        return syncAttributes(cart)
+      })
     },
     async removeCartLines(lineIds) {
       const cartId = requireCartId()
-      const cart = await mutateCart(CART_LINES_REMOVE_MUTATION, 'cartLinesRemove', { cartId, lineIds })
-      return syncAttributes(cart)
+      return orClearStale(async () =>
+        syncAttributes(await mutateCart(CART_LINES_REMOVE_MUTATION, 'cartLinesRemove', { cartId, lineIds })),
+      )
     },
     async getCheckoutUrl() {
       const cart = await currentCart()

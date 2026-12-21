@@ -90,7 +90,7 @@ export interface InventoryStatus {
   requiresDelayConsent: boolean
 }
 
-export function getInventoryStatus(product: Product, variant: ProductVariant): InventoryStatus {
+export function getInventoryStatus(product: Pick<Product, 'optics'>, variant: ProductVariant): InventoryStatus {
   const mode = product.optics.inventory_status_mode ?? 'in_stock'
   const eta = product.optics.inventory_eta
   const qty = variant.quantityAvailable
