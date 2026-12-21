@@ -133,7 +133,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   const setTime = (t: number) => setScrub({ base: baseTime.getTime(), t })
 
   return (
-    <div className="relative z-10 mx-auto flex min-h-dvh max-w-[1600px] flex-col gap-3 px-3 pt-3 pb-6 sm:px-5">
+    <div className="relative z-10 mx-auto flex min-h-dvh max-w-[1600px] flex-col gap-3 px-3 pt-11 pb-6 sm:px-5">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="flex h-8 items-center pr-1">
           <BrandLockup />
@@ -175,7 +175,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-3">
-          <section aria-label="Sky view" data-tour="sky" className="sp-panel relative h-[62vh] min-h-[360px] overflow-clip p-0 lg:h-[calc(100dvh-330px)] lg:min-h-[480px]">
+          <section aria-label="Sky view" data-tour="sky" className="sp-panel relative h-[62vh] min-h-[360px] overflow-clip p-0 lg:h-[calc(100dvh-362px)] lg:min-h-[480px]">
             <SkyView ref={skyRef} scene={scene} onPick={(id) => {
                 if (!id) return
                 setSelectedId(id)

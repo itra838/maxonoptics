@@ -117,10 +117,11 @@ function PartRow({ slot, index, name, specMm, measuredMm, front, rear, unverifie
         <div className="bf-cell bf-cell-gap">
           {gap !== null && (
             <>
-              <span className="bf-cell-label">Gap</span>
+              <span className="bf-cell-label">Variance</span>
               <span className="bf-n">{signed(gap)}</span>
             </>
           )}
+          {gap === null && !isCorrector && <span className="bf-n bf-cell-none" aria-hidden>–</span>}
         </div>
         <div className="bf-row-actions">
           <button type="button" className="bf-icon" aria-expanded={open} aria-controls={detailId} aria-label={`Threads, notes and source for ${name}`} title="Threads, notes and source" onClick={() => setOpen(!open)}>
@@ -366,12 +367,13 @@ export function TrainBuilder({ state, train, analysis }: { state: TrainState; tr
         </Select>
       </div>
       <div className="bf-row-main bf-row-head" aria-hidden>
-        <span /><span>Corrector to sensor</span><span>Spec</span><span>Caliper</span><span className="bf-cell-gap">Gap</span><span />
+        <span /><span>Corrector to sensor</span><span>Spec</span><span>Caliper</span><span className="bf-cell-gap">Variance</span><span />
       </div>
       <ol ref={list} className="bf-rows" data-dragging={dragUid !== null || undefined}>
         {row(state.corrector, 0)}
         {state.slots.map((s, i) => row(s, i + 1))}
       </ol>
+      <p className="bf-help">Variance is your caliper reading minus the spec. It appears once a part has both.</p>
       <p className="sr-only" role="status">{announcement}</p>
       <div className="bf-foot">
         <AddPart full={state.slots.length >= MAX_SLOTS} />

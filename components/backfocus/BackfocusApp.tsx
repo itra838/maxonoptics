@@ -123,7 +123,7 @@ export function BackfocusApp() {
           <div className="bf-wrap">
             <div className="bf-title">
               <h1>Backfocus <span>&amp; Optical-Train Reference</span></h1>
-              <p>Set the distance your corrector asks for against the distance your parts really add up to, filter glass included.</p>
+              <p>Set the distance your corrector asks for against the distance your parts really add up to, filter glass included. <a href="#shelf-h" className="bf-jump">See the companion articles</a></p>
             </div>
             {issues.length > 0 && (
               <div className="bf-issues" role="status">
@@ -144,7 +144,14 @@ export function BackfocusApp() {
             <SpecDrawer state={state} />
             <section className="bf-shelf" aria-labelledby="shelf-h">
               <h2 id="shelf-h">Reference shelf</h2>
-              <ul>{REFERENCE_SHELF.map((r) => <li key={r.slug}>{r.href ? <Link href={r.href}>{r.title}</Link> : r.title}</li>)}</ul>
+              <p className="bf-help">Companion articles for this tool. Each title becomes a link when its article is published.</p>
+              <ul>
+                {REFERENCE_SHELF.map((r) => (
+                  <li key={r.slug}>
+                    {r.href ? <Link href={r.href}>{r.title}</Link> : <><span>{r.title}</span><span className="soon">Coming soon</span></>}
+                  </li>
+                ))}
+              </ul>
             </section>
           </div>
         </main>

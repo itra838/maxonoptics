@@ -1,7 +1,6 @@
 'use client'
 // Shown each time a returning visitor opens Sky Explorer: confirm the saved gear before planning.
-import Link from 'next/link'
-import { ArrowLeft, ArrowRight, Camera, Eye, MapPin, Pencil } from 'lucide-react'
+import { ArrowRight, Camera, Eye, MapPin, Pencil } from 'lucide-react'
 import type { PlannerProfile } from '@/lib/astronomy/types'
 import { BrandLockup } from './BrandLockup'
 
@@ -13,10 +12,6 @@ export function GearCheck({ profile, onSame, onChange }: { profile: PlannerProfi
       <div className="sp-fade-in w-full max-w-[460px]">
         <div className="mb-8 flex items-center justify-between">
           <BrandLockup size="lg" />
-          <Link href="/tools" className="sp-btn sp-btn-ghost sp-btn-sm">
-            <ArrowLeft className="size-3.5" aria-hidden />
-            All tools
-          </Link>
         </div>
         <section aria-labelledby="sp-gear-check-h" className="rounded-2xl border border-[var(--sp-border-strong)] bg-[color-mix(in_srgb,var(--sp-panel)_84%,transparent)] p-5 backdrop-blur-md sm:p-6">
           <h1 id="sp-gear-check-h" className="text-[20px] font-semibold tracking-[-0.01em]">
