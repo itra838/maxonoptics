@@ -49,3 +49,6 @@ _reference/
 
 # Shopify CSV exports (generated)
 /exports/
+
+# Cloudflare
+.wrangler/

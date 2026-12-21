@@ -37,6 +37,17 @@ Some backfocus figures come from retailer listings or forum reports and are mark
 | `npm run typecheck` | Check the types (run `npm run dev` or `npm run build` once first) |
 | `npm run lint` | Lint the code |
 
+## Put it on Cloudflare
+
+The site runs on the free Cloudflare Workers plan: the pages are static files and a small Worker answers the weather, place search and Wikipedia look-ups.
+
+```bash
+npx wrangler login
+npm run deploy:cloudflare
+```
+
+`npm run preview:cloudflare` runs the same build on your computer. On Cloudflare, `/` opens `/tools` until the storefront is built.
+
 ## Data and image credits
 
 These belong to their owners and keep their own terms.

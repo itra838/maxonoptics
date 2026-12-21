@@ -9,7 +9,10 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "export:shopify": "tsx scripts/export-shopify-csv.ts"
+    "export:shopify": "tsx scripts/export-shopify-csv.ts",
+    "build:cloudflare": "tsx scripts/build-cloudflare.ts",
+    "preview:cloudflare": "npm run build:cloudflare && wrangler dev",
+    "deploy:cloudflare": "npm run build:cloudflare && wrangler deploy"
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",
@@ -37,6 +40,7 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "wrangler": "^4.176.2"
   }
 }
