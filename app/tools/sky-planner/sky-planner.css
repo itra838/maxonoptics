@@ -308,3 +308,56 @@
     animation: none;
   }
 }
+
+/* Object pop-up (native <dialog>) */
+.sp-sheet {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  transition: opacity 240ms var(--sp-ease-out), transform 240ms var(--sp-ease-out), overlay 240ms allow-discrete, display 240ms allow-discrete;
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+}
+.sp-sheet[open] {
+  opacity: 1;
+  transform: none;
+  @starting-style {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+.sp-sheet::backdrop {
+  background: rgb(2 4 10 / 0);
+  transition: background-color 240ms ease, overlay 240ms allow-discrete, display 240ms allow-discrete;
+}
+.sp-sheet[open]::backdrop {
+  background: rgb(2 4 10 / 0.62);
+  @starting-style {
+    background: rgb(2 4 10 / 0);
+  }
+}
+
+/* First-visit tour */
+.sp-tour-ring {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px var(--sp-accent), 0 0 0 9999px rgb(2 4 10 / 0.66);
+  transition: top 320ms var(--sp-ease-out), left 320ms var(--sp-ease-out), width 320ms var(--sp-ease-out), height 320ms var(--sp-ease-out);
+}
+.sp-tour-card {
+  position: fixed;
+  z-index: 61;
+  transition: top 320ms var(--sp-ease-out), left 320ms var(--sp-ease-out), opacity 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-sheet,
+  .sp-sheet[open] {
+    transform: none;
+  }
+  .sp-tour-ring,
+  .sp-tour-card {
+    transition: opacity 150ms ease;
+  }
+}

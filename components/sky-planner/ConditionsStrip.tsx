@@ -82,7 +82,7 @@ export function ConditionsStrip({
   const live = sources && sources.openMeteo === 'live' && sources.sevenTimer === 'live'
   const vt = viewingTime.getTime()
   return (
-    <section aria-label="Tonight’s conditions" className="sp-panel grid grid-cols-[minmax(0,1fr)] overflow-hidden xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+    <section aria-label="Tonight’s conditions" data-tour="conditions" className="sp-panel grid grid-cols-[minmax(0,1fr)] overflow-hidden xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <div className="grid grid-cols-2 divide-[var(--sp-border)] sm:grid-cols-4 sm:divide-x">
         <Cell icon={<Sunset className="size-3.5" aria-hidden />} label={darkLabel}>
           <div className="sp-num text-[15px] font-medium">

@@ -165,10 +165,10 @@ const seedOf = (s: string) => {
   return h >>> 0
 }
 
-/** Terrain / tree-line height (deg) at azimuth, so the horizon reads as a real place. */
+/** Distant tree-line height (deg) at azimuth behind an open meadow, so the horizon reads as a real place. */
 export function horizonProfile(az: number): number {
   const a = (az / 360) * 24
-  return 0.4 + 1.6 * fbm(a, 3.7, 3) + 0.5 * valueNoise(a * 6, 9.1)
+  return 0.35 + 1.1 * fbm(a, 3.7, 3) + 0.35 * Math.pow(valueNoise(a * 7, 9.1), 2)
 }
 const HORIZON = (() => {
   const t = new Float32Array(3600)
@@ -351,9 +351,9 @@ export class SkyRenderer {
       this.atmoKey = key
       this.atmoFine = false
       wantsMore = true
-    } else if (!this.atmoFine || (cloudy && motion && timeSec - this.atmoT > 0.35)) {
-      // Settled: refine to ~2 CSS px per sample, then only re-run for drifting clouds.
-      this.drawAtmosphere(s, b, timeSec, this.buf(Math.max(2, Math.ceil(Math.sqrt((this.w * this.h) / 190000)))), 5)
+    } else if (!this.atmoFine || (cloudy && motion && timeSec - this.atmoT > 0.5)) {
+      // Settled: refine to ~1.5 CSS px per sample (sharp cloud edges), then only re-run for drifting clouds.
+      this.drawAtmosphere(s, b, timeSec, this.buf(Math.max(1.5, Math.round(Math.sqrt((this.w * this.h) / 300000) * 2) / 2)), 5)
       this.atmoFine = true
       this.atmoT = timeSec
     }
@@ -367,6 +367,7 @@ export class SkyRenderer {
     if (s.showFigures) this.drawFigures(s, b)
     this.drawStars(s, b, timeSec, motion)
     this.drawSolar(s, b)
+    this.drawGround(s, b, cam)
     this.drawGrid(b)
     this.drawTargets(s, b)
     return wantsMore
@@ -437,8 +438,8 @@ export class SkyRenderer {
         cl[ci] = 0
 
         const ground = horizonAt(az)
-        if (alt < ground) {
-          // Terrain: near-black, faintly lit by skyglow and Moon at the top edge.
+        if (alt < ground - 1.2) {
+          // Terrain body (the vector ground pass draws the actual horizon edge and grass): near-black, faintly lit by skyglow and Moon at the top edge.
           const edge = Math.exp(-(ground - alt) / 1.2)
           const amb = 0.5 + lp * 10 + moonG * 8 + tw * 12 + day * 40
           R = 2 + amb * 0.55 + edge * (cityR * 0.12)
@@ -519,7 +520,9 @@ export class SkyRenderer {
             const u = dx * k * 1.3 + drift
             const w = dy * k * 1.3 + drift * 0.35
             const nz = fbm(u, w, oct + 1)
-            let dens = smooth(thresh - 0.12, thresh + 0.28, nz) * cloudGate
+            let dens = smooth(thresh - 0.1, thresh + 0.24, nz) * cloudGate
+            // Fine pass: small-scale wisps and ragged edges.
+            if (oct > 3 && dens > 0) dens *= 0.78 + 0.34 * fbm(u * 9 + 3.1, w * 9 - 1.7, 3)
             dens = Math.min(1, dens + Math.max(0, cloud - 0.85) * 4)
             dens = Math.min(1, dens * (1 + h2 * 0.6))
             if (dens > 0) {
@@ -1027,6 +1030,89 @@ export class SkyRenderer {
     ctx.fillStyle = strong ? `rgba(255,255,255,${alpha})` : rgba(color, alpha)
     ctx.fillText(text, x, y)
     if ('letterSpacing' in c) c.letterSpacing = '0px'
+  }
+
+  // Pass 4b ── ground: open meadow in the dark. A smooth horizon silhouette (distant tree line) faintly
+  // back-lit by skyglow, then foreground grass blades and seed heads anchored in azimuth so they pan
+  // with the sky. Vector-drawn at full resolution, so the edge stays crisp at any zoom.
+  private drawGround(s: SkyScene, b: Basis, cam: SkyCamera) {
+    const ctx = this.ctx
+    const v = s.variables
+    const lp = (v.lightPollutionLevel - 1) / 9
+    const moonG = s.moon.alt > 0 ? ((v.moonGlowLevel - 1) / 9) * s.moon.illumination : 0
+    const tw = smooth(-18, -4, s.sun.alt)
+    const amb = 3 + lp * 10 + moonG * 14 + tw * 16
+    const fov = this.fovDeg(b)
+    const half = Math.min(180, (fov * (this.w / this.h)) / 2 + 12)
+    const step = clamp(fov / 260, 0.04, 0.5)
+    // Horizon contour across the visible azimuths.
+    const pts: [number, number][] = []
+    for (let az = cam.az - half; az <= cam.az + half; az += step) {
+      const p = this.project(altAzToHor(horizonAt(az), az), b)
+      if (p) pts.push(p)
+    }
+    if (pts.length < 2) return
+    const maxY = Math.max(...pts.map((p) => p[1]))
+    if (Math.min(...pts.map((p) => p[1])) > this.h + 40) return
+    const top = Math.max(0, Math.min(...pts.map((p) => p[1])))
+    const bottom = this.h + 4
+    const g = ctx.createLinearGradient(0, top, 0, Math.max(top + 1, Math.min(bottom, maxY + this.h * 0.35)))
+    g.addColorStop(0, `rgb(${(5 + amb * 0.55) | 0},${(8 + amb * 0.7) | 0},${(8 + amb * 0.62) | 0})`)
+    g.addColorStop(1, `rgb(${(2 + amb * 0.15) | 0},${(3 + amb * 0.2) | 0},${(4 + amb * 0.2) | 0})`)
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.moveTo(-10, bottom)
+    ctx.lineTo(-10, pts[0][1])
+    for (const p of pts) ctx.lineTo(p[0], p[1])
+    ctx.lineTo(this.w + 10, pts[pts.length - 1][1])
+    ctx.lineTo(this.w + 10, bottom)
+    ctx.closePath()
+    ctx.fill()
+    // Faint back-light along the tree line from sky glow.
+    ctx.strokeStyle = `rgba(${(90 + lp * 120) | 0},${(110 + lp * 60) | 0},${(150 - lp * 30) | 0},${0.1 + lp * 0.12 + tw * 0.15})`
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    pts.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])))
+    ctx.stroke()
+
+    // Foreground grass: one blade per 0.16° of azimuth (deterministic), heights in degrees so
+    // it behaves like real nearby grass when you zoom.
+    const SP = 0.16
+    const i0 = Math.floor((cam.az - half) / SP)
+    const i1 = Math.ceil((cam.az + half) / SP)
+    if (i1 - i0 > 4000) return
+    ctx.fillStyle = `rgb(${(3 + amb * 0.3) | 0},${(5 + amb * 0.42) | 0},${(5 + amb * 0.36) | 0})`
+    ctx.beginPath()
+    const heads: [number, number, number][] = []
+    for (let i = i0; i <= i1; i++) {
+      const r1 = hash2(i, 17)
+      const r2 = hash2(i, 91)
+      const r3 = hash2(i * 7 + 3, 5)
+      const az = i * SP + (r1 - 0.5) * SP
+      const clump = 0.55 + 0.45 * valueNoise(i * 0.045, 2.3)
+      const tall = r3 > 0.985
+      const hgt = (0.25 + Math.pow(r2, 1.6) * 1.9 * clump) * (tall ? 2.4 : 1)
+      const base = horizonAt(az) - 0.35
+      const lean = (r1 - 0.5) * 0.9 * hgt + Math.sin(i * 0.013) * 0.15
+      const pb = this.project(altAzToHor(base - 0.4, az), b)
+      const pt = this.project(altAzToHor(base + hgt, az + lean), b)
+      if (!pb || !pt) continue
+      if (pt[0] < -20 || pt[0] > this.w + 20) continue
+      const wpx = Math.max(0.7, Math.abs(pt[1] - pb[1]) * (tall ? 0.025 : 0.05))
+      const cx = (pb[0] + pt[0]) / 2 - (pt[0] - pb[0]) * 0.25
+      const cy = (pb[1] + pt[1]) / 2
+      ctx.moveTo(pb[0] - wpx, pb[1])
+      ctx.quadraticCurveTo(cx, cy, pt[0], pt[1])
+      ctx.quadraticCurveTo(cx + wpx * 0.6, cy, pb[0] + wpx, pb[1])
+      ctx.closePath()
+      if (tall) heads.push([pt[0], pt[1], Math.max(1, wpx * 2.2)])
+    }
+    ctx.fill()
+    for (const [x, y, r] of heads) {
+      ctx.beginPath()
+      ctx.ellipse(x, y + r, r * 0.7, r * 1.8, 0, 0, Math.PI * 2)
+      ctx.fill()
+    }
   }
 
   // Pass 5 ── horizon grid & cardinal ring

@@ -23,6 +23,9 @@ export interface ScoredTarget {
   bestTime: Date
   hoursUp: number
   moonSepDeg: number
+  /** First / last moment tonight (in darkness, 20-min steps) with the object ≥ 15° up; null if never. */
+  upFrom: Date | null
+  upUntil: Date | null
   reasons: string[]
   ra?: number
   dec?: number
@@ -109,9 +112,15 @@ function finish(base: Base, track: number[], times: Date[], now: { alt: number; 
   let maxAlt = -90
   let best = ctx.viewingTime
   let hoursUp = 0
+  let upFrom: Date | null = null
+  let upUntil: Date | null = null
   track.forEach((alt, i) => {
     const t = times[i].getTime()
     const inDark = t >= darkStart && t <= darkEnd
+    if (inDark && alt >= 15) {
+      upFrom ??= times[i]
+      upUntil = times[i]
+    }
     if (inDark && alt > maxAlt) {
       maxAlt = alt
       best = times[i]
@@ -165,7 +174,7 @@ function finish(base: Base, track: number[], times: Date[], now: { alt: number; 
   score *= 1 - cloud * 0.35
   if (now.alt < 0) score *= 0.35
 
-  return { ...base, score: Math.round(clamp(score, 0, 100)), altNow: now.alt, azNow: now.az, maxAlt, bestTime: best, hoursUp, moonSepDeg: moonSep, reasons: reasons.slice(0, 3) }
+  return { ...base, score: Math.round(clamp(score, 0, 100)), altNow: now.alt, azNow: now.az, maxAlt, bestTime: best, hoursUp, moonSepDeg: moonSep, upFrom, upUntil, reasons: reasons.slice(0, 3) }
 }
 
 function hardwareFit(base: Base, ctx: ScoringContext, reasons: string[]): number {

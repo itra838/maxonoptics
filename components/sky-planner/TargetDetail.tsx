@@ -1,5 +1,5 @@
 'use client'
-import { Crosshair } from 'lucide-react'
+import { Crosshair, Info } from 'lucide-react'
 import { TYPE_LABEL } from '@/lib/astronomy/catalog'
 import { fieldOfView, type OpticsReadout } from '@/lib/astronomy/optics'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
@@ -21,7 +21,7 @@ function fmtSize(arcmin: number): string {
   return arcmin >= 60 ? `${(arcmin / 60).toFixed(1)}°` : arcmin >= 1 ? `${arcmin.toFixed(arcmin < 10 ? 1 : 0)}′` : `${Math.round(arcmin * 60)}″`
 }
 
-export function TargetDetail({ target, optics, tz, onCenter }: { target: ScoredTarget | null; optics: OpticsReadout; tz: string; onCenter: () => void }) {
+export function TargetDetail({ target, optics, tz, onCenter, onAbout }: { target: ScoredTarget | null; optics: OpticsReadout; tz: string; onCenter: () => void; onAbout: () => void }) {
   if (!target) {
     return (
       <section className="sp-panel p-4 text-[13px] text-[var(--sp-text-2)]">Tap any object in the sky, or pick one from the list, to see framing and optics for it.</section>
@@ -43,10 +43,16 @@ export function TargetDetail({ target, optics, tz, onCenter }: { target: ScoredT
             {!solar && target.name !== target.id ? ` · ${target.id}` : ''}
           </p>
         </div>
-        <button type="button" className="sp-btn sp-btn-sm shrink-0" onClick={onCenter} disabled={target.altNow < -5}>
-          <Crosshair className="size-3.5" aria-hidden />
-          Center
-        </button>
+        <div className="flex shrink-0 gap-1.5">
+          <button type="button" className="sp-btn sp-btn-sm" onClick={onAbout}>
+            <Info className="size-3.5" aria-hidden />
+            About
+          </button>
+          <button type="button" className="sp-btn sp-btn-sm" onClick={onCenter} disabled={target.altNow < -5}>
+            <Crosshair className="size-3.5" aria-hidden />
+            Center
+          </button>
+        </div>
       </div>
 
       <dl className="mt-4 grid grid-cols-3 gap-x-3 gap-y-3">

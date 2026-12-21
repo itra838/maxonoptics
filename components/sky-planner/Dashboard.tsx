@@ -1,8 +1,9 @@
 'use client'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Layers, MapPin, Pencil, SlidersHorizontal } from 'lucide-react'
+import { CircleHelp, Layers, MapPin, Pencil, SlidersHorizontal } from 'lucide-react'
 import { defaultViewingTime, makeObserver } from '@/lib/astronomy/ephemeris'
 import { evaluateGearRules } from '@/lib/astronomy/gear-rules'
+import type { VisibilityContext } from '@/lib/astronomy/insights'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
 import { formatDate, formatTime, tonightNoon } from '@/lib/astronomy/time'
 import type { PlannerProfile, SkyVariables } from '@/lib/astronomy/types'
@@ -11,6 +12,8 @@ import { buildSkyModel } from '@/lib/sky-planner/sky-model'
 import { BrandLockup } from './BrandLockup'
 import { ConditionsStrip } from './ConditionsStrip'
 import { GearPanel } from './GearPanel'
+import { ObjectSheet } from './ObjectSheet'
+import { Tour, useTourSeen } from './Tour'
 import { SkyView, type SkyViewHandle } from './SkyView'
 import { TargetDetail } from './TargetDetail'
 import { TargetsPanel } from './TargetsPanel'
@@ -62,6 +65,9 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [figures, setFigures] = useState(true)
   const [drawer, setDrawer] = useState(false)
+  const [sheetId, setSheetId] = useState<string | null>(null)
+  const tourSeen = useTourSeen()
+  const [tourOpen, setTourOpen] = useState(false)
   const skyRef = useRef<SkyViewHandle>(null)
   const desktop = useIsDesktop()
 
@@ -81,6 +87,24 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   const effectiveId = selectedId ?? defaultId
   const selected = model.targets.find((t) => t.id === effectiveId) ?? null
   const scene = useMemo(() => (selectedId ? model.scene : { ...model.scene, selectedId: effectiveId }), [model.scene, selectedId, effectiveId])
+
+  const visCtx = useMemo<VisibilityContext>(
+    () => ({
+      sunAlt: model.sunAlt,
+      window: model.window,
+      variables: model.variables,
+      optics: model.optics,
+      imaging: hardware.mode === 'imaging',
+      apertureMm: hardware.apertureMm,
+      latitude: location.lat,
+      moon: { alt: model.moon.alt, illumination: model.moon.illumination },
+      hours: model.hours,
+      viewingTime,
+      tz,
+    }),
+    [model, hardware.mode, hardware.apertureMm, location.lat, viewingTime, tz],
+  )
+  const sheetTarget = sheetId ? (model.targets.find((t) => t.id === sheetId) ?? null) : null
 
   const hits = evaluateGearRules({
     bortle: model.effectiveBortle,
@@ -124,7 +148,11 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           <span className="hidden truncate text-[var(--sp-text-3)] md:inline">· {hardware.label}</span>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" className="sp-btn" onClick={onEdit}>
+          <button type="button" className="sp-btn" onClick={() => setTourOpen(true)} aria-label="How this tool works">
+            <CircleHelp className="size-3.5" aria-hidden />
+            <span className="hidden sm:inline">Guide</span>
+          </button>
+          <button type="button" className="sp-btn" onClick={onEdit} data-tour="edit">
             <Pencil className="size-3.5" aria-hidden />
             Edit setup
           </button>
@@ -147,8 +175,13 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-3">
-          <section aria-label="Sky view" className="sp-panel relative h-[62vh] min-h-[360px] overflow-clip p-0 lg:h-[calc(100dvh-330px)] lg:min-h-[480px]">
-            <SkyView ref={skyRef} scene={scene} onPick={(id) => id && setSelectedId(id)} />
+          <section aria-label="Sky view" data-tour="sky" className="sp-panel relative h-[62vh] min-h-[360px] overflow-clip p-0 lg:h-[calc(100dvh-330px)] lg:min-h-[480px]">
+            <SkyView ref={skyRef} scene={scene} onPick={(id) => {
+                if (!id) return
+                setSelectedId(id)
+                setSheetId(id)
+              }}
+            />
             <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
               <div className="sp-num pointer-events-auto rounded-lg bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] px-2.5 py-1.5 text-[12px] whitespace-nowrap backdrop-blur-sm">
                 <span className="font-medium text-[var(--sp-text)]">{formatDate(viewingTime, tz)}</span>
@@ -159,14 +192,14 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
                   <Layers className="size-3.5" aria-hidden />
                   <span className="hidden sm:inline">Constellations</span>
                 </button>
-                <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-expanded={drawer} aria-controls="sp-variables" onClick={() => setDrawer((d) => !d)} style={Object.keys(overrides).length ? { borderColor: 'var(--sp-accent)' } : undefined}>
+                <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-expanded={drawer} aria-controls="sp-variables" data-tour="simulator" onClick={() => setDrawer((d) => !d)} style={Object.keys(overrides).length ? { borderColor: 'var(--sp-accent)' } : undefined}>
                   <SlidersHorizontal className="size-3.5" aria-hidden />
                   Sky simulator
                 </button>
               </div>
             </div>
             <div className="absolute inset-x-3 bottom-10 sm:right-auto sm:w-[min(440px,60%)]">
-              <label className="block rounded-lg bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] px-3 py-1.5 backdrop-blur-sm">
+              <label data-tour="time" className="block rounded-lg bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] px-3 py-1.5 backdrop-blur-sm">
                 <span className="sr-only">Viewing time</span>
                 <input
                   type="range"
@@ -199,13 +232,23 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:max-h-[calc(100dvh-170px)]">
-          <TargetDetail target={selected} optics={model.optics} tz={tz} onCenter={() => selected && skyRef.current?.lookAt(selected.altNow, selected.azNow, fovFor(selected))} />
+          <TargetDetail target={selected} optics={model.optics} tz={tz} onCenter={() => selected && skyRef.current?.lookAt(selected.altNow, selected.azNow, fovFor(selected))} onAbout={() => selected && setSheetId(selected.id)} />
           {!desktop && <GearPanel hits={hits} />}
           <div className="flex max-h-[520px] min-h-0 flex-1 flex-col lg:max-h-none">
-            <TargetsPanel targets={model.targets} selectedId={effectiveId} tz={tz} onSelect={pick} />
+            <TargetsPanel targets={model.targets} selectedId={effectiveId} tz={tz} ctx={visCtx} onSelect={pick} />
           </div>
         </div>
       </div>
+      {sheetTarget && (
+        <ObjectSheet
+          key={sheetTarget.id}
+          target={sheetTarget}
+          ctx={visCtx}
+          onClose={() => setSheetId(null)}
+          onCenter={() => skyRef.current?.lookAt(sheetTarget.altNow, sheetTarget.azNow, fovFor(sheetTarget))}
+        />
+      )}
+      {(tourOpen || tourSeen === false) && <Tour onDone={() => setTourOpen(false)} />}
       <p className="text-center text-[11px] text-[var(--sp-text-3)]">
         Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars and constellations: d3-celestial (BSD) · Ephemeris computed in your browser · Light pollution is an estimate you can adjust
       </p>

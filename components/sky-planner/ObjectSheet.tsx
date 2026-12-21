@@ -1,0 +1,178 @@
+'use client'
+// Pop-up card for an object tapped in the sky: Wikipedia lead image and summary, how hard it is to
+// photograph, how rare a good view is from here, and a flair saying why it is visible right now
+// (or why not, and when). Native <dialog>: focus trap, Esc and backdrop close come for free.
+import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
+import { Camera, Check, Clock, Crosshair, ExternalLink, Gem, RotateCw, X } from 'lucide-react'
+import type { ObjectInfo } from '@/app/api/object-info/route'
+import { TYPE_LABEL } from '@/lib/astronomy/catalog'
+import { imagingDifficulty, rarity, visibilityNow, type Grade, type VisibilityContext } from '@/lib/astronomy/insights'
+import type { ScoredTarget } from '@/lib/astronomy/scoring'
+
+type Load = { state: 'loading' } | { state: 'ok'; info: ObjectInfo } | { state: 'error'; message: string }
+
+function GradeChip({ icon, title, grade }: { icon: React.ReactNode; title: string; grade: Grade }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-[color-mix(in_srgb,var(--sp-bg)_78%,transparent)] px-2.5 py-1.5 backdrop-blur-md" title={grade.note}>
+      <span className="text-[var(--sp-text-2)]">{icon}</span>
+      <span className="min-w-0">
+        <span className="block text-[10px] tracking-[0.08em] text-[var(--sp-text-3)] uppercase">{title}</span>
+        <span className="flex items-center gap-1.5 text-[12.5px] font-medium">
+          {grade.label}
+          <span className="flex gap-[3px]" aria-label={`${grade.level} of 5`}>
+            {[1, 2, 3, 4, 5].map((i) => (
+              <span key={i} className="size-[5px] rounded-full" style={{ background: i <= grade.level ? 'var(--sp-accent-hi)' : 'var(--sp-border-strong)' }} />
+            ))}
+          </span>
+        </span>
+      </span>
+    </div>
+  )
+}
+
+export function ObjectSheet({
+  target,
+  ctx,
+  onClose,
+  onCenter,
+}: {
+  target: ScoredTarget
+  ctx: VisibilityContext
+  onClose: () => void
+  onCenter: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [load, setLoad] = useState<Load>({ state: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const d = ref.current
+    if (d && !d.open) d.showModal()
+  }, [])
+
+  useEffect(() => {
+    const ac = new AbortController()
+    fetch(`/api/object-info?id=${encodeURIComponent(target.id)}`, { signal: ac.signal })
+      .then(async (r) => {
+        const j = (await r.json()) as ObjectInfo & { error?: string }
+        if (!r.ok || j.error) throw new Error(j.error ?? `HTTP ${r.status}`)
+        setLoad({ state: 'ok', info: j })
+      })
+      .catch((e: unknown) => {
+        if (!ac.signal.aborted) setLoad({ state: 'error', message: e instanceof Error ? e.message : 'Could not load' })
+      })
+    return () => ac.abort()
+  }, [target.id, attempt])
+
+  const diff = imagingDifficulty(target)
+  const rare = rarity(target, ctx.latitude)
+  const vis = visibilityNow(target, ctx)
+  const info = load.state === 'ok' ? load.info : null
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="sp-obj-title"
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
+      className="sp-sheet m-auto w-[min(440px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)]"
+    >
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--sp-panel-2)]">
+        {info?.image ? (
+          <Image src={info.image.src} alt={`${target.name}, from Wikipedia`} fill sizes="440px" className="object-cover" priority />
+        ) : load.state === 'loading' ? (
+          <div className="sp-skeleton absolute inset-0" />
+        ) : (
+          <div className="absolute inset-0 grid place-items-center text-[12px] text-[var(--sp-text-3)]">No image available</div>
+        )}
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/55 to-transparent" aria-hidden />
+        <div className="absolute inset-x-3 top-3 flex flex-wrap gap-2 pr-10">
+          <GradeChip icon={<Camera className="size-3.5" aria-hidden />} title="To photograph" grade={diff} />
+          <GradeChip icon={<Gem className="size-3.5" aria-hidden />} title="Rarity" grade={rare} />
+        </div>
+        <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="sp-btn sp-btn-sm absolute top-3 right-3 !size-8 !p-0 backdrop-blur-md">
+          <X className="size-4" aria-hidden />
+        </button>
+      </div>
+
+      <div className="p-4 sm:p-5">
+        <div
+          className="flex items-start gap-2.5 rounded-xl border px-3 py-2.5"
+          style={{
+            borderColor: vis.visible ? 'color-mix(in srgb, var(--sp-good) 40%, transparent)' : 'color-mix(in srgb, var(--sp-warn) 40%, transparent)',
+            background: vis.visible ? 'color-mix(in srgb, var(--sp-good) 9%, transparent)' : 'color-mix(in srgb, var(--sp-warn) 8%, transparent)',
+          }}
+        >
+          <span className="mt-0.5" style={{ color: vis.visible ? 'var(--sp-good)' : 'var(--sp-warn)' }}>
+            {vis.visible ? <Check className="size-4" aria-hidden /> : <Clock className="size-4" aria-hidden />}
+          </span>
+          <div className="min-w-0 text-[13px]">
+            <p className="font-medium">{vis.visible ? `Why you can see it now: ${vis.headline.charAt(0).toLowerCase()}${vis.headline.slice(1)}` : vis.headline}</p>
+            <p className="mt-0.5 text-[12px] text-[var(--sp-text-2)]">
+              {vis.details.join(' · ')}
+              {vis.when && (
+                <>
+                  <br />
+                  <span className="text-[var(--sp-text)]">When: </span>
+                  {vis.when}
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <h2 id="sp-obj-title" className="mt-4 text-[19px] font-semibold tracking-[-0.01em]">
+          {target.name}
+        </h2>
+        <p className="text-[12.5px] text-[var(--sp-text-3)]">
+          {target.type === 'moon' ? 'Earth’s satellite' : TYPE_LABEL[target.type]}
+          {target.constellation ? ` in ${target.constellation}` : ''}
+          {target.name !== target.id && target.type !== 'planet' && target.type !== 'moon' ? ` · ${target.id}` : ''}
+        </p>
+
+        <div className="mt-3 min-h-[84px] text-[13.5px] leading-relaxed text-[var(--sp-text-2)]">
+          {load.state === 'loading' && (
+            <div className="space-y-2" aria-busy="true">
+              <div className="sp-skeleton h-3 w-full rounded" />
+              <div className="sp-skeleton h-3 w-11/12 rounded" />
+              <div className="sp-skeleton h-3 w-4/5 rounded" />
+            </div>
+          )}
+          {info && <p className="line-clamp-6">{info.extract}</p>}
+          {load.state === 'error' && (
+            <p className="flex items-center gap-2">
+              Couldn’t load the Wikipedia summary ({load.message}).
+              <button type="button" className="sp-btn sp-btn-sm" onClick={() => (setLoad({ state: 'loading' }), setAttempt((a) => a + 1))}>
+                <RotateCw className="size-3.5" aria-hidden /> Retry
+              </button>
+            </p>
+          )}
+        </div>
+        <p className="mt-2 text-[11.5px] text-[var(--sp-text-3)]">{diff.note}</p>
+
+        <div className="mt-4 flex items-center justify-between gap-2">
+          {info ? (
+            <a href={info.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] text-[var(--sp-text-3)] underline-offset-2 hover:text-[var(--sp-text-2)] hover:underline">
+              From Wikipedia (CC BY-SA) <ExternalLink className="size-3" aria-hidden />
+            </a>
+          ) : (
+            <span />
+          )}
+          <button
+            type="button"
+            className="sp-btn sp-btn-sm"
+            disabled={target.altNow < -5}
+            onClick={() => {
+              onCenter()
+              ref.current?.close()
+            }}
+          >
+            <Crosshair className="size-3.5" aria-hidden />
+            Center in sky
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )
+}

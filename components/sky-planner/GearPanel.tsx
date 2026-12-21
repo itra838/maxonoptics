@@ -37,7 +37,7 @@ export function GearPanel({ hits }: { hits: GearRuleHit[] }) {
   }
 
   return (
-    <section aria-labelledby="sp-gear-h" className="sp-panel p-4">
+    <section aria-labelledby="sp-gear-h" data-tour="gear" className="sp-panel p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="sp-gear-h" className="text-[14px] font-semibold">
           Gear for tonight’s conditions
