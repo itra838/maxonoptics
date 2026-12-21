@@ -1,0 +1,13 @@
+{
+  "id": "gid://shopify/ProductVariant/4400000001",
+  "title": "Default Title",
+  "sku": "ASK-91F",
+  "barcode": null,
+  "availableForSale": true,
+  "currentlyNotInStock": false,
+  "quantityAvailable": 5,
+  "selectedOptions": [{ "name": "Title", "value": "Default Title" }],
+  "price": { "amount": "1299.00", "currencyCode": "USD" },
+  "compareAtPrice": { "amount": "1399.00", "currencyCode": "USD" },
+  "image": null
+}

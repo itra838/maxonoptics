@@ -1,0 +1,44 @@
+{
+  "id": "gid://shopify/Cart/c1-abc",
+  "checkoutUrl": "https://test.myshopify.com/cart/c/abc?key=xyz",
+  "totalQuantity": 1,
+  "attributes": [],
+  "lines": {
+    "nodes": [
+      {
+        "id": "gid://shopify/CartLine/line-1?cart=abc",
+        "quantity": 1,
+        "attributes": [{ "key": "_inventory_status", "value": "in_stock" }],
+        "cost": { "totalAmount": { "amount": "1299.00", "currencyCode": "USD" } },
+        "merchandise": {
+          "id": "gid://shopify/ProductVariant/4400000001",
+          "title": "Default Title",
+          "sku": "ASK-91F",
+          "barcode": null,
+          "availableForSale": true,
+          "currentlyNotInStock": false,
+          "quantityAvailable": 5,
+          "selectedOptions": [{ "name": "Title", "value": "Default Title" }],
+          "price": { "amount": "1299.00", "currencyCode": "USD" },
+          "compareAtPrice": null,
+          "image": null,
+          "product": {
+            "id": "gid://shopify/Product/9900000001",
+            "handle": "askar-91f",
+            "title": "Askar 91F Fixture Refractor",
+            "vendor": "Askar",
+            "metafields": [
+              null,
+              { "namespace": "optics", "key": "aperture_mm", "type": "number_integer", "value": "91" },
+              { "namespace": "optics", "key": "inventory_status_mode", "type": "single_line_text_field", "value": "in_stock" }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "cost": {
+    "subtotalAmount": { "amount": "1299.00", "currencyCode": "USD" },
+    "totalAmount": { "amount": "1299.00", "currencyCode": "USD" }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "gid://shopify/Product/9900000001",
+  "handle": "askar-91f",
+  "title": "Askar 91F Fixture Refractor",
+  "vendor": "Askar",
+  "productType": "Refractor",
+  "descriptionHtml": "<p>Fixture only.</p>",
+  "tags": ["refractor", "astrophotography"],
+  "options": [{ "name": "Title", "values": ["Default Title"] }],
+  "priceRange": {
+    "minVariantPrice": { "amount": "1299.00", "currencyCode": "USD" },
+    "maxVariantPrice": { "amount": "1299.00", "currencyCode": "USD" }
+  },
+  "compareAtPriceRange": {
+    "minVariantPrice": { "amount": "1399.00", "currencyCode": "USD" },
+    "maxVariantPrice": { "amount": "1399.00", "currencyCode": "USD" }
+  },
+  "featuredImage": { "url": "https://cdn.shopify.com/s/files/askar.jpg", "altText": null, "width": 800, "height": 800 },
+  "images": { "nodes": [{ "url": "https://cdn.shopify.com/s/files/askar.jpg", "altText": null, "width": 800, "height": 800 }] },
+  "variants": {
+    "nodes": [
+      {
+        "id": "gid://shopify/ProductVariant/4400000001",
+        "title": "Default Title",
+        "sku": "ASK-91F",
+        "barcode": null,
+        "availableForSale": true,
+        "currentlyNotInStock": false,
+        "quantityAvailable": 5,
+        "selectedOptions": [{ "name": "Title", "value": "Default Title" }],
+        "price": { "amount": "1299.00", "currencyCode": "USD" },
+        "compareAtPrice": { "amount": "1399.00", "currencyCode": "USD" },
+        "image": null
+      }
+    ]
+  },
+  "collections": { "nodes": [{ "handle": "astrophotography", "title": "Astrophotography" }] },
+  "metafields": [
+    { "namespace": "optics", "key": "optical_design", "type": "single_line_text_field", "value": "Refractor" },
+    null,
+    { "namespace": "optics", "key": "aperture_mm", "type": "number_integer", "value": "91" },
+    { "namespace": "optics", "key": "focal_length_mm", "type": "number_integer", "value": "540" },
+    null,
+    { "namespace": "optics", "key": "thread_interface", "type": "list.single_line_text_field", "value": "[\"M54\",\"M48\"]" },
+    { "namespace": "optics", "key": "inventory_status_mode", "type": "single_line_text_field", "value": "in_stock" },
+    null
+  ]
+}

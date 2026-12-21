@@ -1,0 +1,257 @@
+import { describe, expect, it } from 'vitest'
+import { deriveCartAttributes, parseOpticsMetafields } from '@/lib/commerce/optics'
+import { CommerceError, type StorageLike } from '@/lib/commerce/provider'
+import { createShopifyProvider, SHOPIFY_API_VERSION } from '@/lib/commerce/providers/shopify'
+import { CART_FRAGMENT, PRODUCT_FRAGMENT } from '@/lib/commerce/providers/shopify-queries'
+import productFx from './fixtures/shopify/product-askar-91f.json'
+import variantFx from './fixtures/shopify/variant-askar-91f.json'
+import cartFx from './fixtures/shopify/cart.json'
+import cartEmptyFx from './fixtures/shopify/cart-empty.json'
+
+const KEY = 'maxonoptics.shopifyCartId.v1'
+const CART_ID = cartFx.id
+const CHECKOUT = 'https://test.myshopify.com/cart/c/abc?key=xyz'
+
+interface Recorded {
+  url: string
+  init: RequestInit
+  body: { query: string; variables: Record<string, any> }
+}
+
+type Reply = { data?: unknown; errors?: unknown } | { status: number } | Error
+
+function fakeFetch(replies: Reply[]) {
+  const calls: Recorded[] = []
+  const queue = [...replies]
+  const fn = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init, body: JSON.parse(init.body as string) })
+    const r = queue.shift()
+    if (!r) throw new Error('unexpected fetch call')
+    if (r instanceof Error) throw r
+    if ('status' in r) return new Response('nope', { status: r.status })
+    return new Response(JSON.stringify(r), { status: 200, headers: { 'content-type': 'application/json' } })
+  }) as unknown as typeof fetch
+  return { fn, calls, remaining: () => queue.length }
+}
+
+function memStorage(initial?: string): StorageLike & { data: Map<string, string> } {
+  const data = new Map<string, string>()
+  if (initial !== undefined) data.set(KEY, initial)
+  return {
+    data,
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  }
+}
+
+function make(replies: Reply[], storage: StorageLike | null = memStorage()) {
+  const f = fakeFetch(replies)
+  const provider = createShopifyProvider({ domain: 'test.myshopify.com', token: 'tok', fetch: f.fn, storage })
+  return { provider, ...f, storage }
+}
+
+const op = (call: Recorded) => /(query|mutation)\s+(\w+)/.exec(call.body.query)![2]
+const ok = (data: unknown): Reply => ({ data })
+const cartResult = (name: string, cart: unknown = cartFx): Reply => ok({ [name]: { cart, userErrors: [] } })
+const variantNodes: Reply = ok({ nodes: [{ ...variantFx, product: { id: productFx.id, handle: 'askar-91f', title: productFx.title, vendor: 'Askar', metafields: productFx.metafields } }] })
+
+describe('request plumbing', () => {
+  it('posts JSON to the versioned endpoint with the token header', async () => {
+    const { provider, calls } = make([ok({ product: productFx })])
+    await provider.getProduct('askar-91f')
+    expect(calls[0].url).toBe(`https://test.myshopify.com/api/${SHOPIFY_API_VERSION}/graphql.json`)
+    expect(SHOPIFY_API_VERSION).toBe('2026-10')
+    expect(calls[0].init.method).toBe('POST')
+    const h = calls[0].init.headers as Record<string, string>
+    expect(h['X-Shopify-Storefront-Access-Token']).toBe('tok')
+    expect(h['Content-Type']).toBe('application/json')
+    expect(calls[0].body.variables).toEqual({ handle: 'askar-91f' })
+  })
+
+  it('normalises a domain given with scheme and trailing slash', async () => {
+    const f = fakeFetch([ok({ product: null })])
+    const p = createShopifyProvider({ domain: 'https://test.myshopify.com/', token: 'tok', fetch: f.fn, storage: null })
+    await p.getProduct('x')
+    expect(f.calls[0].url).toBe(`https://test.myshopify.com/api/${SHOPIFY_API_VERSION}/graphql.json`)
+  })
+
+  it('throws CONFIG without domain or token', () => {
+    expect(() => createShopifyProvider({ domain: '', token: 'tok' })).toThrowError(expect.objectContaining({ code: 'CONFIG' }))
+    expect(() => createShopifyProvider({ domain: 'a.myshopify.com', token: '' })).toThrowError(expect.objectContaining({ code: 'CONFIG' }))
+  })
+
+  it('maps top-level errors, non-2xx and fetch rejection to NETWORK', async () => {
+    for (const reply of [{ errors: [{ message: 'Throttled' }] }, { status: 500 }, new Error('offline')] as Reply[]) {
+      const { provider } = make([reply])
+      await expect(provider.getProduct('x')).rejects.toMatchObject({ name: 'CommerceError', code: 'NETWORK' })
+    }
+  })
+
+  it('PRODUCT_FRAGMENT and CART_FRAGMENT select optics metafields from the registry', () => {
+    expect(PRODUCT_FRAGMENT).toContain('{namespace: "optics", key: "battery_capacity_wh"}')
+    expect(PRODUCT_FRAGMENT).toContain('{namespace: "optics", key: "aperture_mm"}')
+    expect(CART_FRAGMENT).toContain('{namespace: "optics", key: "inventory_status_mode"}')
+    expect(CART_FRAGMENT).toContain('checkoutUrl')
+  })
+})
+
+describe('catalog reads', () => {
+  it('maps a product and parses optics metafields (nulls tolerated)', async () => {
+    const { provider } = make([ok({ product: productFx })])
+    const p = await provider.getProduct('askar-91f')
+    expect(p?.handle).toBe('askar-91f')
+    expect(p?.optics.aperture_mm).toBe(91)
+    expect(p?.optics.thread_interface).toEqual(['M54', 'M48'])
+    expect(p?.optics).toEqual(parseOpticsMetafields(productFx.metafields as never))
+    expect(p?.variants.nodes[0].sku).toBe('ASK-91F')
+  })
+
+  it('returns null for product: null', async () => {
+    const { provider } = make([ok({ product: null })])
+    expect(await provider.getProduct('nope')).toBeNull()
+  })
+
+  it('getProducts picks the query shape: collection, query, neither', async () => {
+    const { provider, calls } = make([
+      ok({ collection: { products: { nodes: [productFx] } } }),
+      ok({ collection: null }),
+      ok({ products: { nodes: [productFx] } }),
+      ok({ products: { nodes: [] } }),
+    ])
+    const a = await provider.getProducts({ collection: 'telescopes', first: 10 })
+    expect(a).toHaveLength(1)
+    expect(calls[0].body.query).toContain('collection(handle:')
+    expect(calls[0].body.variables).toEqual({ handle: 'telescopes', first: 10 })
+    expect(await provider.getProducts({ collection: 'missing' })).toEqual([])
+    const c = await provider.getProducts({ query: 'askar' })
+    expect(c[0].optics.aperture_mm).toBe(91)
+    expect(calls[2].body.variables).toEqual({ query: 'askar', first: 50 })
+    await provider.getProducts()
+    expect(calls[3].body.variables).toEqual({ first: 50 })
+    expect(calls[3].body.query).not.toContain('$query')
+  })
+
+  it('getProductBySku requires an exact variant sku match', async () => {
+    const { provider, calls } = make([ok({ products: { nodes: [productFx] } }), ok({ products: { nodes: [productFx] } }), ok({ products: { nodes: [] } })])
+    expect((await provider.getProductBySku('ASK-91F'))?.handle).toBe('askar-91f')
+    expect(calls[0].body.variables.query).toBe('sku:ASK-91F')
+    expect(await provider.getProductBySku('ASK-91')).toBeNull()
+    expect(await provider.getProductBySku('NOPE')).toBeNull()
+  })
+
+  it('maps collections and a collection with products', async () => {
+    const col = { id: 'gid://shopify/Collection/1', handle: 'astrophotography', title: 'Astrophotography', description: 'd', image: null }
+    const { provider } = make([ok({ collections: { nodes: [col] } }), ok({ collection: { ...col, products: { nodes: [productFx] } } }), ok({ collection: null })])
+    expect(await provider.getCollections()).toEqual([col])
+    const c = await provider.getCollection('astrophotography')
+    expect(c?.products?.nodes[0].optics.aperture_mm).toBe(91)
+    expect(await provider.getCollection('x')).toBeNull()
+  })
+})
+
+describe('cart', () => {
+  it('getCart: no id gives null without fetching', async () => {
+    const { provider, calls } = make([])
+    expect(await provider.getCart()).toBeNull()
+    expect(calls).toHaveLength(0)
+  })
+
+  it('getCart maps lines and optics; clears an expired id', async () => {
+    const s = memStorage(CART_ID)
+    const { provider } = make([ok({ cart: cartFx }), ok({ cart: null })], s)
+    const cart = await provider.getCart()
+    expect(cart?.lines.nodes[0].merchandise.product.optics.aperture_mm).toBe(91)
+    expect(cart?.checkoutUrl).toBe(CHECKOUT)
+    expect(await provider.getCart()).toBeNull()
+    expect(s.data.has(KEY)).toBe(false)
+  })
+
+  it('addToCart without stored id: cartCreate, stores id, then cartAttributesUpdate', async () => {
+    const s = memStorage()
+    const { provider, calls } = make([variantNodes, cartResult('cartCreate'), cartResult('cartAttributesUpdate')], s)
+    const cart = await provider.addToCart([{ merchandiseId: variantFx.id, quantity: 1, attributes: [{ key: '_inventory_status', value: 'bogus' }, { key: 'gift', value: 'yes' }] }])
+    expect(calls.map(op)).toEqual(['VariantNodes', 'CartCreate', 'CartAttributesUpdate'])
+    expect(calls[0].body.variables).toEqual({ ids: [variantFx.id] })
+    expect(calls[1].body.variables.input.lines).toEqual([
+      { merchandiseId: variantFx.id, quantity: 1, attributes: [{ key: 'gift', value: 'yes' }, { key: '_inventory_status', value: 'in_stock' }] },
+    ])
+    expect(s.data.get(KEY)).toBe(CART_ID)
+    const mapped = (await make([ok({ cart: cartFx })], memStorage(CART_ID)).provider.getCart())!
+    expect(calls[2].body.variables).toEqual({ cartId: CART_ID, attributes: deriveCartAttributes(mapped.lines.nodes) })
+    expect(cart.checkoutUrl).toBe(CHECKOUT)
+  })
+
+  it('addToCart with stored id uses cartLinesAdd', async () => {
+    const s = memStorage(CART_ID)
+    const { provider, calls } = make([variantNodes, ok({ cart: cartFx }), cartResult('cartLinesAdd'), cartResult('cartAttributesUpdate')], s)
+    await provider.addToCart([{ merchandiseId: variantFx.id, quantity: 2 }])
+    expect(calls.map(op)).toEqual(['VariantNodes', 'GetCart', 'CartLinesAdd', 'CartAttributesUpdate'])
+    expect(calls[2].body.variables.cartId).toBe(CART_ID)
+    expect(calls[2].body.variables.lines[0]).toMatchObject({ quantity: 2, attributes: [{ key: '_inventory_status', value: 'in_stock' }] })
+  })
+
+  it('recreates an expired cart', async () => {
+    const s = memStorage('gid://shopify/Cart/old')
+    const { provider, calls } = make([variantNodes, ok({ cart: null }), cartResult('cartCreate'), cartResult('cartAttributesUpdate')], s)
+    await provider.addToCart([{ merchandiseId: variantFx.id, quantity: 1 }])
+    expect(calls.map(op)).toEqual(['VariantNodes', 'GetCart', 'CartCreate', 'CartAttributesUpdate'])
+    expect(s.data.get(KEY)).toBe(CART_ID)
+  })
+
+  it('validates quantity and unknown merchandise before mutating', async () => {
+    const a = make([])
+    for (const q of [0, -1, 1.5]) {
+      await expect(a.provider.addToCart([{ merchandiseId: 'x', quantity: q }])).rejects.toMatchObject({ code: 'USER_ERROR' })
+    }
+    expect(a.calls).toHaveLength(0)
+    const b = make([ok({ nodes: [null] })])
+    await expect(b.provider.addToCart([{ merchandiseId: 'gid://shopify/ProductVariant/0', quantity: 1 }])).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  it('userErrors throw USER_ERROR with the first message', async () => {
+    const { provider } = make([variantNodes, ok({ cartCreate: { cart: null, userErrors: [{ field: ['lines'], message: 'Invalid merchandise', code: 'INVALID' }, { message: 'second' }] } })])
+    const err = await provider.addToCart([{ merchandiseId: variantFx.id, quantity: 1 }]).catch((e) => e)
+    expect(err).toBeInstanceOf(CommerceError)
+    expect(err.code).toBe('USER_ERROR')
+    expect(err.message).toBe('Invalid merchandise')
+  })
+
+  it('updateCartLines sends <=0 to remove and the rest to update, then recomputes attributes', async () => {
+    const s = memStorage(CART_ID)
+    const { provider, calls } = make([cartResult('cartLinesRemove', cartEmptyFx), cartResult('cartLinesUpdate'), cartResult('cartAttributesUpdate')], s)
+    await provider.updateCartLines([{ id: 'line-a', quantity: 0 }, { id: 'line-b', quantity: 3 }])
+    expect(calls.map(op)).toEqual(['CartLinesRemove', 'CartLinesUpdate', 'CartAttributesUpdate'])
+    expect(calls[0].body.variables).toEqual({ cartId: CART_ID, lineIds: ['line-a'] })
+    expect(calls[1].body.variables).toEqual({ cartId: CART_ID, lines: [{ id: 'line-b', quantity: 3 }] })
+  })
+
+  it('updateCartLines rejects non-integer quantity and a missing cart', async () => {
+    await expect(make([], memStorage(CART_ID)).provider.updateCartLines([{ id: 'a', quantity: 1.2 }])).rejects.toMatchObject({ code: 'USER_ERROR' })
+    await expect(make([]).provider.updateCartLines([{ id: 'a', quantity: 1 }])).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  it('removeCartLines removes then recomputes attributes', async () => {
+    const { provider, calls } = make([cartResult('cartLinesRemove'), cartResult('cartAttributesUpdate')], memStorage(CART_ID))
+    await provider.removeCartLines(['line-a'])
+    expect(calls.map(op)).toEqual(['CartLinesRemove', 'CartAttributesUpdate'])
+  })
+
+  it('getCheckoutUrl returns checkoutUrl verbatim, null without cart or lines', async () => {
+    expect(await make([ok({ cart: cartFx })], memStorage(CART_ID)).provider.getCheckoutUrl()).toBe(CHECKOUT)
+    expect(await make([], memStorage()).provider.getCheckoutUrl()).toBeNull()
+    expect(await make([ok({ cart: cartEmptyFx })], memStorage(CART_ID)).provider.getCheckoutUrl()).toBeNull()
+  })
+
+  it('works with storage unavailable (in-memory cart id)', async () => {
+    const { provider } = make([variantNodes, cartResult('cartCreate'), cartResult('cartAttributesUpdate'), ok({ cart: cartFx })], null)
+    await provider.addToCart([{ merchandiseId: variantFx.id, quantity: 1 }])
+    expect((await provider.getCart())?.id).toBe(CART_ID)
+  })
+
+  it('survives storage that throws', async () => {
+    const bad: StorageLike = { getItem: () => { throw new Error('x') }, setItem: () => { throw new Error('x') }, removeItem: () => { throw new Error('x') } }
+    const { provider } = make([variantNodes, cartResult('cartCreate'), cartResult('cartAttributesUpdate')], bad)
+    expect((await provider.addToCart([{ merchandiseId: variantFx.id, quantity: 1 }])).id).toBe(CART_ID)
+  })
+})

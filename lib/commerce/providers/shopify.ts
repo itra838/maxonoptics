@@ -1,0 +1,261 @@
+import {
+  CART_ATTRIBUTES_UPDATE_MUTATION, CART_CREATE_MUTATION, CART_LINES_ADD_MUTATION, CART_LINES_REMOVE_MUTATION,
+  CART_LINES_UPDATE_MUTATION, COLLECTION_QUERY, COLLECTIONS_QUERY, GET_CART_QUERY, PRODUCT_QUERY, PRODUCTS_QUERY,
+  PRODUCTS_SEARCH_QUERY, VARIANT_NODES_QUERY,
+} from './shopify-queries'
+import { deriveCartAttributes, getInventoryStatus, parseOpticsMetafields } from '../optics'
+import { CommerceError, type CommerceProvider, type StorageLike } from '../provider'
+import type {
+  Attribute, Cart, CartLine, CartLineInput, Collection, Metafield, Product, ProductVariant,
+} from '../types'
+
+/** Latest stable Storefront API version at implementation time (2027-01 is still a release candidate). */
+export const SHOPIFY_API_VERSION = '2026-10'
+
+const STORAGE_KEY = 'maxonoptics.shopifyCartId.v1'
+const INVENTORY_KEY = '_inventory_status'
+const DEFAULT_FIRST = 50
+
+export interface ShopifyConfig {
+  domain: string
+  token: string
+  apiVersion?: string
+  fetch?: typeof fetch
+  storage?: StorageLike | null
+}
+
+type RawProduct = Omit<Product, 'optics'>
+type RawLine = Omit<CartLine, 'merchandise'> & {
+  merchandise: ProductVariant & {
+    product: { id: string; handle: string; title: string; vendor: string; metafields?: (Metafield | null)[] }
+  }
+}
+type RawCart = Omit<Cart, 'lines'> & { lines: { nodes: RawLine[] } }
+interface UserError {
+  field?: string[] | null
+  message: string
+  code?: string
+}
+
+function mapProduct(raw: RawProduct): Product {
+  const metafields = raw.metafields ?? []
+  return { ...raw, metafields, optics: parseOpticsMetafields(metafields) }
+}
+
+function mapVariantWithProduct(raw: RawLine['merchandise']): Cart['lines']['nodes'][number]['merchandise'] {
+  const { metafields, ...product } = raw.product
+  return { ...raw, product: { ...product, optics: parseOpticsMetafields(metafields ?? []) } }
+}
+
+function mapCart(raw: RawCart): Cart {
+  return {
+    ...raw,
+    lines: { nodes: raw.lines.nodes.map((l) => ({ ...l, merchandise: mapVariantWithProduct(l.merchandise) })) },
+  }
+}
+
+function defaultStorage(): StorageLike | null {
+  try {
+    return globalThis.localStorage ?? null
+  } catch {
+    return null
+  }
+}
+
+export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
+  const domain = (cfg.domain ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '')
+  const token = (cfg.token ?? '').trim()
+  if (!domain) throw new CommerceError('Missing Shopify store domain', 'CONFIG')
+  if (!token) throw new CommerceError('Missing Shopify Storefront access token', 'CONFIG')
+
+  const endpoint = `https://${domain}/api/${cfg.apiVersion ?? SHOPIFY_API_VERSION}/graphql.json`
+  const doFetch = cfg.fetch ?? ((...a: Parameters<typeof fetch>) => globalThis.fetch(...a))
+  const storage = cfg.storage === undefined ? defaultStorage() : cfg.storage
+
+  let memoryId: string | null = null
+  let storageBroken = storage === null
+
+  function readCartId(): string | null {
+    if (!storageBroken && storage) {
+      try {
+        memoryId = storage.getItem(STORAGE_KEY)
+      } catch {
+        storageBroken = true
+      }
+    }
+    return memoryId
+  }
+
+  function writeCartId(id: string | null): void {
+    memoryId = id
+    if (storageBroken || !storage) return
+    try {
+      if (id === null) storage.removeItem(STORAGE_KEY)
+      else storage.setItem(STORAGE_KEY, id)
+    } catch {
+      storageBroken = true
+    }
+  }
+
+  async function request<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+    let res: Response
+    try {
+      res = await doFetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': token },
+        body: JSON.stringify({ query, variables }),
+      })
+    } catch (e) {
+      throw new CommerceError(`Shopify request failed: ${e instanceof Error ? e.message : String(e)}`, 'NETWORK')
+    }
+    if (!res.ok) throw new CommerceError(`Shopify request failed with HTTP ${res.status}`, 'NETWORK')
+    let body: { data?: T; errors?: { message?: string }[] | string }
+    try {
+      body = await res.json()
+    } catch {
+      throw new CommerceError('Shopify returned an unreadable response', 'NETWORK')
+    }
+    if (body.errors && (!Array.isArray(body.errors) || body.errors.length > 0)) {
+      const first = Array.isArray(body.errors) ? body.errors[0]?.message : body.errors
+      throw new CommerceError(`Shopify GraphQL error: ${first ?? 'unknown'}`, 'NETWORK')
+    }
+    if (!body.data) throw new CommerceError('Shopify returned no data', 'NETWORK')
+    return body.data
+  }
+
+  async function mutateCart(query: string, key: string, variables: Record<string, unknown>): Promise<Cart> {
+    const data = await request<Record<string, { cart: RawCart | null; userErrors?: UserError[] } | null>>(query, variables)
+    const payload = data[key]
+    if (payload?.userErrors && payload.userErrors.length > 0) {
+      throw new CommerceError(payload.userErrors[0].message, 'USER_ERROR')
+    }
+    if (!payload?.cart) throw new CommerceError(`Shopify ${key} returned no cart`, 'NETWORK')
+    return mapCart(payload.cart)
+  }
+
+  async function fetchCart(id: string): Promise<Cart | null> {
+    const data = await request<{ cart: RawCart | null }>(GET_CART_QUERY, { id })
+    return data.cart ? mapCart(data.cart) : null
+  }
+
+  async function currentCart(): Promise<Cart | null> {
+    const id = readCartId()
+    if (!id) return null
+    const cart = await fetchCart(id)
+    if (!cart) writeCartId(null)
+    return cart
+  }
+
+  const syncAttributes = (cart: Cart) =>
+    mutateCart(CART_ATTRIBUTES_UPDATE_MUTATION, 'cartAttributesUpdate', {
+      cartId: cart.id,
+      attributes: deriveCartAttributes(cart.lines.nodes),
+    })
+
+  function requireCartId(): string {
+    const id = readCartId()
+    if (!id) throw new CommerceError('No active cart', 'NOT_FOUND')
+    return id
+  }
+
+  async function withInventoryAttributes(inputs: CartLineInput[]) {
+    const ids = [...new Set(inputs.map((i) => i.merchandiseId))]
+    const data = await request<{ nodes: (RawLine['merchandise'] | null)[] }>(VARIANT_NODES_QUERY, { ids })
+    const byId = new Map<string, RawLine['merchandise']>()
+    for (const n of data.nodes) if (n) byId.set(n.id, n)
+    return inputs.map((i) => {
+      const node = byId.get(i.merchandiseId)
+      if (!node) throw new CommerceError(`Unknown merchandise: ${i.merchandiseId}`, 'NOT_FOUND')
+      const product = mapVariantWithProduct(node).product
+      // getInventoryStatus only reads product.optics
+      const status = getInventoryStatus(product as unknown as Product, node)
+      const caller: Attribute[] = (i.attributes ?? []).filter((a) => a.key !== INVENTORY_KEY)
+      return {
+        merchandiseId: i.merchandiseId,
+        quantity: i.quantity,
+        attributes: [...caller, { key: INVENTORY_KEY, value: status.mode }],
+      }
+    })
+  }
+
+  async function getCollection(handle: string, first: number): Promise<Collection | null> {
+    const data = await request<{ collection: (Omit<Collection, 'products'> & { products: { nodes: RawProduct[] } }) | null }>(
+      COLLECTION_QUERY,
+      { handle, first },
+    )
+    if (!data.collection) return null
+    return { ...data.collection, products: { nodes: data.collection.products.nodes.map(mapProduct) } }
+  }
+
+  return {
+    async getCollections() {
+      const data = await request<{ collections: { nodes: Collection[] } }>(COLLECTIONS_QUERY)
+      return data.collections.nodes
+    },
+    getCollection: (handle, o) => getCollection(handle, o?.first ?? DEFAULT_FIRST),
+    async getProducts(o = {}) {
+      const first = o.first ?? DEFAULT_FIRST
+      if (o.collection) {
+        const c = await getCollection(o.collection, first)
+        return c?.products?.nodes ?? []
+      }
+      const data = o.query
+        ? await request<{ products: { nodes: RawProduct[] } }>(PRODUCTS_SEARCH_QUERY, { query: o.query, first })
+        : await request<{ products: { nodes: RawProduct[] } }>(PRODUCTS_QUERY, { first })
+      return data.products.nodes.map(mapProduct)
+    },
+    async getProduct(handle) {
+      const data = await request<{ product: RawProduct | null }>(PRODUCT_QUERY, { handle })
+      return data.product ? mapProduct(data.product) : null
+    },
+    async getProductBySku(sku) {
+      const term = /^[\w.-]+$/.test(sku) ? sku : `"${sku.replace(/(["\\])/g, '\\$1')}"`
+      const data = await request<{ products: { nodes: RawProduct[] } }>(PRODUCTS_SEARCH_QUERY, { query: `sku:${term}`, first: 1 })
+      const hit = data.products.nodes.find((p) => p.variants.nodes.some((v) => v.sku === sku))
+      return hit ? mapProduct(hit) : null
+    },
+    async getCart() {
+      return currentCart()
+    },
+    async addToCart(inputs) {
+      for (const i of inputs) {
+        if (!Number.isInteger(i.quantity) || i.quantity < 1) {
+          throw new CommerceError(`Invalid quantity: ${i.quantity}`, 'USER_ERROR')
+        }
+      }
+      const lines = await withInventoryAttributes(inputs)
+      const existing = await currentCart()
+      let cart: Cart
+      if (existing) {
+        cart = await mutateCart(CART_LINES_ADD_MUTATION, 'cartLinesAdd', { cartId: existing.id, lines })
+      } else {
+        cart = await mutateCart(CART_CREATE_MUTATION, 'cartCreate', { input: { lines } })
+        writeCartId(cart.id)
+      }
+      return syncAttributes(cart)
+    },
+    async updateCartLines(updates) {
+      for (const u of updates) {
+        if (!Number.isInteger(u.quantity)) throw new CommerceError(`Invalid quantity: ${u.quantity}`, 'USER_ERROR')
+      }
+      const cartId = requireCartId()
+      const removes = updates.filter((u) => u.quantity <= 0).map((u) => u.id)
+      const changes = updates.filter((u) => u.quantity > 0).map((u) => ({ id: u.id, quantity: u.quantity }))
+      let cart: Cart | null = null
+      if (removes.length > 0) cart = await mutateCart(CART_LINES_REMOVE_MUTATION, 'cartLinesRemove', { cartId, lineIds: removes })
+      if (changes.length > 0) cart = await mutateCart(CART_LINES_UPDATE_MUTATION, 'cartLinesUpdate', { cartId, lines: changes })
+      if (!cart) cart = await currentCart()
+      if (!cart) throw new CommerceError('No active cart', 'NOT_FOUND')
+      return syncAttributes(cart)
+    },
+    async removeCartLines(lineIds) {
+      const cartId = requireCartId()
+      const cart = await mutateCart(CART_LINES_REMOVE_MUTATION, 'cartLinesRemove', { cartId, lineIds })
+      return syncAttributes(cart)
+    },
+    async getCheckoutUrl() {
+      const cart = await currentCart()
+      return cart && cart.lines.nodes.length > 0 ? cart.checkoutUrl : null
+    },
+  }
+}

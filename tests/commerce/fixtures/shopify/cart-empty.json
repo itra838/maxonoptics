@@ -1,0 +1,11 @@
+{
+  "id": "gid://shopify/Cart/c1-abc",
+  "checkoutUrl": "https://test.myshopify.com/cart/c/abc?key=xyz",
+  "totalQuantity": 0,
+  "attributes": [],
+  "lines": { "nodes": [] },
+  "cost": {
+    "subtotalAmount": { "amount": "0.00", "currencyCode": "USD" },
+    "totalAmount": { "amount": "0.00", "currencyCode": "USD" }
+  }
+}
