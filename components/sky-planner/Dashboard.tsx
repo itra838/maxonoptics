@@ -13,6 +13,7 @@ import { BrandLockup } from './BrandLockup'
 import { ConditionsStrip } from './ConditionsStrip'
 import { GearPanel } from './GearPanel'
 import { ObjectSheet } from './ObjectSheet'
+import { TargetPlanner } from './TargetPlanner'
 import { Tour, useTourSeen } from './Tour'
 import { SkyView, type SkyViewHandle } from './SkyView'
 import { TargetDetail } from './TargetDetail'
@@ -104,6 +105,9 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
     }),
     [model, hardware.mode, hardware.apertureMm, location.lat, viewingTime, tz],
   )
+  const [planId, setPlanId] = useState<string | null>(null)
+  const planTarget = planId ? (model.targets.find((t) => t.id === planId) ?? null) : null
+  const obs = useMemo(() => makeObserver(location.lat, location.lon), [location.lat, location.lon])
   const sheetTarget = sheetId ? (model.targets.find((t) => t.id === sheetId) ?? null) : null
 
   const hits = evaluateGearRules({
@@ -232,13 +236,26 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:max-h-[calc(100dvh-170px)]">
-          <TargetDetail target={selected} optics={model.optics} tz={tz} onCenter={() => selected && skyRef.current?.lookAt(selected.altNow, selected.azNow, fovFor(selected))} onAbout={() => selected && setSheetId(selected.id)} />
+          <TargetDetail target={selected} optics={model.optics} tz={tz} onCenter={() => selected && skyRef.current?.lookAt(selected.altNow, selected.azNow, fovFor(selected))} onAbout={() => selected && setSheetId(selected.id)} onPlan={() => selected && setPlanId(selected.id)} />
           {!desktop && <GearPanel hits={hits} />}
           <div className="flex max-h-[520px] min-h-0 flex-1 flex-col lg:max-h-none">
             <TargetsPanel targets={model.targets} selectedId={effectiveId} tz={tz} ctx={visCtx} onSelect={pick} onOpen={(t) => setSheetId(t.id)} />
           </div>
         </div>
       </div>
+      {planTarget && (
+        <TargetPlanner
+          key={planTarget.id}
+          target={planTarget}
+          optics={model.optics}
+          hardware={hardware}
+          obs={obs}
+          window={model.window}
+          viewingTime={viewingTime}
+          tz={tz}
+          onClose={() => setPlanId(null)}
+        />
+      )}
       {sheetTarget && (
         <ObjectSheet
           key={sheetTarget.id}
@@ -246,6 +263,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           ctx={visCtx}
           onClose={() => setSheetId(null)}
           onCenter={() => skyRef.current?.lookAt(sheetTarget.altNow, sheetTarget.azNow, fovFor(sheetTarget))}
+          onPlan={() => setPlanId(sheetTarget.id)}
         />
       )}
       {(tourOpen || tourSeen === false) && <Tour onDone={() => setTourOpen(false)} />}
