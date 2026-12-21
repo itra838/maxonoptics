@@ -1,0 +1,1434 @@
+{
+ "version": 1,
+ "epoch": "J2000",
+ "deepSky": [
+  {
+   "id": "M1",
+   "name": "Crab Nebula",
+   "type": "snr",
+   "ra": 5.5756,
+   "dec": 22.0145,
+   "mag": 8.4,
+   "size": [
+    6,
+    4
+   ],
+   "constellation": "Tau"
+  },
+  {
+   "id": "M2",
+   "name": "M2",
+   "type": "globular",
+   "ra": 21.5575,
+   "dec": -0.8233,
+   "mag": 6.5,
+   "size": [
+    16,
+    16
+   ],
+   "constellation": "Aqr"
+  },
+  {
+   "id": "M3",
+   "name": "M3",
+   "type": "globular",
+   "ra": 13.7034,
+   "dec": 28.3773,
+   "mag": 6.2,
+   "size": [
+    18,
+    18
+   ],
+   "constellation": "CVn"
+  },
+  {
+   "id": "M4",
+   "name": "M4",
+   "type": "globular",
+   "ra": 16.3932,
+   "dec": -26.5258,
+   "mag": 5.6,
+   "size": [
+    36,
+    36
+   ],
+   "constellation": "Sco"
+  },
+  {
+   "id": "M5",
+   "name": "M5",
+   "type": "globular",
+   "ra": 15.3092,
+   "dec": 2.081,
+   "mag": 5.6,
+   "size": [
+    23,
+    23
+   ],
+   "constellation": "Ser"
+  },
+  {
+   "id": "M6",
+   "name": "Butterfly Cluster",
+   "type": "open-cluster",
+   "ra": 17.6683,
+   "dec": -32.2533,
+   "mag": 4.2,
+   "size": [
+    25,
+    25
+   ],
+   "constellation": "Sco"
+  },
+  {
+   "id": "M7",
+   "name": "Ptolemy Cluster",
+   "type": "open-cluster",
+   "ra": 17.8975,
+   "dec": -34.7928,
+   "mag": 3.3,
+   "size": [
+    80,
+    80
+   ],
+   "constellation": "Sco"
+  },
+  {
+   "id": "M8",
+   "name": "Lagoon Nebula",
+   "type": "emission",
+   "ra": 18.0603,
+   "dec": -24.3867,
+   "mag": 6,
+   "size": [
+    90,
+    40
+   ],
+   "constellation": "Sgr"
+  },
+  {
+   "id": "M10",
+   "name": "M10",
+   "type": "globular",
+   "ra": 16.9524,
+   "dec": -4.1003,
+   "mag": 6.6,
+   "size": [
+    20,
+    20
+   ],
+   "constellation": "Oph"
+  },
+  {
+   "id": "M11",
+   "name": "Wild Duck Cluster",
+   "type": "open-cluster",
+   "ra": 18.851,
+   "dec": -6.2667,
+   "mag": 6.3,
+   "size": [
+    14,
+    14
+   ],
+   "constellation": "Sct"
+  },
+  {
+   "id": "M12",
+   "name": "M12",
+   "type": "globular",
+   "ra": 16.7872,
+   "dec": -1.9486,
+   "mag": 6.7,
+   "size": [
+    16,
+    16
+   ],
+   "constellation": "Oph"
+  },
+  {
+   "id": "M13",
+   "name": "Hercules Cluster",
+   "type": "globular",
+   "ra": 16.6949,
+   "dec": 36.4613,
+   "mag": 5.8,
+   "size": [
+    20,
+    20
+   ],
+   "constellation": "Her"
+  },
+  {
+   "id": "M15",
+   "name": "M15",
+   "type": "globular",
+   "ra": 21.4996,
+   "dec": 12.167,
+   "mag": 6.2,
+   "size": [
+    18,
+    18
+   ],
+   "constellation": "Peg"
+  },
+  {
+   "id": "M16",
+   "name": "Eagle Nebula",
+   "type": "emission",
+   "ra": 18.3133,
+   "dec": -13.7833,
+   "mag": 6,
+   "size": [
+    35,
+    28
+   ],
+   "constellation": "Ser"
+  },
+  {
+   "id": "M17",
+   "name": "Omega Nebula",
+   "type": "emission",
+   "ra": 18.3463,
+   "dec": -16.1717,
+   "mag": 6,
+   "size": [
+    46,
+    37
+   ],
+   "constellation": "Sgr"
+  },
+  {
+   "id": "M20",
+   "name": "Trifid Nebula",
+   "type": "emission",
+   "ra": 18.045,
+   "dec": -23.03,
+   "mag": 6.3,
+   "size": [
+    28,
+    28
+   ],
+   "constellation": "Sgr"
+  },
+  {
+   "id": "M22",
+   "name": "M22",
+   "type": "globular",
+   "ra": 18.6067,
+   "dec": -23.9047,
+   "mag": 5.1,
+   "size": [
+    32,
+    32
+   ],
+   "constellation": "Sgr"
+  },
+  {
+   "id": "M24",
+   "name": "Sagittarius Star Cloud",
+   "type": "star-cloud",
+   "ra": 18.2833,
+   "dec": -18.55,
+   "mag": 4.6,
+   "size": [
+    90,
+    90
+   ],
+   "constellation": "Sgr"
+  },
+  {
+   "id": "M27",
+   "name": "Dumbbell Nebula",
+   "type": "planetary",
+   "ra": 19.9934,
+   "dec": 22.7212,
+   "mag": 7.5,
+   "size": [
+    8,
+    5.6
+   ],
+   "constellation": "Vul"
+  },
+  {
+   "id": "M29",
+   "name": "M29",
+   "type": "open-cluster",
+   "ra": 20.3983,
+   "dec": 38.5233,
+   "mag": 7.1,
+   "size": [
+    7,
+    7
+   ],
+   "constellation": "Cyg"
+  },
+  {
+   "id": "M30",
+   "name": "M30",
+   "type": "globular",
+   "ra": 21.6729,
+   "dec": -23.1797,
+   "mag": 7.2,
+   "size": [
+    12,
+    12
+   ],
+   "constellation": "Cap"
+  },
+  {
+   "id": "M31",
+   "name": "Andromeda Galaxy",
+   "type": "galaxy",
+   "ra": 0.7123,
+   "dec": 41.2692,
+   "mag": 3.4,
+   "size": [
+    178,
+    63
+   ],
+   "constellation": "And"
+  },
+  {
+   "id": "M32",
+   "name": "M32",
+   "type": "galaxy",
+   "ra": 0.7116,
+   "dec": 40.8653,
+   "mag": 8.1,
+   "size": [
+    8,
+    6
+   ],
+   "constellation": "And"
+  },
+  {
+   "id": "M33",
+   "name": "Triangulum Galaxy",
+   "type": "galaxy",
+   "ra": 1.5641,
+   "dec": 30.6602,
+   "mag": 5.7,
+   "size": [
+    73,
+    45
+   ],
+   "constellation": "Tri"
+  },
+  {
+   "id": "M35",
+   "name": "M35",
+   "type": "open-cluster",
+   "ra": 6.1483,
+   "dec": 24.3333,
+   "mag": 5.3,
+   "size": [
+    28,
+    28
+   ],
+   "constellation": "Gem"
+  },
+  {
+   "id": "M36",
+   "name": "M36",
+   "type": "open-cluster",
+   "ra": 5.6033,
+   "dec": 34.1333,
+   "mag": 6.3,
+   "size": [
+    12,
+    12
+   ],
+   "constellation": "Aur"
+  },
+  {
+   "id": "M37",
+   "name": "M37",
+   "type": "open-cluster",
+   "ra": 5.8733,
+   "dec": 32.5533,
+   "mag": 6.2,
+   "size": [
+    24,
+    24
+   ],
+   "constellation": "Aur"
+  },
+  {
+   "id": "M38",
+   "name": "M38",
+   "type": "open-cluster",
+   "ra": 5.4783,
+   "dec": 35.8333,
+   "mag": 7.4,
+   "size": [
+    21,
+    21
+   ],
+   "constellation": "Aur"
+  },
+  {
+   "id": "M39",
+   "name": "M39",
+   "type": "open-cluster",
+   "ra": 21.5367,
+   "dec": 48.4333,
+   "mag": 4.6,
+   "size": [
+    32,
+    32
+   ],
+   "constellation": "Cyg"
+  },
+  {
+   "id": "M41",
+   "name": "M41",
+   "type": "open-cluster",
+   "ra": 6.7667,
+   "dec": -20.7333,
+   "mag": 4.5,
+   "size": [
+    38,
+    38
+   ],
+   "constellation": "CMa"
+  },
+  {
+   "id": "M42",
+   "name": "Orion Nebula",
+   "type": "emission",
+   "ra": 5.5881,
+   "dec": -5.3911,
+   "mag": 4,
+   "size": [
+    85,
+    60
+   ],
+   "constellation": "Ori"
+  },
+  {
+   "id": "M44",
+   "name": "Beehive Cluster",
+   "type": "open-cluster",
+   "ra": 8.67,
+   "dec": 19.6667,
+   "mag": 3.7,
+   "size": [
+    95,
+    95
+   ],
+   "constellation": "Cnc"
+  },
+  {
+   "id": "M45",
+   "name": "Pleiades",
+   "type": "open-cluster",
+   "ra": 3.7833,
+   "dec": 24.1167,
+   "mag": 1.6,
+   "size": [
+    110,
+    110
+   ],
+   "constellation": "Tau"
+  },
+  {
+   "id": "M46",
+   "name": "M46",
+   "type": "open-cluster",
+   "ra": 7.6967,
+   "dec": -14.8167,
+   "mag": 6.1,
+   "size": [
+    27,
+    27
+   ],
+   "constellation": "Pup"
+  },
+  {
+   "id": "M47",
+   "name": "M47",
+   "type": "open-cluster",
+   "ra": 7.61,
+   "dec": -14.4833,
+   "mag": 4.4,
+   "size": [
+    30,
+    30
+   ],
+   "constellation": "Pup"
+  },
+  {
+   "id": "M48",
+   "name": "M48",
+   "type": "open-cluster",
+   "ra": 8.23,
+   "dec": -5.75,
+   "mag": 5.5,
+   "size": [
+    54,
+    54
+   ],
+   "constellation": "Hya"
+  },
+  {
+   "id": "M49",
+   "name": "M49",
+   "type": "galaxy",
+   "ra": 12.4963,
+   "dec": 8.0004,
+   "mag": 8.4,
+   "size": [
+    10,
+    8
+   ],
+   "constellation": "Vir"
+  },
+  {
+   "id": "M50",
+   "name": "M50",
+   "type": "open-cluster",
+   "ra": 7.0467,
+   "dec": -8.3333,
+   "mag": 5.9,
+   "size": [
+    16,
+    16
+   ],
+   "constellation": "Mon"
+  },
+  {
+   "id": "M51",
+   "name": "Whirlpool Galaxy",
+   "type": "galaxy",
+   "ra": 13.4979,
+   "dec": 47.1953,
+   "mag": 8.4,
+   "size": [
+    11,
+    7
+   ],
+   "constellation": "CVn"
+  },
+  {
+   "id": "M52",
+   "name": "M52",
+   "type": "open-cluster",
+   "ra": 23.4033,
+   "dec": 61.59,
+   "mag": 7.3,
+   "size": [
+    13,
+    13
+   ],
+   "constellation": "Cas"
+  },
+  {
+   "id": "M53",
+   "name": "M53",
+   "type": "globular",
+   "ra": 13.2155,
+   "dec": 18.1681,
+   "mag": 7.6,
+   "size": [
+    13,
+    13
+   ],
+   "constellation": "Com"
+  },
+  {
+   "id": "M55",
+   "name": "M55",
+   "type": "globular",
+   "ra": 19.6665,
+   "dec": -30.9647,
+   "mag": 6.3,
+   "size": [
+    19,
+    19
+   ],
+   "constellation": "Sgr"
+  },
+  {
+   "id": "M56",
+   "name": "M56",
+   "type": "globular",
+   "ra": 19.2766,
+   "dec": 30.1835,
+   "mag": 8.3,
+   "size": [
+    9,
+    9
+   ],
+   "constellation": "Lyr"
+  },
+  {
+   "id": "M57",
+   "name": "Ring Nebula",
+   "type": "planetary",
+   "ra": 18.8931,
+   "dec": 33.0292,
+   "mag": 8.8,
+   "size": [
+    1.4,
+    1
+   ],
+   "constellation": "Lyr"
+  },
+  {
+   "id": "M63",
+   "name": "Sunflower Galaxy",
+   "type": "galaxy",
+   "ra": 13.2637,
+   "dec": 42.0293,
+   "mag": 8.6,
+   "size": [
+    12.6,
+    7.2
+   ],
+   "constellation": "CVn"
+  },
+  {
+   "id": "M64",
+   "name": "Black Eye Galaxy",
+   "type": "galaxy",
+   "ra": 12.9455,
+   "dec": 21.6828,
+   "mag": 8.5,
+   "size": [
+    10,
+    5
+   ],
+   "constellation": "Com"
+  },
+  {
+   "id": "M65",
+   "name": "M65",
+   "type": "galaxy",
+   "ra": 11.3155,
+   "dec": 13.0922,
+   "mag": 9.3,
+   "size": [
+    10,
+    3
+   ],
+   "constellation": "Leo"
+  },
+  {
+   "id": "M66",
+   "name": "M66",
+   "type": "galaxy",
+   "ra": 11.3375,
+   "dec": 12.9915,
+   "mag": 8.9,
+   "size": [
+    9,
+    4
+   ],
+   "constellation": "Leo"
+  },
+  {
+   "id": "M67",
+   "name": "M67",
+   "type": "open-cluster",
+   "ra": 8.855,
+   "dec": 11.8,
+   "mag": 6.1,
+   "size": [
+    30,
+    30
+   ],
+   "constellation": "Cnc"
+  },
+  {
+   "id": "M71",
+   "name": "M71",
+   "type": "globular",
+   "ra": 19.8962,
+   "dec": 18.7792,
+   "mag": 8.2,
+   "size": [
+    7,
+    7
+   ],
+   "constellation": "Sge"
+  },
+  {
+   "id": "M74",
+   "name": "Phantom Galaxy",
+   "type": "galaxy",
+   "ra": 1.6116,
+   "dec": 15.7836,
+   "mag": 9.4,
+   "size": [
+    10,
+    9
+   ],
+   "constellation": "Psc"
+  },
+  {
+   "id": "M76",
+   "name": "Little Dumbbell",
+   "type": "planetary",
+   "ra": 1.7053,
+   "dec": 51.5754,
+   "mag": 10.1,
+   "size": [
+    2.7,
+    1.8
+   ],
+   "constellation": "Per"
+  },
+  {
+   "id": "M77",
+   "name": "M77",
+   "type": "galaxy",
+   "ra": 2.7113,
+   "dec": -0.0133,
+   "mag": 8.9,
+   "size": [
+    7,
+    6
+   ],
+   "constellation": "Cet"
+  },
+  {
+   "id": "M78",
+   "name": "M78",
+   "type": "reflection",
+   "ra": 5.779,
+   "dec": 0.079,
+   "mag": 8.3,
+   "size": [
+    8,
+    6
+   ],
+   "constellation": "Ori"
+  },
+  {
+   "id": "M81",
+   "name": "Bode's Galaxy",
+   "type": "galaxy",
+   "ra": 9.9259,
+   "dec": 69.0653,
+   "mag": 6.9,
+   "size": [
+    27,
+    14
+   ],
+   "constellation": "UMa"
+  },
+  {
+   "id": "M82",
+   "name": "Cigar Galaxy",
+   "type": "galaxy",
+   "ra": 9.9312,
+   "dec": 69.6797,
+   "mag": 8.4,
+   "size": [
+    11,
+    4
+   ],
+   "constellation": "UMa"
+  },
+  {
+   "id": "M83",
+   "name": "Southern Pinwheel",
+   "type": "galaxy",
+   "ra": 13.617,
+   "dec": -29.8658,
+   "mag": 7.5,
+   "size": [
+    13,
+    12
+   ],
+   "constellation": "Hya"
+  },
+  {
+   "id": "M84",
+   "name": "M84",
+   "type": "galaxy",
+   "ra": 12.4177,
+   "dec": 12.8869,
+   "mag": 9.1,
+   "size": [
+    6.5,
+    5.6
+   ],
+   "constellation": "Vir"
+  },
+  {
+   "id": "M86",
+   "name": "M86",
+   "type": "galaxy",
+   "ra": 12.4365,
+   "dec": 12.9461,
+   "mag": 8.9,
+   "size": [
+    8.9,
+    5.8
+   ],
+   "constellation": "Vir"
+  },
+  {
+   "id": "M87",
+   "name": "Virgo A",
+   "type": "galaxy",
+   "ra": 12.5137,
+   "dec": 12.3911,
+   "mag": 8.6,
+   "size": [
+    8,
+    6
+   ],
+   "constellation": "Vir"
+  },
+  {
+   "id": "M92",
+   "name": "M92",
+   "type": "globular",
+   "ra": 17.2852,
+   "dec": 43.1359,
+   "mag": 6.4,
+   "size": [
+    14,
+    14
+   ],
+   "constellation": "Her"
+  },
+  {
+   "id": "M93",
+   "name": "M93",
+   "type": "open-cluster",
+   "ra": 7.7433,
+   "dec": -23.8667,
+   "mag": 6.2,
+   "size": [
+    22,
+    22
+   ],
+   "constellation": "Pup"
+  },
+  {
+   "id": "M94",
+   "name": "Croc's Eye Galaxy",
+   "type": "galaxy",
+   "ra": 12.8482,
+   "dec": 41.1203,
+   "mag": 8.2,
+   "size": [
+    11,
+    9
+   ],
+   "constellation": "CVn"
+  },
+  {
+   "id": "M95",
+   "name": "M95",
+   "type": "galaxy",
+   "ra": 10.733,
+   "dec": 11.7037,
+   "mag": 9.7,
+   "size": [
+    7.4,
+    5
+   ],
+   "constellation": "Leo"
+  },
+  {
+   "id": "M96",
+   "name": "M96",
+   "type": "galaxy",
+   "ra": 10.7797,
+   "dec": 11.82,
+   "mag": 9.2,
+   "size": [
+    7.6,
+    5.2
+   ],
+   "constellation": "Leo"
+  },
+  {
+   "id": "M97",
+   "name": "Owl Nebula",
+   "type": "planetary",
+   "ra": 11.2466,
+   "dec": 55.019,
+   "mag": 9.9,
+   "size": [
+    3.4,
+    3.4
+   ],
+   "constellation": "UMa"
+  },
+  {
+   "id": "M99",
+   "name": "M99",
+   "type": "galaxy",
+   "ra": 12.3137,
+   "dec": 14.4164,
+   "mag": 9.9,
+   "size": [
+    5.4,
+    4.7
+   ],
+   "constellation": "Com"
+  },
+  {
+   "id": "M100",
+   "name": "M100",
+   "type": "galaxy",
+   "ra": 12.3819,
+   "dec": 15.8222,
+   "mag": 9.3,
+   "size": [
+    7.4,
+    6.3
+   ],
+   "constellation": "Com"
+  },
+  {
+   "id": "M101",
+   "name": "Pinwheel Galaxy",
+   "type": "galaxy",
+   "ra": 14.0535,
+   "dec": 54.3488,
+   "mag": 7.9,
+   "size": [
+    29,
+    27
+   ],
+   "constellation": "UMa"
+  },
+  {
+   "id": "M103",
+   "name": "M103",
+   "type": "open-cluster",
+   "ra": 1.555,
+   "dec": 60.6583,
+   "mag": 7.4,
+   "size": [
+    6,
+    6
+   ],
+   "constellation": "Cas"
+  },
+  {
+   "id": "M104",
+   "name": "Sombrero Galaxy",
+   "type": "galaxy",
+   "ra": 12.6664,
+   "dec": -11.6231,
+   "mag": 8,
+   "size": [
+    9,
+    4
+   ],
+   "constellation": "Vir"
+  },
+  {
+   "id": "M106",
+   "name": "M106",
+   "type": "galaxy",
+   "ra": 12.316,
+   "dec": 47.3037,
+   "mag": 8.4,
+   "size": [
+    19,
+    8
+   ],
+   "constellation": "CVn"
+  },
+  {
+   "id": "M108",
+   "name": "Surfboard Galaxy",
+   "type": "galaxy",
+   "ra": 11.1918,
+   "dec": 55.6741,
+   "mag": 10,
+   "size": [
+    8.7,
+    2.2
+   ],
+   "constellation": "UMa"
+  },
+  {
+   "id": "M109",
+   "name": "M109",
+   "type": "galaxy",
+   "ra": 11.96,
+   "dec": 53.3745,
+   "mag": 9.8,
+   "size": [
+    7.6,
+    4.7
+   ],
+   "constellation": "UMa"
+  },
+  {
+   "id": "M110",
+   "name": "M110",
+   "type": "galaxy",
+   "ra": 0.6728,
+   "dec": 41.6853,
+   "mag": 8.5,
+   "size": [
+    22,
+    11
+   ],
+   "constellation": "And"
+  },
+  {
+   "id": "NGC 7000",
+   "name": "North America Nebula",
+   "type": "emission",
+   "ra": 20.9767,
+   "dec": 44.3333,
+   "mag": 4,
+   "size": [
+    120,
+    100
+   ],
+   "constellation": "Cyg"
+  },
+  {
+   "id": "IC 5070",
+   "name": "Pelican Nebula",
+   "type": "emission",
+   "ra": 20.8433,
+   "dec": 44.35,
+   "mag": 8,
+   "size": [
+    60,
+    50
+   ],
+   "constellation": "Cyg"
+  },
+  {
+   "id": "NGC 6960",
+   "name": "Western Veil Nebula",
+   "type": "snr",
+   "ra": 20.76,
+   "dec": 30.7167,
+   "mag": 7,
+   "size": [
+    70,
+    6
+   ],
+   "constellation": "Cyg"
+  },
+  {
+   "id": "NGC 6992",
+   "name": "Eastern Veil Nebula",
+   "type": "snr",
+   "ra": 20.94,
+   "dec": 31.7167,
+   "mag": 7,
+   "size": [
+    60,
+    8
+   ],
+   "constellation": "Cyg"
+  },
+  {
+   "id": "NGC 6888",
+   "name": "Crescent Nebula",
+   "type": "emission",
+   "ra": 20.2033,
+   "dec": 38.35,
+   "mag": 7.4,
+   "size": [
+    18,
+    12
+   ],
+   "constellation": "Cyg"
+  },
+  {
+   "id": "IC 1396",
+   "name": "Elephant's Trunk Nebula",
+   "type": "emission",
+   "ra": 21.65,
+   "dec": 57.5,
+   "mag": 3.5,
+   "size": [
+    170,
+    140
+   ],
+   "constellation": "Cep"
+  },
+  {
+   "id": "NGC 2237",
+   "name": "Rosette Nebula",
+   "type": "emission",
+   "ra": 6.5333,
+   "dec": 5.0333,
+   "mag": 9,
+   "size": [
+    80,
+    60
+   ],
+   "constellation": "Mon"
+  },
+  {
+   "id": "NGC 2264",
+   "name": "Cone Nebula & Christmas Tree",
+   "type": "emission",
+   "ra": 6.6833,
+   "dec": 9.8833,
+   "mag": 3.9,
+   "size": [
+    20,
+    20
+   ],
+   "constellation": "Mon"
+  },
+  {
+   "id": "IC 1805",
+   "name": "Heart Nebula",
+   "type": "emission",
+   "ra": 2.555,
+   "dec": 61.45,
+   "mag": 6.5,
+   "size": [
+    150,
+    150
+   ],
+   "constellation": "Cas"
+  },
+  {
+   "id": "IC 1848",
+   "name": "Soul Nebula",
+   "type": "emission",
+   "ra": 2.855,
+   "dec": 60.4333,
+   "mag": 6.5,
+   "size": [
+    150,
+    75
+   ],
+   "constellation": "Cas"
+  },
+  {
+   "id": "NGC 7635",
+   "name": "Bubble Nebula",
+   "type": "emission",
+   "ra": 23.3433,
+   "dec": 61.2,
+   "mag": 10,
+   "size": [
+    15,
+    8
+   ],
+   "constellation": "Cas"
+  },
+  {
+   "id": "NGC 281",
+   "name": "Pacman Nebula",
+   "type": "emission",
+   "ra": 0.8817,
+   "dec": 56.6167,
+   "mag": 7.4,
+   "size": [
+    35,
+    30
+   ],
+   "constellation": "Cas"
+  },
+  {
+   "id": "IC 434",
+   "name": "Horsehead Nebula",
+   "type": "emission",
+   "ra": 5.6833,
+   "dec": -2.4583,
+   "mag": 7.3,
+   "size": [
+    60,
+    10
+   ],
+   "constellation": "Ori"
+  },
+  {
+   "id": "NGC 2024",
+   "name": "Flame Nebula",
+   "type": "emission",
+   "ra": 5.6983,
+   "dec": -1.85,
+   "mag": 10,
+   "size": [
+    30,
+    30
+   ],
+   "constellation": "Ori"
+  },
+  {
+   "id": "IC 405",
+   "name": "Flaming Star Nebula",
+   "type": "emission",
+   "ra": 5.2717,
+   "dec": 34.2667,
+   "mag": 6,
+   "size": [
+    37,
+    19
+   ],
+   "constellation": "Aur"
+  },
+  {
+   "id": "NGC 1499",
+   "name": "California Nebula",
+   "type": "emission",
+   "ra": 4.0517,
+   "dec": 36.4167,
+   "mag": 6,
+   "size": [
+    145,
+    40
+   ],
+   "constellation": "Per"
+  },
+  {
+   "id": "NGC 3372",
+   "name": "Carina Nebula",
+   "type": "emission",
+   "ra": 10.7517,
+   "dec": -59.8667,
+   "mag": 1,
+   "size": [
+    120,
+    120
+   ],
+   "constellation": "Car"
+  },
+  {
+   "id": "IC 2118",
+   "name": "Witch Head Nebula",
+   "type": "reflection",
+   "ra": 5.0667,
+   "dec": -7.2333,
+   "mag": 13,
+   "size": [
+    180,
+    60
+   ],
+   "constellation": "Eri"
+  },
+  {
+   "id": "NGC 869",
+   "name": "Double Cluster",
+   "type": "open-cluster",
+   "ra": 2.35,
+   "dec": 57.1333,
+   "mag": 3.7,
+   "size": [
+    60,
+    30
+   ],
+   "constellation": "Per"
+  },
+  {
+   "id": "NGC 457",
+   "name": "Owl Cluster",
+   "type": "open-cluster",
+   "ra": 1.3233,
+   "dec": 58.3333,
+   "mag": 6.4,
+   "size": [
+    13,
+    13
+   ],
+   "constellation": "Cas"
+  },
+  {
+   "id": "NGC 253",
+   "name": "Sculptor Galaxy",
+   "type": "galaxy",
+   "ra": 0.7928,
+   "dec": -25.2883,
+   "mag": 7.1,
+   "size": [
+    27,
+    7
+   ],
+   "constellation": "Scl"
+  },
+  {
+   "id": "NGC 4565",
+   "name": "Needle Galaxy",
+   "type": "galaxy",
+   "ra": 12.6058,
+   "dec": 25.9875,
+   "mag": 9.6,
+   "size": [
+    16,
+    2
+   ],
+   "constellation": "Com"
+  },
+  {
+   "id": "NGC 891",
+   "name": "NGC 891",
+   "type": "galaxy",
+   "ra": 2.3753,
+   "dec": 42.3489,
+   "mag": 9.9,
+   "size": [
+    13.5,
+    2.5
+   ],
+   "constellation": "And"
+  },
+  {
+   "id": "NGC 2392",
+   "name": "Eskimo Nebula",
+   "type": "planetary",
+   "ra": 7.4844,
+   "dec": 20.9117,
+   "mag": 9.2,
+   "size": [
+    0.8,
+    0.8
+   ],
+   "constellation": "Gem"
+  },
+  {
+   "id": "NGC 7293",
+   "name": "Helix Nebula",
+   "type": "planetary",
+   "ra": 22.4936,
+   "dec": -20.8372,
+   "mag": 7.6,
+   "size": [
+    25,
+    25
+   ],
+   "constellation": "Aqr"
+  },
+  {
+   "id": "NGC 7009",
+   "name": "Saturn Nebula",
+   "type": "planetary",
+   "ra": 21.07,
+   "dec": -11.3633,
+   "mag": 8,
+   "size": [
+    0.6,
+    0.6
+   ],
+   "constellation": "Aqr"
+  },
+  {
+   "id": "NGC 6543",
+   "name": "Cat's Eye Nebula",
+   "type": "planetary",
+   "ra": 17.9761,
+   "dec": 66.6328,
+   "mag": 8.1,
+   "size": [
+    0.4,
+    0.4
+   ],
+   "constellation": "Dra"
+  },
+  {
+   "id": "NGC 5139",
+   "name": "Omega Centauri",
+   "type": "globular",
+   "ra": 13.4469,
+   "dec": -47.4794,
+   "mag": 3.9,
+   "size": [
+    36,
+    36
+   ],
+   "constellation": "Cen"
+  },
+  {
+   "id": "NGC 104",
+   "name": "47 Tucanae",
+   "type": "globular",
+   "ra": 0.4014,
+   "dec": -72.0814,
+   "mag": 4.1,
+   "size": [
+    31,
+    31
+   ],
+   "constellation": "Tuc"
+  },
+  {
+   "id": "Albireo",
+   "name": "Albireo",
+   "type": "double-star",
+   "ra": 19.512,
+   "dec": 27.96,
+   "mag": 3.1,
+   "size": [
+    0.6,
+    0.6
+   ],
+   "constellation": "Cyg"
+  },
+  {
+   "id": "Mizar",
+   "name": "Mizar & Alcor",
+   "type": "double-star",
+   "ra": 13.3988,
+   "dec": 54.925,
+   "mag": 2.2,
+   "size": [
+    12,
+    12
+   ],
+   "constellation": "UMa"
+  }
+ ],
+ "solarSystem": [
+  {
+   "id": "moon",
+   "name": "Moon",
+   "type": "moon",
+   "body": "Moon"
+  },
+  {
+   "id": "mercury",
+   "name": "Mercury",
+   "type": "planet",
+   "body": "Mercury"
+  },
+  {
+   "id": "venus",
+   "name": "Venus",
+   "type": "planet",
+   "body": "Venus"
+  },
+  {
+   "id": "mars",
+   "name": "Mars",
+   "type": "planet",
+   "body": "Mars"
+  },
+  {
+   "id": "jupiter",
+   "name": "Jupiter",
+   "type": "planet",
+   "body": "Jupiter"
+  },
+  {
+   "id": "saturn",
+   "name": "Saturn",
+   "type": "planet",
+   "body": "Saturn"
+  },
+  {
+   "id": "uranus",
+   "name": "Uranus",
+   "type": "planet",
+   "body": "Uranus"
+  },
+  {
+   "id": "neptune",
+   "name": "Neptune",
+   "type": "planet",
+   "body": "Neptune"
+  }
+ ]
+}

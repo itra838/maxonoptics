@@ -1,0 +1,107 @@
+'use client'
+import { Crosshair } from 'lucide-react'
+import { TYPE_LABEL } from '@/lib/astronomy/catalog'
+import { fieldOfView, type OpticsReadout } from '@/lib/astronomy/optics'
+import type { ScoredTarget } from '@/lib/astronomy/scoring'
+import { formatTime } from '@/lib/astronomy/time'
+
+function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="sp-label truncate">{label}</dt>
+      <dd className="sp-num mt-0.5 truncate text-[15px] font-medium">{value}</dd>
+      {note && <dd className="truncate text-[11px] text-[var(--sp-text-3)]">{note}</dd>}
+    </div>
+  )
+}
+
+const fmtDeg = (d: number) => (d >= 1 ? `${d.toFixed(1)}°` : `${Math.round(d * 60)}′`)
+
+function fmtSize(arcmin: number): string {
+  return arcmin >= 60 ? `${(arcmin / 60).toFixed(1)}°` : arcmin >= 1 ? `${arcmin.toFixed(arcmin < 10 ? 1 : 0)}′` : `${Math.round(arcmin * 60)}″`
+}
+
+export function TargetDetail({ target, optics, tz, onCenter }: { target: ScoredTarget | null; optics: OpticsReadout; tz: string; onCenter: () => void }) {
+  if (!target) {
+    return (
+      <section className="sp-panel p-4 text-[13px] text-[var(--sp-text-2)]">Tap any object in the sky, or pick one from the list, to see framing and optics for it.</section>
+    )
+  }
+  const fov = fieldOfView(optics)
+  const fill = (target.sizeArcmin[0] / 60 / Math.min(fov.w, fov.h)) * 100
+  const solar = target.type === 'planet' || target.type === 'moon'
+  return (
+    <section aria-labelledby="sp-detail-h" className="sp-panel p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="sp-detail-h" className="truncate text-[18px] font-semibold tracking-[-0.01em]">
+            {target.name}
+          </h2>
+          <p className="truncate text-[13px] text-[var(--sp-text-2)]">
+            {target.type === 'moon' ? 'Earth’s satellite' : TYPE_LABEL[target.type]}
+            {target.constellation ? ` in ${target.constellation}` : ''}
+            {!solar && target.name !== target.id ? ` · ${target.id}` : ''}
+          </p>
+        </div>
+        <button type="button" className="sp-btn sp-btn-sm shrink-0" onClick={onCenter} disabled={target.altNow < -5}>
+          <Crosshair className="size-3.5" aria-hidden />
+          Center
+        </button>
+      </div>
+
+      <dl className="mt-4 grid grid-cols-3 gap-x-3 gap-y-3">
+        <Stat label="Altitude now" value={`${Math.round(target.altNow)}°`} note={`Az ${Math.round(target.azNow)}°`} />
+        <Stat label="Best tonight" value={target.maxAlt > 0 ? formatTime(target.bestTime, tz) : '—'} note={target.maxAlt > 0 ? `peaks ${Math.round(target.maxAlt)}°` : 'not up while dark'} />
+        <Stat label="Score" value={`${target.score}/100`} note={target.type === 'moon' ? undefined : `Moon ${Math.round(target.moonSepDeg)}° away`} />
+        <Stat label="Magnitude" value={target.mag <= -9 ? '−12.7' : target.mag.toFixed(1)} />
+        <Stat label="Size" value={solar ? (target.type === 'moon' ? '31′' : '<1′') : fmtSize(target.sizeArcmin[0])} />
+        <Stat label="Hours > 30°" value={`${target.hoursUp.toFixed(1)} h`} />
+      </dl>
+
+      {target.reasons.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {target.reasons.map((r) => (
+            <li key={r} className="rounded-full border border-[var(--sp-border)] px-2 py-0.5 text-[12px] text-[var(--sp-text-2)]">
+              {r}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-4 border-t border-[var(--sp-border)] pt-3">
+        <h3 className="sp-label mb-2">
+          {optics.kind === 'imaging' ? 'Imaging scale & framing' : optics.kind === 'visual' ? 'Eyepiece view' : 'Naked-eye view'}
+        </h3>
+        <dl className="grid grid-cols-3 gap-x-3 gap-y-3">
+          {optics.kind === 'imaging' && (
+            <>
+              <Stat
+                label="Image scale"
+                value={`${optics.scaleArcsecPerPx.toFixed(2)}″/px`}
+                note={optics.sampling === 'well-sampled' ? 'Well sampled' : optics.sampling === 'oversampled' ? 'Oversampled' : 'Undersampled'}
+              />
+              <Stat label="Field" value={`${fmtDeg(optics.fovWidthDeg)}×${fmtDeg(optics.fovHeightDeg)}`} note={`f/${optics.focalRatio.toFixed(1)}`} />
+              <Stat label="Target fills" value={`${Math.round(fill)}%`} note={fill > 100 ? 'Mosaic needed' : fill < 10 ? 'Small in frame' : 'of frame'} />
+            </>
+          )}
+          {optics.kind === 'visual' && (
+            <>
+              <Stat label="Magnification" value={`${Math.round(optics.magnification)}×`} note={`max useful ${Math.round(optics.maxUsefulMag)}×`} />
+              <Stat label="Exit pupil" value={`${optics.exitPupilMm.toFixed(1)} mm`} note={optics.exitPupilMm > 7 ? 'Wider than your pupil' : optics.exitPupilMm < 0.7 ? 'Dim, very high power' : undefined} />
+              <Stat label="True field" value={`${optics.trueFovDeg.toFixed(2)}°`} note={solar ? undefined : fill > 100 ? 'object overflows' : `object fills ${Math.round(fill)}%`} />
+              <Stat label="Dawes limit" value={`${optics.dawesArcsec.toFixed(2)}″`} />
+              <Stat label="Reach" value={`mag ${optics.limitingMag.toFixed(1)}`} note="dark-sky limit" />
+            </>
+          )}
+          {optics.kind === 'naked-eye' && (
+            <>
+              <Stat label="Field" value="~100°" />
+              <Stat label="Reach" value={`mag ${optics.limitingMag.toFixed(1)}`} note="dark site" />
+              <Stat label="Visible?" value={target.mag <= 5 ? 'Yes' : target.mag <= 6.3 ? 'Dark sky' : 'Needs optics'} />
+            </>
+          )}
+        </dl>
+      </div>
+    </section>
+  )
+}

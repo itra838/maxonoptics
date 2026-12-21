@@ -1,0 +1,338 @@
+/* Sky Explorer — dark observatory system + Night-Vision Red Mode.
+   Every color in the planner reads from these tokens, so red mode is one attribute swap. */
+
+.sp {
+  --sp-bg: #060913;
+  --sp-panel: #0c1324;
+  --sp-panel-2: #101a30;
+  --sp-border: #1a2540;
+  --sp-border-strong: #26355a;
+  --sp-text: #ffffff;
+  --sp-text-2: #aab6d3;
+  --sp-text-3: #7584a8;
+  --sp-accent: #2563eb;
+  --sp-accent-hi: #4f86f7;
+  --sp-accent-soft: rgb(37 99 235 / 0.16);
+  --sp-on-accent: #ffffff;
+  --sp-good: #4ade80;
+  --sp-warn: #fbbf24;
+  --sp-bad: #f87171;
+  --sp-focus: #7aa5ff;
+  --sp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sp-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  background: var(--sp-bg);
+  color: var(--sp-text);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color-scheme: dark;
+  min-height: 100dvh;
+  transition: background-color 240ms ease, color 240ms ease;
+}
+
+/* True red-on-black: no blue/green light at all, low luminance. */
+.sp[data-night='on'] {
+  --sp-bg: #000000;
+  --sp-panel: #0b0000;
+  --sp-panel-2: #120101;
+  --sp-border: #2a0503;
+  --sp-border-strong: #3d0805;
+  --sp-text: #ff3b24;
+  --sp-text-2: #c42a18;
+  --sp-text-3: #8f1f12;
+  --sp-accent: #e0301c;
+  --sp-accent-hi: #ff4a33;
+  --sp-accent-soft: rgb(224 48 28 / 0.16);
+  --sp-on-accent: #000000;
+  --sp-good: #ff3b24;
+  --sp-warn: #ff3b24;
+  --sp-bad: #ff3b24;
+  --sp-focus: #ff4a33;
+}
+.sp[data-night='on'] img {
+  filter: grayscale(1) sepia(1) saturate(8) hue-rotate(-50deg) brightness(0.55);
+}
+
+.sp ::selection {
+  background: var(--sp-accent);
+  color: var(--sp-on-accent);
+}
+.sp :focus-visible {
+  outline: 2px solid var(--sp-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.sp * {
+  scrollbar-color: var(--sp-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.sp-num {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.sp-panel {
+  background: var(--sp-panel);
+  border: 1px solid var(--sp-border);
+  border-radius: 12px;
+}
+
+.sp-label {
+  color: var(--sp-text-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Buttons */
+.sp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--sp-border-strong);
+  background: var(--sp-panel-2);
+  color: var(--sp-text);
+  font-weight: 500;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 140ms var(--sp-ease-out), background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+}
+.sp-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.sp-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.sp-btn-primary {
+  background: var(--sp-accent);
+  border-color: var(--sp-accent);
+  color: var(--sp-on-accent);
+}
+.sp-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--sp-text-2);
+}
+.sp-btn-sm {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.sp-btn-lg {
+  height: 44px;
+  padding: 0 20px;
+  font-size: 14px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sp-btn:hover:not(:disabled) {
+    border-color: var(--sp-accent-hi);
+  }
+  .sp-btn-primary:hover:not(:disabled) {
+    background: var(--sp-accent-hi);
+  }
+  .sp-btn-ghost:hover:not(:disabled) {
+    color: var(--sp-text);
+    background: var(--sp-panel-2);
+    border-color: transparent;
+  }
+}
+
+/* Inputs */
+.sp-input,
+.sp-select {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--sp-border-strong);
+  background: var(--sp-bg);
+  color: var(--sp-text);
+  font-size: 14px;
+  transition: border-color 160ms ease;
+}
+.sp-input::placeholder {
+  color: var(--sp-text-3);
+}
+.sp-input:focus,
+.sp-select:focus {
+  border-color: var(--sp-accent-hi);
+  outline: none;
+}
+.sp-select {
+  appearance: none;
+  padding-right: 34px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--sp-text-2) 50%), linear-gradient(135deg, var(--sp-text-2) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 17px, calc(100% - 12px) 17px;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.sp-input[type='datetime-local']::-webkit-calendar-picker-indicator {
+  filter: invert(0.8);
+}
+.sp[data-night='on'] .sp-input[type='datetime-local']::-webkit-calendar-picker-indicator {
+  filter: invert(0.3) sepia(1) saturate(9) hue-rotate(-50deg);
+}
+
+/* Segmented control */
+.sp-seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--sp-bg);
+  border: 1px solid var(--sp-border);
+}
+.sp-seg button {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sp-text-2);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.sp-seg button[aria-pressed='true'],
+.sp-seg button[aria-checked='true'] {
+  background: var(--sp-panel-2);
+  color: var(--sp-text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), inset 0 0 0 1px var(--sp-border-strong);
+}
+
+/* Choice cards (radio) */
+.sp-choice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--sp-border);
+  background: var(--sp-bg);
+  transition: border-color 160ms ease, background-color 160ms ease, transform 140ms var(--sp-ease-out);
+  cursor: pointer;
+}
+.sp-choice:active {
+  transform: scale(0.985);
+}
+.sp-choice[aria-checked='true'] {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent-soft);
+}
+
+/* Range sliders */
+.sp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+.sp-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--sp-accent) var(--fill, 50%), var(--sp-border-strong) var(--fill, 50%));
+}
+.sp-range::-moz-range-track {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--sp-border-strong);
+}
+.sp-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--sp-accent);
+}
+.sp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--sp-text);
+  border: 3px solid var(--sp-accent);
+  transition: transform 140ms var(--sp-ease-out);
+}
+.sp-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sp-text);
+  border: 3px solid var(--sp-accent);
+}
+.sp-range:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+/* Onboarding step transition (interruptible: transitions, not keyframes) */
+.sp-step {
+  transition: opacity 260ms var(--sp-ease-out), transform 260ms var(--sp-ease-out), filter 260ms var(--sp-ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+}
+
+/* Overlay drawer for sky variables */
+.sp-drawer {
+  transition: transform 320ms var(--sp-ease-drawer), opacity 200ms ease;
+}
+.sp-drawer[data-open='false'] {
+  transform: translateX(calc(100% + 16px));
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .sp-drawer[data-open='false'] {
+    transform: translateY(calc(100% + 16px));
+  }
+}
+
+.sp-fade-in {
+  transition: opacity 300ms var(--sp-ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.sp-skeleton {
+  background: linear-gradient(90deg, var(--sp-panel) 0%, var(--sp-panel-2) 50%, var(--sp-panel) 100%);
+  background-size: 200% 100%;
+  animation: sp-shimmer 1.4s linear infinite;
+  border-radius: 6px;
+}
+@keyframes sp-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.sp-sky-canvas {
+  touch-action: none;
+  cursor: grab;
+}
+.sp-sky-canvas:active {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-step,
+  .sp-drawer,
+  .sp-fade-in {
+    transition-property: opacity;
+    transform: none !important;
+    filter: none !important;
+  }
+  .sp-skeleton {
+    animation: none;
+  }
+}

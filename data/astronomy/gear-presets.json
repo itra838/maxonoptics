@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "note": "Generic, representative hardware classes for optics math. Not store products: recommendations come from @/lib/commerce only.",
+  "telescopes": [
+    { "id": "smart-50", "name": "Smart telescope, 50 mm", "detail": "50 mm f/5 integrated imager", "apertureMm": 50, "focalLengthMm": 250, "integratedCameraId": "smart-imx462" },
+    { "id": "frac-61", "name": "61 mm flat-field refractor", "detail": "61 mm f/5.9", "apertureMm": 61, "focalLengthMm": 360 },
+    { "id": "frac-72", "name": "72 mm ED refractor", "detail": "72 mm f/6", "apertureMm": 72, "focalLengthMm": 430 },
+    { "id": "frac-80", "name": "80 mm apochromat", "detail": "80 mm f/6", "apertureMm": 80, "focalLengthMm": 480 },
+    { "id": "frac-102", "name": "102 mm refractor", "detail": "102 mm f/7", "apertureMm": 102, "focalLengthMm": 714 },
+    { "id": "dob-150", "name": "6-inch tabletop Dobsonian", "detail": "150 mm f/5", "apertureMm": 150, "focalLengthMm": 750 },
+    { "id": "dob-203", "name": "8-inch Dobsonian", "detail": "203 mm f/5.9", "apertureMm": 203, "focalLengthMm": 1200 },
+    { "id": "dob-254", "name": "10-inch Dobsonian", "detail": "254 mm f/4.7", "apertureMm": 254, "focalLengthMm": 1200 },
+    { "id": "newt-200", "name": "8-inch imaging Newtonian", "detail": "200 mm f/4", "apertureMm": 200, "focalLengthMm": 800 },
+    { "id": "sct-203", "name": "8-inch Schmidt-Cassegrain", "detail": "203 mm f/10", "apertureMm": 203, "focalLengthMm": 2032 },
+    { "id": "sct-279", "name": "11-inch Schmidt-Cassegrain", "detail": "279 mm f/10", "apertureMm": 279, "focalLengthMm": 2800 },
+    { "id": "lens-135", "name": "135 mm camera lens", "detail": "135 mm f/2.8 on a tracker", "apertureMm": 48, "focalLengthMm": 135 }
+  ],
+  "cameras": [
+    { "id": "smart-imx462", "name": "Smart-scope sensor (built in)", "detail": "2.9 µm, 1920 × 1080", "pixelUm": 2.9, "widthPx": 1920, "heightPx": 1080, "builtIn": true },
+    { "id": "planetary-2um", "name": "Planetary color camera", "detail": "2.0 µm, 3840 × 2160", "pixelUm": 2.0, "widthPx": 3840, "heightPx": 2160 },
+    { "id": "osc-585", "name": "Small-sensor cooled color", "detail": "2.9 µm, 3840 × 2160", "pixelUm": 2.9, "widthPx": 3840, "heightPx": 2160 },
+    { "id": "osc-533", "name": "Square-sensor cooled color", "detail": "3.76 µm, 3008 × 3008", "pixelUm": 3.76, "widthPx": 3008, "heightPx": 3008 },
+    { "id": "osc-apsc", "name": "APS-C cooled color", "detail": "3.76 µm, 6248 × 4176", "pixelUm": 3.76, "widthPx": 6248, "heightPx": 4176 },
+    { "id": "mono-apsc", "name": "APS-C cooled mono", "detail": "3.76 µm, 6248 × 4176", "pixelUm": 3.76, "widthPx": 6248, "heightPx": 4176 },
+    { "id": "dslr-apsc", "name": "APS-C DSLR / mirrorless", "detail": "4.3 µm, 6000 × 4000", "pixelUm": 4.3, "widthPx": 6000, "heightPx": 4000 },
+    { "id": "ff-mirrorless", "name": "Full-frame mirrorless", "detail": "5.9 µm, 6000 × 4000", "pixelUm": 5.9, "widthPx": 6000, "heightPx": 4000 }
+  ],
+  "eyepieces": [
+    { "id": "ep-32-plossl", "name": "32 mm Plössl", "focalLengthMm": 32, "afovDeg": 50 },
+    { "id": "ep-25-plossl", "name": "25 mm Plössl", "focalLengthMm": 25, "afovDeg": 52 },
+    { "id": "ep-20-wide", "name": "20 mm wide-field", "focalLengthMm": 20, "afovDeg": 68 },
+    { "id": "ep-13-ultra", "name": "13 mm ultra-wide", "focalLengthMm": 13, "afovDeg": 82 },
+    { "id": "ep-10-plossl", "name": "10 mm Plössl", "focalLengthMm": 10, "afovDeg": 52 },
+    { "id": "ep-6-planetary", "name": "6 mm planetary", "focalLengthMm": 6, "afovDeg": 60 }
+  ]
+}

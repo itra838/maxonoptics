@@ -1,0 +1,177 @@
+'use client'
+import { Droplets, Moon as MoonIcon, Sunset } from 'lucide-react'
+import type { MoonInfo, NightWindow } from '@/lib/astronomy/ephemeris'
+import type { DewRisk } from '@/lib/astronomy/sky-variables'
+import { formatTime } from '@/lib/astronomy/time'
+import type { SkyVariables } from '@/lib/astronomy/types'
+import type { SourceStatus } from '@/lib/astronomy/weather'
+import type { HourCell } from '@/lib/sky-planner/sky-model'
+
+export function MoonGlyph({ illumination, waxing, size = 28 }: { illumination: number; waxing: boolean; size?: number }) {
+  const r = size / 2 - 1
+  const c = size / 2
+  const k = Math.max(0, Math.min(1, illumination))
+  const rx = Math.abs(1 - 2 * k) * r
+  const sweep = k > 0.5 ? 1 : 0
+  const d = `M ${c} ${c - r} A ${r} ${r} 0 0 1 ${c} ${c + r} A ${rx} ${r} 0 0 ${sweep} ${c} ${c - r} Z`
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+      <circle cx={c} cy={c} r={r} fill="var(--sp-panel-2)" stroke="var(--sp-border-strong)" />
+      <path d={d} fill="var(--sp-text)" transform={waxing ? undefined : `translate(${size} 0) scale(-1 1)`} opacity={0.92} />
+    </svg>
+  )
+}
+
+function Cell({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 px-4 py-3 [&_div]:truncate">
+      <div className="sp-label flex items-center gap-1.5">
+        {icon}
+        {label}
+      </div>
+      <div className="mt-1">{children}</div>
+    </div>
+  )
+}
+
+// Poor → good runs from a muted red to green, so "overcast" never looks like "no data" (dashed).
+const tone = (good: number) => `color-mix(in oklab, var(--sp-good) ${Math.round(good * 90)}%, color-mix(in srgb, var(--sp-bad) 38%, var(--sp-panel-2)))`
+
+export function ConditionsStrip({
+  tz,
+  window: w,
+  moon,
+  variables,
+  dew,
+  hours,
+  sources,
+  loading,
+  forecastCovered,
+  viewingTime,
+  onPickHour,
+}: {
+  tz: string
+  window: NightWindow
+  moon: MoonInfo
+  variables: SkyVariables
+  dew: { spread: number | null; risk: DewRisk }
+  hours: HourCell[]
+  sources: { openMeteo: SourceStatus; sevenTimer: SourceStatus } | null
+  loading: boolean
+  forecastCovered: boolean
+  viewingTime: Date
+  onPickHour: (t: Date) => void
+}) {
+  const darkLabel = w.darkness === 'astronomical' ? 'Astronomical dark' : w.darkness === 'nautical' ? 'Nautical dark only' : w.darkness === 'twilight-only' ? 'Twilight all night' : 'No sunset / sunrise'
+  const live = sources && sources.openMeteo === 'live' && sources.sevenTimer === 'live'
+  const vt = viewingTime.getTime()
+  return (
+    <section aria-label="Tonight’s conditions" className="sp-panel grid grid-cols-[minmax(0,1fr)] overflow-hidden xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-2 divide-[var(--sp-border)] sm:grid-cols-4 sm:divide-x">
+        <Cell icon={<Sunset className="size-3.5" aria-hidden />} label={darkLabel}>
+          <div className="sp-num text-[15px] font-medium">
+            {formatTime(w.darkStart, tz)}–{formatTime(w.darkEnd, tz)}
+          </div>
+          <div className="sp-num text-[12px] text-[var(--sp-text-3)]">
+            Sun {formatTime(w.sunset, tz)} → {formatTime(w.sunrise, tz)}
+          </div>
+        </Cell>
+        <Cell icon={<MoonIcon className="size-3.5" aria-hidden />} label="Moon">
+          <div className="flex items-center gap-2.5">
+            <MoonGlyph illumination={moon.illumination} waxing={moon.waxing} size={26} />
+            <div className="min-w-0">
+              <div className="sp-num text-[15px] font-medium">{Math.round(moon.illumination * 100)}%</div>
+              <div className="truncate text-[12px] text-[var(--sp-text-3)]">{moon.phaseName}</div>
+            </div>
+          </div>
+        </Cell>
+        <Cell icon={<span className="size-1.5 rounded-full" style={{ background: live ? 'var(--sp-good)' : 'var(--sp-warn)' }} />} label={loading ? 'Loading forecast' : live ? 'Live forecast' : 'Estimated'}>
+          {loading ? (
+            <div className="sp-skeleton h-9 w-full" />
+          ) : (
+            <>
+              <div className="sp-num text-[15px] font-medium">Clouds {Math.round(((variables.cloudinessLevel - 1) / 9) * 100)}%</div>
+              <div className="sp-num text-[12px] text-[var(--sp-text-3)]">
+                Seeing {variables.seeingLevel.toFixed(0)} · Transp {variables.transparencyLevel.toFixed(0)}
+              </div>
+            </>
+          )}
+        </Cell>
+        <Cell icon={<Droplets className="size-3.5" aria-hidden />} label="Dew point">
+          {dew.spread == null ? (
+            <div className="text-[13px] text-[var(--sp-text-3)]">{forecastCovered ? '—' : 'Beyond forecast range'}</div>
+          ) : (
+            <>
+              <div className="sp-num text-[15px] font-medium" style={{ color: dew.risk === 'high' ? 'var(--sp-warn)' : undefined }}>
+                {dew.spread.toFixed(1)} °C spread
+              </div>
+              <div className="text-[12px]" style={{ color: dew.risk === 'high' ? 'var(--sp-warn)' : 'var(--sp-text-3)' }}>
+                {dew.risk === 'high' ? 'Dew likely: heat your optics' : dew.risk === 'watch' ? 'Watch for dew later' : 'Dew unlikely'}
+              </div>
+            </>
+          )}
+        </Cell>
+      </div>
+
+      <div className="border-t border-[var(--sp-border)] px-4 py-3 xl:border-t-0 xl:border-l">
+        <div className="sp-label mb-1.5 flex items-center justify-between">
+          <span>Hour by hour</span>
+          <span className="flex items-center gap-1.5">
+            Poor
+            <span className="inline-block h-1.5 w-10 rounded-full" style={{ background: `linear-gradient(90deg, ${tone(0)}, ${tone(1)})` }} />
+            Good
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="sp-num w-full min-w-[420px] border-separate border-spacing-[2px] text-[10px]">
+            <thead>
+              <tr>
+                <th className="w-[66px]" />
+                {hours.map((h) => (
+                  <th key={h.t.getTime()} scope="col" className="font-normal text-[var(--sp-text-3)]">
+                    {formatTime(h.t, tz).replace(':00', '').replace(' ', '')}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {(
+                [
+                  ['Clear', (h: HourCell) => (h.cloud == null ? null : 1 - h.cloud / 100), (h: HourCell) => (h.cloud == null ? '' : `${Math.round(h.cloud)}% cloud`)],
+                  ['Seeing', (h: HourCell) => (h.seeing == null ? null : h.seeing / 10), (h: HourCell) => (h.seeing == null ? '' : `seeing ${h.seeing}/10`)],
+                  ['Transp.', (h: HourCell) => (h.transparency == null ? null : h.transparency / 10), (h: HourCell) => (h.transparency == null ? '' : `transparency ${h.transparency}/10`)],
+                ] as const
+              ).map(([label, val, desc]) => (
+                <tr key={label}>
+                  <th scope="row" className="pr-1 text-left font-normal text-[var(--sp-text-2)]">
+                    {label}
+                  </th>
+                  {hours.map((h) => {
+                    const v = val(h)
+                    const current = Math.abs(h.t.getTime() - vt) < 1800000
+                    return (
+                      <td key={h.t.getTime()} className="p-0">
+                        <button
+                          type="button"
+                          onClick={() => onPickHour(h.t)}
+                          aria-label={`${formatTime(h.t, tz)}: ${desc(h) || 'no data'}`}
+                          className="block h-4 w-full rounded-[3px] transition-[outline-color] duration-150"
+                          style={{
+                            background: v == null ? 'repeating-linear-gradient(135deg, var(--sp-panel-2) 0 3px, transparent 3px 6px)' : tone(v),
+                            outline: current ? '1.5px solid var(--sp-text)' : '1.5px solid transparent',
+                            outlineOffset: 0,
+                            opacity: 1,
+                          }}
+                        />
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  )
+}
