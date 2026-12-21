@@ -18,7 +18,7 @@ Headless US telescope and astronomy e-commerce storefront (Next.js App Router, T
 - `_reference/warehouse-theme/` is a CRO/layout reference only - never copy Liquid templates or proprietary assets verbatim.
 
 ## Reference Docs
-- Read `docs/market-research.md` during Phase 1 (seed catalog & `optics.*` metafields), Phase 3 (PDP trust/compatibility modules & stock states), and Phase 5 (10-post MDX SEO roadmap & JSON-LD).
+- Read `docs/research/market-research.md` during Phase 1 (seed catalog & `optics.*` metafields), Phase 3 (PDP trust/compatibility modules & stock states), and Phase 5 (10-post MDX SEO roadmap & JSON-LD).
 
 ## Plugin & Workflow Discipline
 - Keep `typescript-lsp` active across edits.
