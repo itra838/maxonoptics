@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MaxonOptics
 
-## Getting Started
+A telescope and astronomy store project, and the home of the **Maxon Astronomy Suite**: free tools for planning a night of observing or astrophotography. Built with Next.js and TypeScript.
 
-First, run the development server:
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22.18 or newer and [Git](https://git-scm.com). No accounts or API keys are needed.
 
 ```bash
+git clone https://github.com/itra838/maxonoptics.git
+cd maxonoptics
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open **http://localhost:3000/tools**. If port 3000 is busy, use `npm run dev -- -p 3001` and open http://localhost:3001/tools.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The storefront isn't built yet, so the root page (`/`) is still a placeholder. An internet connection is needed for forecasts, place search, sky images and object summaries.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## The tools
 
-## Learn More
+| Tool | Address | Status |
+| --- | --- | --- |
+| Sky Explorer: tonight's sky, targets matched to your gear, and framing on real sky images | `/tools/sky-planner` | Ready |
+| Backfocus & Optical-Train Reference: spacing from corrector to sensor | `/tools/backfocus` | Ready |
+| 12V Power & Cold-Derating Sanity Check | `/tools/power-check` | Planned |
+| Weather Bias & Post-Session Scorecard | `/tools/weather-scorecard` | Planned |
 
-To learn more about Next.js, take a look at the following resources:
+Some backfocus figures come from retailer listings or forum reports and are marked `[UNVERIFIED]` in the tool. Measure your own parts before relying on them.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Other commands
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Command | What it does |
+| --- | --- |
+| `npm run build`, then `npm start` | Production build, then run it |
+| `npm test` | Run the tests |
+| `npm run typecheck` | Check the types |
+| `npm run lint` | Lint the code |
 
-## Deploy on Vercel
+## Data and image credits
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+These belong to their owners and keep their own terms.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Stars and constellations:** [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn, BSD 3-Clause. The licence is in [data/astronomy/LICENSE-d3-celestial.txt](data/astronomy/LICENSE-d3-celestial.txt).
+- **Sky viewer:** [Aladin Lite](https://aladin.cds.unistra.fr/AladinLite/) by CDS, Strasbourg, LGPL-3.0, loaded unmodified from the CDS servers. Its logo must stay visible.
+- **Sky surveys:** Pan-STARRS1 DR1 (STScI/MAST); DSS2 (STScI/Caltech/AAO/ROE, CC BY-NC-SA, **non-commercial use only**); 2MASS (UMass/IPAC-Caltech, NASA/NSF). The images are streamed from CDS and are not stored in this repository.
+- **Object summaries and images:** [Wikipedia](https://en.wikipedia.org). Text is CC BY-SA; each image has its own licence on its file page.
+- **Weather and place search:** [Open-Meteo](https://open-meteo.com) (data CC BY 4.0; the free service is for non-commercial use), [7Timer!](https://www.7timer.info) and [Zippopotam.us](https://www.zippopotam.us).
+- **Sun, Moon and planet positions:** [Astronomy Engine](https://github.com/cosinekitty/astronomy), MIT.
+
+Product and brand names belong to their owners.
