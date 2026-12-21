@@ -1,0 +1,387 @@
+{
+  "revision": "2026-12-21",
+  "correctors": [
+    {
+      "id": "askar-103apo-08x",
+      "name": "Askar 0.8× Reducer for 103APO",
+      "backfocus_required_mm": 55,
+      "thread_interface": { "thread": "M48", "gender": "male" },
+      "tolerance_mm": null,
+      "datum": "Base of the M48 male thread",
+      "evidence": "retailer",
+      "source": "Dealer listing",
+      "url": "https://agenaastro.com/askar-0-8x-full-frame-reducer-flattener-for-103apo-telescope.html"
+    },
+    {
+      "id": "wo-flat6aiii",
+      "name": "William Optics Flat6AIII 0.8×",
+      "backfocus_required_mm": 55,
+      "thread_interface": { "thread": "M48", "gender": "male" },
+      "tolerance_mm": null,
+      "datum": "M48 thread, after setting the adjuster for your telescope",
+      "evidence": "retailer",
+      "source": "Dealer listing",
+      "url": "https://www.astroshop.eu/flatteners-correctors-reducers/william-optics-adjustable-flattener-reducer-flat6aiii/p,62653",
+      "note": "Adjustable. Set it from the maker's table for your telescope first; the spacing depends on that setting."
+    },
+    {
+      "id": "celestron-edgehd-800-07x",
+      "name": "Celestron 0.7× Reducer, EdgeHD 800",
+      "backfocus_required_mm": 105,
+      "thread_interface": { "thread": null, "gender": null },
+      "tolerance_mm": null,
+      "datum": "Camera-side shoulder of the reducer",
+      "evidence": "manufacturer",
+      "source": "Celestron product page",
+      "url": "https://www.celestron.com/products/reducer-lens-7x-edgehd-800"
+    },
+    {
+      "id": "celestron-edgehd-large",
+      "name": "Celestron EdgeHD 9.25, 11 or 14",
+      "backfocus_required_mm": 146,
+      "thread_interface": { "thread": null, "gender": null },
+      "tolerance_mm": null,
+      "datum": "Rear cell, the same with or without the 0.7× reducer",
+      "evidence": "manufacturer",
+      "source": "Celestron 0.7× reducer page for the EdgeHD 1400",
+      "url": "https://www.celestron.com/products/reducer-lens-7x-edgehd-1400",
+      "note": "Read on the 14-inch page. Celestron’s instruction sheet gives the same figure for the 9.25 and 11."
+    },
+    {
+      "id": "starizona-sct-corrector-iv",
+      "name": "Starizona SCT Corrector IV 0.63×",
+      "backfocus_required_mm": 90.3,
+      "thread_interface": { "thread": "M42", "gender": null },
+      "tolerance_mm": 2,
+      "datum": "Base of the camera-side threads",
+      "evidence": "manufacturer",
+      "source": "Starizona product page",
+      "url": "https://starizona.com/products/starizona-sct-corrector-63x-reducer-coma-corrector",
+      "note": "±2 mm is the maker's figure for the largest compatible sensors."
+    },
+    {
+      "id": "generic-55-m48",
+      "name": "55 mm flattener, M48",
+      "backfocus_required_mm": 55,
+      "thread_interface": { "thread": "M48", "gender": "male" },
+      "tolerance_mm": null,
+      "datum": "Camera-side shoulder",
+      "evidence": "convention",
+      "source": "Common DSLR-derived 55 mm convention, not a specification for your optic"
+    }
+  ],
+  "parts": [
+    {
+      "id": "zwo-m48-m48-16-5",
+      "kind": "spacer",
+      "name": "ZWO M48–M48 Extender 16.5 mm",
+      "optical_path_length_mm": 16.5,
+      "front": { "thread": "M48", "gender": "female" },
+      "rear": { "thread": "M48", "gender": "male" },
+      "evidence": "manufacturer",
+      "source": "ZWO 55 mm back focus guide",
+      "url": "https://www.zwoastro.com/2024/09/26/the-best-solution-of-55mm-back-focal-length/",
+      "note": "Length from the guide; thread genders are assumed from how the guide uses it."
+    },
+    {
+      "id": "zwo-m42-m42-21",
+      "kind": "spacer",
+      "name": "ZWO M42–M42 Extender 21 mm",
+      "optical_path_length_mm": 21,
+      "front": { "thread": "M42", "gender": "female" },
+      "rear": { "thread": "M42", "gender": "male" },
+      "evidence": "manufacturer",
+      "source": "ZWO product listing",
+      "url": "https://www.zwoastro.com/product/zwo-m42-m42-extender-21mm-length/",
+      "note": "Length from the listing title; thread genders are assumed."
+    },
+    {
+      "id": "starizona-35-3",
+      "kind": "spacer",
+      "name": "Starizona Adapter 35.3 mm, M42",
+      "optical_path_length_mm": 35.3,
+      "front": { "thread": "M42", "gender": null },
+      "rear": { "thread": "M42", "gender": "male" },
+      "evidence": "manufacturer",
+      "source": "Starizona product page",
+      "url": "https://starizona.com/products/starizona-sct-corrector-63x-reducer-coma-corrector"
+    },
+    {
+      "id": "ring-m48-10",
+      "kind": "spacer",
+      "name": "M48 extension ring 10 mm",
+      "optical_path_length_mm": 10,
+      "front": { "thread": "M48", "gender": "female" },
+      "rear": { "thread": "M48", "gender": "male" },
+      "evidence": "convention",
+      "source": "Nominal ring size"
+    },
+    {
+      "id": "ring-m48-5",
+      "kind": "spacer",
+      "name": "M48 extension ring 5 mm",
+      "optical_path_length_mm": 5,
+      "front": { "thread": "M48", "gender": "female" },
+      "rear": { "thread": "M48", "gender": "male" },
+      "evidence": "convention",
+      "source": "Nominal ring size"
+    },
+    {
+      "id": "zwo-m54-m48-2",
+      "kind": "adapter",
+      "name": "ZWO M54M–M48F Adapter 2 mm",
+      "optical_path_length_mm": 2,
+      "front": { "thread": "M48", "gender": "female" },
+      "rear": { "thread": "M54", "gender": "male" },
+      "evidence": "manufacturer",
+      "source": "ZWO M54 filter drawer, box contents",
+      "url": "https://www.zwoastro.com/product/zwo-new-2%E2%80%B3-filter-drawer/"
+    },
+    {
+      "id": "zwo-m54-m42-0",
+      "kind": "adapter",
+      "name": "ZWO M54M–M42F Adapter, zero length",
+      "optical_path_length_mm": 0,
+      "front": { "thread": "M42", "gender": "female" },
+      "rear": { "thread": "M54", "gender": "male" },
+      "evidence": "retailer",
+      "source": "Dealer listing",
+      "url": "https://agenaastro.com/zwo-m54-male-thread-to-m42-female-thread-zero-profile-adapter.html"
+    },
+    {
+      "id": "shim-05",
+      "kind": "shim",
+      "name": "Shim 0.5 mm",
+      "optical_path_length_mm": 0.5,
+      "front": { "thread": null, "gender": null },
+      "rear": { "thread": null, "gender": null },
+      "evidence": "convention",
+      "source": "Nominal shim size"
+    },
+    {
+      "id": "shim-02",
+      "kind": "shim",
+      "name": "Shim 0.2 mm",
+      "optical_path_length_mm": 0.2,
+      "front": { "thread": null, "gender": null },
+      "rear": { "thread": null, "gender": null },
+      "evidence": "convention",
+      "source": "Nominal shim size"
+    },
+    {
+      "id": "zwo-tilt-5",
+      "kind": "tilt",
+      "name": "ZWO Sensor Tilt Adapter 5 mm",
+      "optical_path_length_mm": 5,
+      "front": { "thread": null, "gender": null },
+      "rear": { "thread": "BOLT", "gender": null },
+      "evidence": "manufacturer",
+      "source": "ZWO 55 mm back focus guide",
+      "url": "https://www.zwoastro.com/2024/09/26/the-best-solution-of-55mm-back-focal-length/"
+    },
+    {
+      "id": "zwo-oag",
+      "kind": "oag",
+      "name": "ZWO OAG",
+      "optical_path_length_mm": 16.5,
+      "front": { "thread": null, "gender": null },
+      "rear": { "thread": null, "gender": null },
+      "evidence": "manufacturer",
+      "source": "ZWO off-axis guider page",
+      "url": "https://us.zwoastro.com/products/zwo-off-axis-guider"
+    },
+    {
+      "id": "zwo-oag-l",
+      "kind": "oag",
+      "name": "ZWO OAG-L",
+      "optical_path_length_mm": 17.5,
+      "front": { "thread": "M48", "gender": null },
+      "rear": { "thread": "BOLT", "gender": null },
+      "evidence": "manufacturer",
+      "source": "ZWO off-axis guider page",
+      "url": "https://us.zwoastro.com/products/zwo-off-axis-guider",
+      "note": "Bolts to a ZWO 2\" or 7×36 mm wheel (dealer listing)."
+    },
+    {
+      "id": "zwo-oag-l-68",
+      "kind": "oag",
+      "name": "ZWO OAG-L-68",
+      "optical_path_length_mm": 17.5,
+      "front": { "thread": "M68", "gender": null },
+      "rear": { "thread": "BOLT", "gender": null },
+      "published_range_mm": [17.5, 22.5],
+      "evidence": "manufacturer",
+      "source": "ZWO off-axis guider page",
+      "url": "https://us.zwoastro.com/products/zwo-off-axis-guider",
+      "note": "ZWO lists 17.5 mm. A dealer lists 22.5 mm with the M68 tilt plate."
+    },
+    {
+      "id": "zwo-caa",
+      "kind": "rotator",
+      "name": "ZWO CAA Rotator",
+      "optical_path_length_mm": 16.5,
+      "front": { "thread": null, "gender": null },
+      "rear": { "thread": null, "gender": null },
+      "evidence": "retailer",
+      "source": "Figure quoted in an AstroBin forum reply",
+      "url": "https://ssr.app.astrobin.com/forum/topic/168701/help-setting-up-backfocus-on-epsilon-180-with-zwo-oag-and-efw"
+    },
+    {
+      "id": "zwo-efw-7x2",
+      "kind": "wheel",
+      "name": "ZWO EFW 7×2\"",
+      "optical_path_length_mm": 20,
+      "front": { "thread": "M54", "gender": "female" },
+      "rear": { "thread": "M54", "gender": "female" },
+      "evidence": "retailer",
+      "source": "Dealer listing",
+      "url": "https://www.highpointscientific.com/zwo-7-position-electronic-filter-wheel-for-2-filters-efw-7x2",
+      "note": "Also accepts bolted faces. Thread gender is inferred from the M54 male adapters in the box."
+    },
+    {
+      "id": "zwo-efw-7x2-bolted",
+      "kind": "wheel",
+      "name": "ZWO EFW 7×2\", bolted both sides",
+      "optical_path_length_mm": 20,
+      "front": { "thread": "BOLT", "gender": null },
+      "rear": { "thread": "BOLT", "gender": null },
+      "evidence": "retailer",
+      "source": "Dealer listing",
+      "url": "https://www.highpointscientific.com/zwo-7-position-electronic-filter-wheel-for-2-filters-efw-7x2"
+    },
+    {
+      "id": "zwo-fd-m42",
+      "kind": "drawer",
+      "name": "ZWO 2\" Filter Drawer II, M42",
+      "optical_path_length_mm": 21,
+      "front": { "thread": "M48", "gender": "female" },
+      "rear": { "thread": "M42", "gender": "male" },
+      "store_handles": ["zwo-gen2-magnetic-filter-drawer"],
+      "evidence": "manufacturer",
+      "source": "ZWO filter drawer page",
+      "url": "https://www.zwoastro.com/product/zwo-new-2%E2%80%B3-filter-drawer/"
+    },
+    {
+      "id": "zwo-fd-m54",
+      "kind": "drawer",
+      "name": "ZWO 2\" Filter Drawer II, M54",
+      "optical_path_length_mm": 20,
+      "front": { "thread": "M54", "gender": "female" },
+      "rear": { "thread": "M54", "gender": "male" },
+      "published_range_mm": [20, 21],
+      "store_handles": ["zwo-gen2-magnetic-filter-drawer"],
+      "evidence": "manufacturer",
+      "source": "ZWO filter drawer page",
+      "url": "https://www.zwoastro.com/product/zwo-new-2%E2%80%B3-filter-drawer/",
+      "note": "ZWO confirmed 20 mm in 2026 after one of its own diagrams showed 21 mm."
+    },
+    {
+      "id": "zwo-asi2600",
+      "kind": "camera",
+      "name": "ZWO ASI2600 Pro, tilt plate fitted",
+      "optical_path_length_mm": 17.5,
+      "front": { "thread": "M42", "gender": "female" },
+      "rear": { "thread": null, "gender": null },
+      "includes_tilt_plate": true,
+      "store_handles": ["zwo-asi2600mc-pro", "zwo-asi2600mm-pro-v2"],
+      "evidence": "retailer",
+      "source": "Dealer listing for the MM Pro; assumed equal for the MC Pro",
+      "url": "https://agenaastro.com/zwo-asi2600mm-pro-astronomy-camera-old.html"
+    },
+    {
+      "id": "zwo-asi2600-bare",
+      "kind": "camera",
+      "name": "ZWO ASI2600 Pro, tilt plate removed",
+      "optical_path_length_mm": 12.5,
+      "front": { "thread": "BOLT", "gender": null },
+      "rear": { "thread": null, "gender": null },
+      "store_handles": ["zwo-asi2600mc-pro", "zwo-asi2600mm-pro-v2"],
+      "evidence": "retailer",
+      "source": "Dealer listing for the MM Pro; assumed equal for the MC Pro",
+      "url": "https://agenaastro.com/zwo-asi2600mm-pro-astronomy-camera-old.html"
+    },
+    {
+      "id": "zwo-asi533",
+      "kind": "camera",
+      "name": "ZWO ASI533 Pro, 11 mm ring fitted",
+      "optical_path_length_mm": 17.5,
+      "front": { "thread": "M42", "gender": "female" },
+      "rear": { "thread": null, "gender": null },
+      "store_handles": ["zwo-asi533mc-pro"],
+      "evidence": "retailer",
+      "source": "Forum report: 6.5 mm bare, 17.5 mm with the ring",
+      "url": "https://bbs.zwoastro.com/d/10524-sensor-distance-question"
+    },
+    {
+      "id": "zwo-asi533-bare",
+      "kind": "camera",
+      "name": "ZWO ASI533 Pro, no ring",
+      "optical_path_length_mm": 6.5,
+      "front": { "thread": "M42", "gender": "female" },
+      "rear": { "thread": null, "gender": null },
+      "store_handles": ["zwo-asi533mc-pro"],
+      "evidence": "retailer",
+      "source": "Forum report: 6.5 mm bare, 17.5 mm with the ring",
+      "url": "https://bbs.zwoastro.com/d/10524-sensor-distance-question"
+    },
+    {
+      "id": "zwo-asi585",
+      "kind": "camera",
+      "name": "ZWO ASI585MC Pro",
+      "optical_path_length_mm": null,
+      "front": { "thread": "M42", "gender": "female" },
+      "rear": { "thread": null, "gender": null },
+      "store_handles": ["zwo-asi585mc-pro"],
+      "evidence": "retailer",
+      "source": "No flange distance found on a page we could read"
+    },
+    {
+      "id": "dslr-ef",
+      "kind": "camera",
+      "name": "Canon EF DSLR with T-ring",
+      "optical_path_length_mm": 55,
+      "front": { "thread": "M42", "gender": "female" },
+      "rear": { "thread": null, "gender": null },
+      "evidence": "convention",
+      "source": "44 mm EF flange plus an 11 mm T-ring"
+    }
+  ],
+  "filters": [
+    {
+      "id": "antlia-2in-mounted",
+      "name": "Antlia 2\" mounted, 2 mm",
+      "filter_thickness_mm": 2,
+      "refractive_index": 1.5168,
+      "store_handles": ["antlia-alp-t-2in-5nm"],
+      "evidence": "retailer",
+      "source": "Dealer listing for LRGB-V Pro and narrowband; assumed for ALP-T",
+      "url": "https://www.firstlightoptics.com/all-filters/antlia-lrgb-v-pro-astronomy-filters.html"
+    },
+    {
+      "id": "antlia-50-unmounted",
+      "name": "Antlia 50 mm unmounted, 3 mm",
+      "filter_thickness_mm": 3,
+      "refractive_index": 1.5168,
+      "evidence": "retailer",
+      "source": "Dealer listing, 3 ± 0.05 mm",
+      "url": "https://www.highpointscientific.com/antlia-h-alpha-4-5nm-edge-filter-50mm"
+    },
+    {
+      "id": "zwo-duo-band",
+      "name": "ZWO Duo-Band, 1.85 mm",
+      "filter_thickness_mm": 1.85,
+      "refractive_index": 1.5168,
+      "evidence": "retailer",
+      "source": "Dealer listing"
+    },
+    {
+      "id": "optolong-2in",
+      "name": "Optolong 2\" (thickness unknown)",
+      "filter_thickness_mm": null,
+      "refractive_index": 1.5168,
+      "store_handles": ["optolong-l-extreme-2in-7nm", "optolong-l-ultimate-2in-3nm"],
+      "evidence": "retailer",
+      "source": "No thickness found on a page we could read"
+    }
+  ]
+}

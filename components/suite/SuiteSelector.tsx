@@ -24,7 +24,7 @@ export function SuiteSelector() {
         <h1 className="mt-8 max-w-[560px] text-[clamp(26px,4.4vw,38px)] leading-[1.12] font-semibold tracking-[-0.02em] text-balance">
           Tools for clearer, better-planned nights under the stars.
         </h1>
-        <p className="mt-3 max-w-[520px] text-[14.5px] leading-relaxed text-[var(--sp-text-2)]">Pick a tool to start. Sky Explorer is ready now; the others are on the way.</p>
+        <p className="mt-3 max-w-[520px] text-[14.5px] leading-relaxed text-[var(--sp-text-2)]">Pick a tool to start. Sky Explorer and Backfocus are ready now; the others are on the way.</p>
 
         <Link
           href={flagship.href}
@@ -63,7 +63,7 @@ export function SuiteSelector() {
                   </span>
                   <span className="mt-3 text-[15px] font-semibold">{t.name}</span>
                   <span className="mt-1 text-[13px] leading-relaxed text-[var(--sp-text-2)]">{t.tagline}</span>
-                  <span className="mt-auto pt-4 text-[11px] font-medium tracking-[0.1em] text-[var(--sp-text-3)] uppercase">Coming soon</span>
+                  <span className="mt-auto pt-4 text-[11px] font-medium tracking-[0.1em] text-[var(--sp-text-3)] uppercase">{t.status === 'live' ? 'Ready' : 'Coming soon'}</span>
                 </Link>
               </li>
             )

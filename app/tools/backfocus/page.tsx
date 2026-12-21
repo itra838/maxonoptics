@@ -1,15 +1,20 @@
 import type { Metadata } from 'next'
-import { ToolPlaceholder } from '@/components/suite/ToolPlaceholder'
-import { suiteTool } from '@/lib/suite/tools'
-import '../sky-planner/sky-planner.css'
+import { Archivo } from 'next/font/google'
+import { BackfocusApp } from '@/components/backfocus/BackfocusApp'
+import './backfocus.css'
 
-const tool = suiteTool('backfocus')
+// The width axis lets headings echo the extended MAXON wordmark without a second family.
+const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo' })
 
 export const metadata: Metadata = {
-  title: `Maxon ${tool.name}`,
-  description: tool.description,
+  title: 'Maxon Backfocus & Optical-Train Reference',
+  description: 'Check your camera spacing against your flattener or reducer: exact filter glass shift, caliper readings, thread checks, shim stacks and a field tuning sheet.',
 }
 
 export default function Page() {
-  return <ToolPlaceholder tool={tool} />
+  return (
+    <div className={archivo.variable}>
+      <BackfocusApp />
+    </div>
+  )
 }

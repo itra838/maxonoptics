@@ -28,7 +28,7 @@ export const SUITE_TOOLS: SuiteTool[] = [
     name: 'Backfocus & Optical Train',
     tagline: 'Spacing that reaches focus',
     description: 'Stack your camera, filters, adapters and spacers and check the backfocus your flattener or reducer needs.',
-    status: 'soon',
+    status: 'live',
   },
   {
     slug: 'power-check',
