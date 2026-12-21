@@ -63,7 +63,7 @@
   html:has(.bf) { background: #060913; color-scheme: dark; scrollbar-color: #66759b #060913; }
   html:has(.bf[data-red]) { background: #000000; scrollbar-color: #b32a1e #000000; }
   html:has(.bf) body { background: transparent; }
-  html:has(.bf[data-red]) .suite-nav a { color: #f03a2b; outline-color: #ff4a3a; }
+  html:has(.bf[data-red]) .suite-nav a { color: #f03a2b; border-color: #b32a1e; outline-color: #ff4a3a; }
 }
 
 .bf ::selection { background: var(--ink); color: var(--bg); }

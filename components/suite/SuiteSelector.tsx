@@ -20,7 +20,7 @@ export function SuiteSelector() {
     <div className="sp">
       <FormationBackdrop />
       <main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[920px] flex-col px-4 pt-[max(48px,9vh)] pb-12">
-        <BrandLockup size="lg" label="Astronomy Suite" />
+        <BrandLockup size="lg" label="Astronomy Suite" href="/" />
         <h1 className="mt-8 max-w-[560px] text-[clamp(26px,4.4vw,38px)] leading-[1.12] font-semibold tracking-[-0.02em] text-balance">
           Tools for clearer, better-planned nights under the stars.
         </h1>

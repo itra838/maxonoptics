@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { TYPE_LABEL } from "@/lib/astronomy/catalog";
 import {
   visibilityNow,
@@ -34,15 +34,21 @@ export function TargetsPanel({
   tz,
   ctx,
   onSelect,
+  onOpen,
 }: {
   targets: ScoredTarget[];
   selectedId: string | null;
   tz: string;
   ctx: VisibilityContext;
   onSelect: (t: ScoredTarget) => void;
+  /** Double-click: open the object pop-up */
+  onOpen: (t: ScoredTarget) => void;
 }) {
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<View>("best");
+  // Selecting can resize the detail card above and shift this list between the two clicks of a
+  // double-click, so the row from the first click is the one that opens.
+  const pressed = useRef<ScoredTarget | null>(null);
   const f = FILTERS.find((x) => x.id === filter)!;
   const vis = useMemo(
     () =>
@@ -132,7 +138,10 @@ export function TargetsPanel({
           ))}
         </div>
       </div>
-      <ol className="min-h-0 flex-1 overflow-y-auto p-1.5">
+      <ol
+        className="min-h-0 flex-1 touch-manipulation overflow-y-auto p-1.5 select-none"
+        onDoubleClick={() => pressed.current && onOpen(pressed.current)}
+      >
         {list.map((t, i) => {
           const sel = t.id === selectedId;
           const up = t.altNow > 0;
@@ -141,7 +150,12 @@ export function TargetsPanel({
             <li key={t.id}>
               <button
                 type="button"
-                onClick={() => onSelect(t)}
+                onClick={(e) => {
+                  if (e.detail > 1) return;
+                  pressed.current = t;
+                  onSelect(t);
+                }}
+                title="Double-click for details"
                 aria-current={sel ? "true" : undefined}
                 className="grid w-full grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg border px-2.5 py-2 text-left transition-colors duration-150"
                 style={{
