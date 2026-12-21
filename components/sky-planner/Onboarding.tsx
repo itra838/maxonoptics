@@ -31,8 +31,19 @@ const BORTLE: Record<number, string> = {
 
 type Method = 'zip' | 'city' | 'gps'
 
-export function Onboarding({ initial, onDone, onCancel }: { initial: PlannerProfile | null; onDone: (p: PlannerProfile) => void; onCancel?: () => void }) {
-  const [step, setStep] = useState(0)
+export function Onboarding({
+  initial,
+  initialStep = 0,
+  onDone,
+  onCancel,
+}: {
+  initial: PlannerProfile | null
+  /** 0 location, 1 date & time, 2 hardware */
+  initialStep?: number
+  onDone: (p: PlannerProfile) => void
+  onCancel?: () => void
+}) {
+  const [step, setStep] = useState(initial ? initialStep : 0)
   const [location, setLocation] = useState<PlannerLocation | null>(initial?.location ?? null)
   const [viewing, setViewing] = useState<string | null>(initial?.viewingTime ?? null)
   const [draft, setDraft] = useState<HardwareDraft>(initial ? draftFromHardware(initial.hardware) : DEFAULT_DRAFT)
