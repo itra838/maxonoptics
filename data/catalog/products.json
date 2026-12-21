@@ -27,7 +27,8 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -57,7 +58,8 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -88,7 +90,8 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -116,7 +119,6 @@
     ],
     "optics": {
       "optical_design": "Newtonian/Dobsonian",
-      "aperture_mm": 150,
       "focal_ratio": 5,
       "inventory_status_mode": "in_stock"
     },
@@ -149,8 +151,7 @@
       }
     ],
     "optics": {
-      "optical_design": "Refractor APO Petzval",
-      "aperture_mm": 71,
+      "optical_design": "Flat-Field Refractor",
       "backfocus_required_mm": "Built-In",
       "inventory_status_mode": "in_stock"
     },
@@ -183,14 +184,14 @@
       }
     ],
     "optics": {
-      "optical_design": "Refractor APO Petzval",
-      "aperture_mm": 91,
+      "optical_design": "Flat-Field Refractor",
       "backfocus_required_mm": "Built-In",
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -217,14 +218,14 @@
       }
     ],
     "optics": {
-      "optical_design": "Refractor APO Petzval",
-      "aperture_mm": 51,
+      "optical_design": "Flat-Field Refractor",
       "backfocus_required_mm": "Built-In",
       "inventory_status_mode": "more_on_way"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -251,14 +252,14 @@
       }
     ],
     "optics": {
-      "optical_design": "Refractor APO Petzval",
-      "aperture_mm": 70,
+      "optical_design": "Flat-Field Refractor",
       "backfocus_required_mm": "Built-In",
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -329,7 +330,7 @@
     "vendor": "ZWO",
     "productType": "Astrophotography Camera",
     "pillar": "astrophotography",
-    "descriptionHtml": "<p>An entry cooled one-shot-color camera for deep-sky imaging with a compact sensor and zero amp glow.</p>",
+    "descriptionHtml": "<p>An entry cooled one-shot-color camera for deep-sky imaging with zero amp glow.</p>",
     "tags": [
       "cooled-camera",
       "color-camera",
@@ -347,7 +348,7 @@
     ],
     "optics": {
       "camera_type": "One-Shot Color (OSC)",
-      "cooling": "Cooled Two-Stage TEC",
+      "cooling": "Cooled",
       "sensor_model": "IMX585",
       "inventory_status_mode": "in_stock"
     },
@@ -362,7 +363,7 @@
     "vendor": "ZWO",
     "productType": "Astrophotography Camera",
     "pillar": "astrophotography",
-    "descriptionHtml": "<p>An entry cooled one-shot-color camera for deep-sky imaging with a 1\" square sensor and zero amp glow.</p>",
+    "descriptionHtml": "<p>An entry cooled one-shot-color camera for deep-sky imaging with zero amp glow.</p>",
     "tags": [
       "cooled-camera",
       "color-camera",
@@ -380,13 +381,14 @@
     ],
     "optics": {
       "camera_type": "One-Shot Color (OSC)",
-      "cooling": "Cooled Two-Stage TEC",
+      "cooling": "Cooled",
       "sensor_model": "IMX533",
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -414,13 +416,14 @@
     ],
     "optics": {
       "camera_type": "One-Shot Color (OSC)",
-      "cooling": "Cooled Two-Stage TEC",
+      "cooling": "Cooled",
       "sensor_model": "IMX571",
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -448,7 +451,7 @@
     ],
     "optics": {
       "camera_type": "Monochrome",
-      "cooling": "Cooled Two-Stage TEC",
+      "cooling": "Cooled",
       "sensor_model": "IMX571",
       "inventory_status_mode": "more_on_way"
     },
@@ -481,7 +484,6 @@
     ],
     "optics": {
       "mount_drive": "Alt-Az GoTo",
-      "payload_no_cw_lbs": 11,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
@@ -513,7 +515,6 @@
     ],
     "optics": {
       "mount_drive": "Star Tracker",
-      "payload_no_cw_lbs": 11,
       "head_weight_lbs": 5.6,
       "inventory_status_mode": "in_stock"
     },
@@ -550,7 +551,8 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -584,7 +586,8 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -616,7 +619,8 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -681,7 +685,8 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -731,13 +736,13 @@
     "optics": {
       "solar_wavelength": "H-Alpha",
       "compatible_optics": "Dedicated Solar Scope",
-      "aperture_mm": 60,
       "inventory_status_mode": "built_to_order",
       "inventory_eta": "4–8 Weeks"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -779,12 +784,12 @@
     "optics": {
       "solar_wavelength": "H-Alpha",
       "compatible_optics": "Dedicated Solar Scope",
-      "aperture_mm": 76,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -818,7 +823,8 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -851,7 +857,8 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   },
   {
@@ -996,7 +1003,8 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "docs/research/market-research.md#top10"
     ]
   }
 ]
