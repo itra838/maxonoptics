@@ -3,21 +3,16 @@
 export const ALADIN_VERSION = "3.9.5";
 const SRC = `https://aladin.cds.unistra.fr/AladinLite/api/v3/${ALADIN_VERSION}/aladin.js`;
 
-/** Sky surveys for the free planner. Pan-STARRS DR1 (STScI/MAST) is the sharpest but stops at
- *  dec −30°; DSS2 colour covers the whole sky (CC BY-NC-SA: non-commercial use, credit required);
- *  2MASS is the near-infrared alternative. Credits are shown under the viewer. */
+/** Sky surveys for the planner. Pan-STARRS DR1 (STScI/MAST) is the sharpest but stops at dec −30°;
+ *  2MASS (IPAC/NASA) covers the rest. DSS2 is left out on purpose: its licence is non-commercial
+ *  only (CC BY-NC-SA), and every planning number comes from our own catalog and optics math, not
+ *  from the imagery. Credits are shown under the viewer. */
 export const SURVEYS = {
   panstarrs: {
     id: "CDS/P/PanSTARRS/DR1/color-z-zg-g",
     label: "Pan-STARRS (optical)",
     credit: "Pan-STARRS1 DR1, STScI/MAST",
     minDec: -30,
-  },
-  dss: {
-    id: "CDS/P/DSS2/color",
-    label: "DSS2 (optical)",
-    credit: "DSS2, STScI/Caltech/AAO/ROE (CC BY-NC-SA)",
-    minDec: -90,
   },
   twomass: {
     id: "CDS/P/2MASS/color",
@@ -29,7 +24,7 @@ export const SURVEYS = {
 export type SurveyKey = keyof typeof SURVEYS;
 
 export function defaultSurvey(decDeg: number): SurveyKey {
-  return decDeg >= SURVEYS.panstarrs.minDec + 1 ? "panstarrs" : "dss";
+  return decDeg >= SURVEYS.panstarrs.minDec + 1 ? "panstarrs" : "twomass";
 }
 
 /* Minimal typings for the parts of the Aladin Lite v3 API we use. */
