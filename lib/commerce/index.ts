@@ -1,7 +1,5 @@
 // Public entry: the ONLY commerce module UI code may import (enforced by ESLint).
 import { CommerceError, type CommerceProvider } from './provider'
-import { createLocalProvider } from './providers/local'
-import { createShopifyProvider } from './providers/shopify'
 
 export type * from './types'
 export type { CommerceProvider, StorageLike, CommerceErrorCode } from './provider'
@@ -16,14 +14,41 @@ export {
 } from './optics'
 export { formatMoney } from './money'
 
+// Providers are loaded lazily so a Shopify build never bundles the seed catalog or zod,
+// and a local build never bundles the Shopify client. No static value import of ./providers/* here.
+function lazy(load: () => Promise<CommerceProvider>): CommerceProvider {
+  let p: Promise<CommerceProvider> | undefined
+  const get = () => (p ??= load())
+  return {
+    getCollections: async () => (await get()).getCollections(),
+    getCollection: async (h, o) => (await get()).getCollection(h, o),
+    getProducts: async (o) => (await get()).getProducts(o),
+    getProduct: async (h) => (await get()).getProduct(h),
+    getProductBySku: async (s) => (await get()).getProductBySku(s),
+    getCart: async () => (await get()).getCart(),
+    addToCart: async (l) => (await get()).addToCart(l),
+    updateCartLines: async (l) => (await get()).updateCartLines(l),
+    removeCartLines: async (l) => (await get()).removeCartLines(l),
+    getCheckoutUrl: async () => (await get()).getCheckoutUrl(),
+  }
+}
+
 export function createCommerce(env: Record<string, string | undefined>): CommerceProvider {
   const kind = (env.NEXT_PUBLIC_COMMERCE_PROVIDER ?? '').trim().toLowerCase() || 'local'
-  if (kind === 'local') return createLocalProvider()
+  if (kind === 'local') {
+    return lazy(async () => (await import('./providers/local')).createLocalProvider())
+  }
   if (kind === 'shopify') {
-    return createShopifyProvider({
-      domain: env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN ?? '',
-      token: env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN ?? '',
-    })
+    const domain = (env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '')
+    const token = (env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN ?? '').trim()
+    if (!domain) throw new CommerceError('Missing Shopify store domain', 'CONFIG')
+    if (!token) throw new CommerceError('Missing Shopify Storefront access token', 'CONFIG')
+    return lazy(async () =>
+      (await import('./providers/shopify')).createShopifyProvider({
+        domain: env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN ?? '',
+        token: env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN ?? '',
+      }),
+    )
   }
   throw new CommerceError(`Unknown NEXT_PUBLIC_COMMERCE_PROVIDER "${kind}" (expected "local" or "shopify")`, 'CONFIG')
 }

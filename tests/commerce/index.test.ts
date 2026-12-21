@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import * as commerce from '@/lib/commerce'
 import { CommerceError, createCommerce } from '@/lib/commerce'
@@ -50,5 +51,13 @@ describe('public surface', () => {
     expect(commerce.getFreeShippingThreshold()).toBe('99')
     if (prev === undefined) delete process.env.NEXT_PUBLIC_FREE_SHIPPING_THRESHOLD_USD
     else process.env.NEXT_PUBLIC_FREE_SHIPPING_THRESHOLD_USD = prev
+  })
+})
+
+describe('lazy loading', () => {
+  it('index.ts has no static value import of ./providers/', () => {
+    const src = readFileSync(new URL('../../lib/commerce/index.ts', import.meta.url), 'utf8')
+    expect(src).not.toMatch(/^import (?!type).*providers\//m)
+    expect(src).not.toMatch(/^export .* from '\.\/providers\//m)
   })
 })
