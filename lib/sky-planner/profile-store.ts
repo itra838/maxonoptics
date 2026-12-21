@@ -1,12 +1,11 @@
 'use client'
-// localStorage-backed planner profile + night-vision preference, read with useSyncExternalStore so
+// localStorage-backed planner profile, read with useSyncExternalStore so
 // SSR renders a neutral shell and the client hydrates straight into onboarding or the dashboard.
 import { useSyncExternalStore } from 'react'
 import { isValidTimeZone } from '@/lib/astronomy/time'
 import type { Hardware, PlannerProfile } from '@/lib/astronomy/types'
 
 const PROFILE_KEY = 'maxon.skyPlanner.profile.v1'
-const RED_KEY = 'maxon.skyPlanner.nightVision'
 
 const listeners = new Set<() => void>()
 function emit() {
@@ -15,7 +14,7 @@ function emit() {
 function subscribe(cb: () => void) {
   listeners.add(cb)
   const onStorage = (e: StorageEvent) => {
-    if (e.key === PROFILE_KEY || e.key === RED_KEY) cb()
+    if (e.key === PROFILE_KEY) cb()
   }
   window.addEventListener('storage', onStorage)
   return () => {
@@ -109,15 +108,3 @@ export function saveProfile(p: PlannerProfile) {
   emit()
 }
 
-export function useNightVision(): boolean {
-  return useSyncExternalStore(subscribe, () => read(RED_KEY) === '1', () => false)
-}
-
-export function setNightVision(on: boolean) {
-  try {
-    window.localStorage.setItem(RED_KEY, on ? '1' : '0')
-  } catch {
-    /* ignore */
-  }
-  emit()
-}

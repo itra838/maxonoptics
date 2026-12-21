@@ -1,5 +1,5 @@
 'use client'
-import { Droplets, Moon as MoonIcon, Sunset } from 'lucide-react'
+import { CloudOff, Droplets, Moon as MoonIcon, Sunset } from 'lucide-react'
 import type { MoonInfo, NightWindow } from '@/lib/astronomy/ephemeris'
 import type { DewRisk } from '@/lib/astronomy/sky-variables'
 import { formatTime } from '@/lib/astronomy/time'
@@ -35,6 +35,22 @@ function Cell({ icon, label, children }: { icon: React.ReactNode; label: string;
 }
 
 // Poor → good runs from a muted red to green, so "overcast" never looks like "no data" (dashed).
+/** Cloud cover at or above this hides essentially everything but the Moon and brightest planets. */
+export const TOO_CLOUDY = 80
+const tooCloudy = (h: HourCell) => h.cloud != null && h.cloud >= TOO_CLOUDY
+
+/** Consecutive runs of too-cloudy / usable hours, so flagged periods render as one span. */
+function cloudRuns(hours: HourCell[]) {
+  const runs: { start: number; len: number; flagged: boolean }[] = []
+  hours.forEach((h, i) => {
+    const flagged = tooCloudy(h)
+    const last = runs[runs.length - 1]
+    if (last && last.flagged === flagged) last.len++
+    else runs.push({ start: i, len: 1, flagged })
+  })
+  return runs
+}
+
 const tone = (good: number) => `color-mix(in oklab, var(--sp-good) ${Math.round(good * 90)}%, color-mix(in srgb, var(--sp-bad) 38%, var(--sp-panel-2)))`
 
 export function ConditionsStrip({
@@ -117,6 +133,12 @@ export function ConditionsStrip({
         <div className="sp-label mb-1.5 flex items-center justify-between">
           <span>Hour by hour</span>
           <span className="flex items-center gap-1.5">
+            {hours.some(tooCloudy) && (
+              <span className="mr-2 flex items-center gap-1 text-[var(--sp-warn)]">
+                <CloudOff className="size-3" aria-hidden />
+                Too cloudy
+              </span>
+            )}
             Poor
             <span className="inline-block h-1.5 w-10 rounded-full" style={{ background: `linear-gradient(90deg, ${tone(0)}, ${tone(1)})` }} />
             Good
@@ -135,6 +157,28 @@ export function ConditionsStrip({
               </tr>
             </thead>
             <tbody>
+              {hours.some(tooCloudy) && (
+                <tr>
+                  <th scope="row" className="p-0">
+                    <span className="sr-only">Too cloudy to observe</span>
+                  </th>
+                  {cloudRuns(hours).map((r) =>
+                    r.flagged ? (
+                      <td key={r.start} colSpan={r.len} className="p-0">
+                        <div
+                          title={`${TOO_CLOUDY}%+ cloud cover: too cloudy to see anything`}
+                          className="flex h-[15px] items-center justify-center gap-1 overflow-hidden rounded-[3px] border border-[color-mix(in_srgb,var(--sp-warn)_45%,transparent)] bg-[color-mix(in_srgb,var(--sp-warn)_12%,transparent)] text-[9.5px] font-medium whitespace-nowrap text-[var(--sp-warn)]"
+                        >
+                          <CloudOff className="size-2.5 shrink-0" aria-hidden />
+                          {r.len >= 3 ? 'Too cloudy' : <span className="sr-only">Too cloudy</span>}
+                        </div>
+                      </td>
+                    ) : (
+                      <td key={r.start} colSpan={r.len} />
+                    ),
+                  )}
+                </tr>
+              )}
               {(
                 [
                   ['Clear', (h: HourCell) => (h.cloud == null ? null : 1 - h.cloud / 100), (h: HourCell) => (h.cloud == null ? '' : `${Math.round(h.cloud)}% cloud`)],
@@ -154,7 +198,7 @@ export function ConditionsStrip({
                         <button
                           type="button"
                           onClick={() => onPickHour(h.t)}
-                          aria-label={`${formatTime(h.t, tz)}: ${desc(h) || 'no data'}`}
+                          aria-label={`${formatTime(h.t, tz)}: ${desc(h) || 'no data'}${tooCloudy(h) ? ', too cloudy to observe' : ''}`}
                           className="block h-4 w-full rounded-[3px] transition-[outline-color] duration-150"
                           style={{
                             background: v == null ? 'repeating-linear-gradient(135deg, var(--sp-panel-2) 0 3px, transparent 3px 6px)' : tone(v),

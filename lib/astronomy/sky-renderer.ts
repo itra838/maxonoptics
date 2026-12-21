@@ -3,13 +3,21 @@
 // Every frame is composed from numeric inputs only:
 //   • geometry      — camera az/alt/fov, J2000→horizon matrix, Sun/Moon/planet positions
 //   • 1–10 levels   — cloudiness, light pollution, seeing, transparency, Moon glow, humidity haze
-// Passes: (1) low-res per-pixel atmosphere (twilight base, skyglow, Moon scatter, Milky Way, haze,
-// drifting cloud masks, terrain silhouette) upscaled with smoothing; (2) stars with extinction,
-// scintillation and cloud occlusion; (3) Moon & planets; (4) overlays (figures, grid, targets, FOV).
-// Red mode re-maps every color to luminance-on-red for dark-adapted eyes.
+//
+// Passes:
+//   1. Atmosphere (per-pixel): twilight, skyglow, Moon scatter, airglow, Milky Way, haze, drifting
+//      cloud deck, terrain. Rendered coarse while the camera moves and refined to near screen
+//      resolution once it settles, then cached, so the still image is sharp and grain-free.
+//   2. Deep-sky objects as cached procedural textures (nebula filaments, galaxy disks and dust
+//      lanes, planetary rings, resolved cluster stars), at real angular size and orientation-free.
+//   3. Real stars (5,044 to V≈6.5, d3-celestial) with B–V colour, magnitude-scaled point-spread
+//      function, airmass extinction, scintillation and cloud occlusion.
+//   4. Moon with maria texture and true phase/terminator; planets as points that resolve into
+//      disks (Jupiter's belts, Saturn's rings, Mars' cap) when zoomed.
+//   5. Overlays: constellation figures and names, star names, horizon grid, targets, camera frame.
 import type { RotationMatrix } from 'astronomy-engine'
-import { BRIGHT_STARS, FIGURES, type StarColor } from './bright-stars'
 import { altAzToHor, eqjVector, horToAltAz, rotate, type Vec3 } from './ephemeris'
+import { CONSTELLATIONS, STARS } from './star-catalog'
 import { clamp, limitingMagnitude } from './sky-variables'
 import type { SkyVariables, TargetType } from './types'
 
@@ -55,14 +63,22 @@ export interface SkyCamera {
   fov: number
 }
 
+type RGB = readonly [number, number, number]
+
 interface StarRec {
   v: Vec3 // EQJ unit vector
   mag: number
-  color: StarColor
+  bin: number
   name: string | null
   phase: number
-  // per-scene:
-  hor: Vec3
+  hor: Vec3 // per scene
+}
+
+interface FigureSeg {
+  a: Vec3
+  b: Vec3
+  ha: Vec3
+  hb: Vec3
 }
 
 interface Hit {
@@ -72,13 +88,17 @@ interface Hit {
   r: number
 }
 
-const STAR_RGB: Record<StarColor, [number, number, number]> = {
-  b: [190, 210, 255],
-  w: [240, 244, 255],
-  y: [255, 244, 222],
-  o: [255, 214, 170],
-  r: [255, 178, 140],
+interface AtmoBuf {
+  canvas: HTMLCanvasElement
+  ctx: CanvasRenderingContext2D
+  img: ImageData
+  cloud: Float32Array
+  bw: number
+  bh: number
+  down: number
 }
+
+type Basis = { f: Vec3; r: Vec3; u: Vec3; F: number }
 
 // ── deterministic noise ─────────────────────────────────────────────────────
 function mulberry32(seed: number) {
@@ -103,7 +123,7 @@ const PERM = (() => {
 })()
 
 function hash2(x: number, y: number) {
-  return PERM[(PERM[x & 255] + y) & 255] / 255
+  return PERM[(PERM[x & 255] + (y & 255)) & 255] / 255
 }
 
 function valueNoise(x: number, y: number): number {
@@ -124,12 +144,14 @@ function fbm(x: number, y: number, oct: number): number {
   let s = 0
   let amp = 0.5
   let f = 1
+  let norm = 0
   for (let i = 0; i < oct; i++) {
     s += amp * valueNoise(x * f, y * f)
+    norm += amp
     f *= 2.03
     amp *= 0.5
   }
-  return s / (1 - Math.pow(0.5, oct))
+  return s / norm
 }
 
 const smooth = (e0: number, e1: number, x: number) => {
@@ -137,80 +159,124 @@ const smooth = (e0: number, e1: number, x: number) => {
   return t * t * (3 - 2 * t)
 }
 
+const seedOf = (s: string) => {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
+  return h >>> 0
+}
+
 /** Terrain / tree-line height (deg) at azimuth, so the horizon reads as a real place. */
 export function horizonProfile(az: number): number {
   const a = (az / 360) * 24
   return 0.4 + 1.6 * fbm(a, 3.7, 3) + 0.5 * valueNoise(a * 6, 9.1)
 }
+const HORIZON = (() => {
+  const t = new Float32Array(3600)
+  for (let i = 0; i < 3600; i++) t[i] = horizonProfile(i / 10)
+  return t
+})()
+const horizonAt = (az: number) => HORIZON[((Math.floor(az * 10) % 3600) + 3600) % 3600]
+
+// 4×4 ordered dither (±0.5 level): removes 8-bit banding in dark gradients without visible grain.
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16 - 0.47)
+
+// ── star colour ─────────────────────────────────────────────────────────────
+/** B–V → perceived RGB (Ballesteros temperature, Helland blackbody fit, softened toward white
+ *  because the dark-adapted eye sees star colour only faintly). */
+function bvToRgb(bv: number): RGB {
+  const T = 4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62))
+  const t = T / 100
+  let r: number, g: number, b: number
+  if (t <= 66) {
+    r = 255
+    g = 99.4708 * Math.log(t) - 161.1196
+  } else {
+    r = 329.699 * Math.pow(t - 60, -0.1332)
+    g = 288.1222 * Math.pow(t - 60, -0.0755)
+  }
+  if (t >= 66) b = 255
+  else if (t <= 19) b = 0
+  else b = 138.5177 * Math.log(t - 10) - 305.0448
+  const mix = 0.58
+  return [255 + (clamp(r, 0, 255) - 255) * mix, 255 + (clamp(g, 0, 255) - 255) * mix, 255 + (clamp(b, 0, 255) - 255) * mix]
+}
+const BV_BINS = 12
+const binOf = (bv: number) => clamp(Math.round(((bv + 0.3) / 2.3) * (BV_BINS - 1)), 0, BV_BINS - 1)
+const BIN_RGB: RGB[] = Array.from({ length: BV_BINS }, (_, i) => bvToRgb(-0.3 + (i / (BV_BINS - 1)) * 2.3))
+const rgba = (c: RGB, a: number) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`
+
+const PLANET: Record<string, { color: RGB; diam: number }> = {
+  Mercury: { color: [232, 222, 205], diam: 7 },
+  Venus: { color: [255, 250, 232], diam: 25 },
+  Mars: { color: [255, 160, 110], diam: 9 },
+  Jupiter: { color: [250, 238, 215], diam: 42 },
+  Saturn: { color: [246, 226, 176], diam: 17 },
+  Uranus: { color: [175, 228, 235], diam: 3.6 },
+  Neptune: { color: [140, 170, 255], diam: 2.3 },
+}
+
+function makeCanvas(w: number, h: number) {
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const ctx = c.getContext('2d')
+  if (!ctx) throw new Error('Canvas 2D unavailable')
+  return { c, ctx }
+}
 
 // ── renderer ────────────────────────────────────────────────────────────────
 export class SkyRenderer {
   private ctx: CanvasRenderingContext2D
-  private atmo: HTMLCanvasElement
-  private atmoCtx: CanvasRenderingContext2D
-  private img: ImageData | null = null
-  private cloudBuf = new Float32Array(0)
-  private bw = 0
-  private bh = 0
-  private down = 4
   private w = 0
   private h = 0
   private dpr = 1
   private stars: StarRec[] = []
-  private starByName = new Map<string, StarRec>()
+  private segs: FigureSeg[] = []
+  private conLabels: { name: string; rank: number; v: Vec3; hor: Vec3 }[] = []
   private scene: SkyScene | null = null
+  private sceneVersion = 0
   private hits: Hit[] = []
-  red = false
+  private starSprites: HTMLCanvasElement[] = []
+  private dsoSprites = new Map<string, HTMLCanvasElement>()
+  private moonTex: HTMLCanvasElement | null = null
+  // atmosphere cache
+  private bufs = new Map<number, AtmoBuf>()
+  private active: AtmoBuf | null = null
+  private atmoKey = ''
+  private atmoFine = false
+  private atmoT = -1
 
   constructor(private canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d', { alpha: false })
     if (!ctx) throw new Error('Canvas 2D unavailable')
     this.ctx = ctx
-    this.atmo = document.createElement('canvas')
-    const a = this.atmo.getContext('2d')
-    if (!a) throw new Error('Canvas 2D unavailable')
-    this.atmoCtx = a
-    this.buildStars()
+    STARS.forEach((s, i) => {
+      this.stars.push({ v: eqjVector(s.ra, s.dec), mag: s.mag, bin: binOf(s.bv), name: s.name, phase: (i * 2.399) % 6.283, hor: [0, 0, 1] })
+    })
+    for (const c of CONSTELLATIONS) {
+      for (const line of c.lines) {
+        for (let i = 1; i < line.length; i++) {
+          this.segs.push({ a: eqjVector(line[i - 1][0], line[i - 1][1]), b: eqjVector(line[i][0], line[i][1]), ha: [0, 0, 1], hb: [0, 0, 1] })
+        }
+      }
+      this.conLabels.push({ name: c.name, rank: c.rank, v: eqjVector(c.label[0], c.label[1]), hor: [0, 0, 1] })
+    }
+    this.starSprites = BIN_RGB.map((c) => this.makeStarSprite(c))
   }
 
-  private buildStars() {
-    for (const [name, ra, dec, mag, color] of BRIGHT_STARS) {
-      const rec: StarRec = { v: eqjVector(ra, dec), mag, color, name, phase: Math.random() * 6.28, hor: [0, 0, 1] }
-      this.stars.push(rec)
-      this.starByName.set(name, rec)
-    }
-    // Procedural field: 3.2 < m < 7.6, number density ∝ 10^(0.5 m); 45 % concentrated on the
-    // galactic plane. Built in galactic coordinates, rotated to J2000 by the transpose of EQJ→GAL.
-    const rnd = mulberry32(20261221)
-    const lo = Math.pow(10, 0.5 * 3.2)
-    const hi = Math.pow(10, 0.5 * 7.6)
-    // Constant EQJ→GAL matrix (IAU), transposed below.
-    const G = [
-      [-0.0548755604, -0.8734370902, -0.4838350155],
-      [0.4941094279, -0.44482963, 0.7469822445],
-      [-0.867666149, -0.1980763734, 0.4559837762],
-    ]
-    const colors: StarColor[] = ['b', 'w', 'w', 'y', 'y', 'o', 'r']
-    for (let i = 0; i < 3400; i++) {
-      const mag = Math.log10(lo + rnd() * (hi - lo)) / 0.5
-      const l = rnd() * 2 * Math.PI
-      let sinb: number
-      if (rnd() < 0.45) {
-        const g = (rnd() + rnd() + rnd() - 1.5) * 0.18
-        sinb = Math.sin(g)
-      } else sinb = rnd() * 2 - 1
-      const cosb = Math.sqrt(1 - sinb * sinb)
-      const gx = cosb * Math.cos(l)
-      const gy = cosb * Math.sin(l)
-      const gz = sinb
-      // eqj = Gᵀ · gal
-      const v: Vec3 = [
-        G[0][0] * gx + G[1][0] * gy + G[2][0] * gz,
-        G[0][1] * gx + G[1][1] * gy + G[2][1] * gz,
-        G[0][2] * gx + G[1][2] * gy + G[2][2] * gz,
-      ]
-      this.stars.push({ v, mag, color: colors[Math.floor(rnd() * colors.length)], name: null, phase: rnd() * 6.28, hor: [0, 0, 1] })
-    }
+  private makeStarSprite(c: RGB) {
+    const S = 64
+    const { c: cv, ctx } = makeCanvas(S, S)
+    const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2)
+    g.addColorStop(0, 'rgba(255,255,255,1)')
+    g.addColorStop(0.05, rgba(c, 1))
+    g.addColorStop(0.1, rgba(c, 0.55))
+    g.addColorStop(0.22, rgba(c, 0.14))
+    g.addColorStop(0.5, rgba(c, 0.03))
+    g.addColorStop(1, rgba(c, 0))
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, S, S)
+    return cv
   }
 
   resize(cssW: number, cssH: number, dpr: number) {
@@ -219,19 +285,20 @@ export class SkyRenderer {
     this.dpr = Math.min(dpr, 2)
     this.canvas.width = Math.floor(this.w * this.dpr)
     this.canvas.height = Math.floor(this.h * this.dpr)
-    // Keep the per-pixel pass around 55k samples regardless of screen size.
-    this.down = Math.max(3, Math.round(Math.sqrt((this.w * this.h) / 55000)))
-    this.bw = Math.ceil(this.w / this.down)
-    this.bh = Math.ceil(this.h / this.down)
-    this.atmo.width = this.bw
-    this.atmo.height = this.bh
-    this.img = this.atmoCtx.createImageData(this.bw, this.bh)
-    this.cloudBuf = new Float32Array(this.bw * this.bh)
+    this.bufs.clear()
+    this.active = null
+    this.atmoKey = ''
   }
 
   setScene(scene: SkyScene) {
     this.scene = scene
+    this.sceneVersion++
     for (const s of this.stars) s.hor = rotate(scene.eqjToHor, s.v)
+    for (const g of this.segs) {
+      g.ha = rotate(scene.eqjToHor, g.a)
+      g.hb = rotate(scene.eqjToHor, g.b)
+    }
+    for (const l of this.conLabels) l.hor = rotate(scene.eqjToHor, l.v)
   }
 
   /** Id of the object under a CSS-pixel point, if any. */
@@ -248,8 +315,7 @@ export class SkyRenderer {
     return best?.id ?? null
   }
 
-  // camera basis
-  private basis(cam: SkyCamera) {
+  private basis(cam: SkyCamera): Basis {
     const f = altAzToHor(cam.alt, cam.az)
     const r = altAzToHor(0, cam.az + 90)
     const u: Vec3 = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]
@@ -257,7 +323,7 @@ export class SkyRenderer {
     return { f, r, u, F }
   }
 
-  private project(d: Vec3, b: ReturnType<SkyRenderer['basis']>): [number, number] | null {
+  private project(d: Vec3, b: Basis): [number, number] | null {
     const z = d[0] * b.f[0] + d[1] * b.f[1] + d[2] * b.f[2]
     if (z <= 0.02) return null
     const x = d[0] * b.r[0] + d[1] * b.r[1] + d[2] * b.r[2]
@@ -265,37 +331,63 @@ export class SkyRenderer {
     return [this.w / 2 + (b.F * x) / z, this.h / 2 - (b.F * y) / z]
   }
 
-  private col(r: number, g: number, b: number, a = 1): string {
-    if (this.red) {
-      const L = Math.min(255, (0.3 * r + 0.59 * g + 0.11 * b) * 0.85)
-      return `rgba(${Math.round(L)},${Math.round(L * 0.04)},0,${a})`
-    }
-    return `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`
-  }
-
-  render(cam: SkyCamera, timeSec: number, motion: boolean) {
+  /**
+   * Draws one frame. Returns true when the still image is not final yet (the atmosphere was drawn
+   * coarse because the camera moved), so the caller should schedule another frame to refine it.
+   */
+  render(cam: SkyCamera, timeSec: number, motion: boolean): boolean {
     const s = this.scene
-    if (!s || !this.img) return
+    if (!s || this.w < 2) return false
     const ctx = this.ctx
     const b = this.basis(cam)
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
-    this.drawAtmosphere(s, b, timeSec)
+
+    const key = `${cam.az.toFixed(3)}|${cam.alt.toFixed(3)}|${cam.fov.toFixed(3)}|${this.sceneVersion}`
+    const cloudy = s.variables.cloudinessLevel > 1
+    let wantsMore = false
+    if (key !== this.atmoKey) {
+      // Moving: a quick coarse pass keeps dragging at full frame rate.
+      this.drawAtmosphere(s, b, timeSec, this.buf(Math.max(5, Math.round(Math.sqrt((this.w * this.h) / 26000)))), 3)
+      this.atmoKey = key
+      this.atmoFine = false
+      wantsMore = true
+    } else if (!this.atmoFine || (cloudy && motion && timeSec - this.atmoT > 0.35)) {
+      // Settled: refine to ~2 CSS px per sample, then only re-run for drifting clouds.
+      this.drawAtmosphere(s, b, timeSec, this.buf(Math.max(2, Math.ceil(Math.sqrt((this.w * this.h) / 190000)))), 5)
+      this.atmoFine = true
+      this.atmoT = timeSec
+    }
+    const a = this.active!
     ctx.imageSmoothingEnabled = true
     ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(this.atmo, 0, 0, this.bw * this.down, this.bh * this.down)
+    ctx.drawImage(a.canvas, 0, 0, a.bw * a.down, a.bh * a.down)
+
     this.hits = []
     this.drawDeepSky(s, b)
     if (s.showFigures) this.drawFigures(s, b)
     this.drawStars(s, b, timeSec, motion)
     this.drawSolar(s, b)
-    this.drawGrid(cam, b)
+    this.drawGrid(b)
     this.drawTargets(s, b)
+    return wantsMore
   }
 
-  // Pass 1 ── atmosphere, Milky Way, clouds, terrain (per low-res pixel)
-  private drawAtmosphere(s: SkyScene, b: ReturnType<SkyRenderer['basis']>, t: number) {
-    const img = this.img!
-    const data = img.data
+  private buf(down: number): AtmoBuf {
+    let a = this.bufs.get(down)
+    if (!a) {
+      const bw = Math.ceil(this.w / down)
+      const bh = Math.ceil(this.h / down)
+      const { c, ctx } = makeCanvas(bw, bh)
+      a = { canvas: c, ctx, img: ctx.createImageData(bw, bh), cloud: new Float32Array(bw * bh), bw, bh, down }
+      this.bufs.set(down, a)
+    }
+    return a
+  }
+
+  // Pass 1 ── atmosphere, Milky Way, clouds, terrain (per sample)
+  private drawAtmosphere(s: SkyScene, b: Basis, t: number, buf: AtmoBuf, oct: number) {
+    this.active = buf
+    const data = buf.img.data
     const v = s.variables
     const lp = (v.lightPollutionLevel - 1) / 9
     const moonG = (v.moonGlowLevel - 1) / 9
@@ -304,30 +396,32 @@ export class SkyRenderer {
     const cloud = (v.cloudinessLevel - 1) / 9
     const scatter = 1 + haze * 1.4 + trans * 0.8
 
-    // Twilight base color from Sun altitude.
+    // Twilight base colour from Sun altitude.
     const sa = s.sun.alt
     const tw = smooth(-18, -4, sa) // 0 night → 1 bright twilight
     const day = smooth(-4, 6, sa)
-    const base = [3 + 22 * tw + 80 * day, 5 + 34 * tw + 130 * day, 12 + 70 * tw + 200 * day]
+    const base = [2.5 + 22 * tw + 80 * day, 4 + 34 * tw + 130 * day, 10 + 70 * tw + 200 * day]
     const sunDir = altAzToHor(sa, s.sun.az)
     const moonDir = altAzToHor(s.moon.alt, s.moon.az)
     const moonUp = s.moon.alt > -2
+    const dark = (1 - lp) * (1 - tw) * (1 - moonG * 0.7)
 
     const mwVis = clamp(1 - lp * 1.25 - moonG * 0.9 - trans * 0.5 - haze * 0.3 - tw * 1.5, 0, 1)
     const cloudGate = clamp(cloud * 6, 0, 1)
     const thresh = 1 - cloud * 1.02
     const drift = t * 0.012
-    // Cloud underside lighting: city glow (orange), Moon (silver), twilight.
+    // Cloud underside lighting: city glow (sodium/LED), Moon (silver), twilight.
     const cityR = 255 * lp, cityG = 150 * lp, cityB = 85 * lp
     const cloudBase = [6 + base[0] * 0.6 + cityR * 0.36 + 42 * moonG + 60 * tw, 7 + base[1] * 0.6 + cityG * 0.36 + 48 * moonG + 62 * tw, 10 + base[2] * 0.5 + cityB * 0.36 + 60 * moonG + 70 * tw]
 
-    const sx = this.down
+    const sx = buf.down
     const G = s.horToGal.rot
+    const cl = buf.cloud
     let p = 0
     let ci = 0
-    for (let j = 0; j < this.bh; j++) {
+    for (let j = 0; j < buf.bh; j++) {
       const yy = -((j + 0.5) * sx - this.h / 2) / b.F
-      for (let i = 0; i < this.bw; i++, p += 4, ci++) {
+      for (let i = 0; i < buf.bw; i++, p += 4, ci++) {
         const xx = ((i + 0.5) * sx - this.w / 2) / b.F
         let dx = b.f[0] + b.r[0] * xx + b.u[0] * yy
         let dy = b.f[1] + b.r[1] * xx + b.u[1] * yy
@@ -340,9 +434,9 @@ export class SkyRenderer {
         let az = Math.atan2(-dy, dx) / DEG
         if (az < 0) az += 360
         let R: number, Gc: number, B: number
-        this.cloudBuf[ci] = 0
+        cl[ci] = 0
 
-        const ground = horizonProfile(az)
+        const ground = horizonAt(az)
         if (alt < ground) {
           // Terrain: near-black, faintly lit by skyglow and Moon at the top edge.
           const edge = Math.exp(-(ground - alt) / 1.2)
@@ -350,14 +444,18 @@ export class SkyRenderer {
           R = 2 + amb * 0.55 + edge * (cityR * 0.12)
           Gc = 3 + amb * 0.6 + edge * (cityG * 0.12)
           B = 5 + amb * 0.75 + edge * (cityB * 0.1)
-          this.cloudBuf[ci] = 1
+          cl[ci] = 1
         } else {
           const h = Math.exp(-Math.max(0, alt) / 11) // horizon weighting
           const h2 = Math.exp(-Math.max(0, alt) / 28)
           R = base[0]
           Gc = base[1]
           B = base[2]
-          // Twilight glow toward the Sun's azimuth.
+          // Natural airglow: faint green-grey band 10–20° up, only noticeable at dark sites.
+          const ag = dark * Math.exp(-((alt - 12) * (alt - 12)) / 260)
+          R += 2.2 * ag
+          Gc += 4.2 * ag
+          B += 3 * ag
           if (tw > 0) {
             const cs = dx * sunDir[0] + dy * sunDir[1] + dz * sunDir[2]
             const g = tw * (0.5 + 0.5 * cs) * h2
@@ -365,7 +463,7 @@ export class SkyRenderer {
             Gc += 70 * g
             B += 40 * g
           }
-          // Light pollution: sodium/LED dome, scattered more in hazy air.
+          // Light pollution dome, scattered more in hazy air.
           const glow = Math.pow(lp, 1.25) * (0.12 + 0.88 * h) * scatter
           R += cityR * 0.34 * glow + lp * 9
           Gc += cityG * 0.4 * glow + lp * 10
@@ -384,24 +482,35 @@ export class SkyRenderer {
           R += (14 + lp * 40) * veil
           Gc += (16 + lp * 30) * veil
           B += (22 + lp * 22) * veil
-          // Milky Way.
+          // Milky Way: galactic-longitude brightness profile (bright Sagittarius core, Scutum and
+          // Cygnus star clouds, faint anticentre), mottled star clouds and the Great Rift dust lanes.
           if (mwVis > 0.01) {
             const gx = G[0][0] * dx + G[1][0] * dy + G[2][0] * dz
             const gy = G[0][1] * dx + G[1][1] * dy + G[2][1] * dz
             const gz = G[0][2] * dx + G[1][2] * dy + G[2][2] * dz
             const bl = Math.asin(clamp(gz, -1, 1))
             const l = Math.atan2(gy, gx)
-            const core = Math.exp(-(l * l) / 0.9)
-            const width = 0.1 + 0.07 * core
-            const band = Math.exp(-(bl * bl) / (width * width))
-            if (band > 0.02) {
-              const mottle = fbm(l * 5 + 20, bl * 14 + 20, 3)
-              const lane = 1 - 0.6 * smooth(0.55, 0.8, fbm(l * 3.1 + 7, bl * 22, 2)) * Math.exp(-(bl * bl) / 0.004)
+            const core = Math.exp(-(l * l) / 0.55)
+            const cyg = Math.exp(-((l - 1.35) * (l - 1.35)) / 0.12)
+            const sct = Math.exp(-((l - 0.47) * (l - 0.47)) / 0.03)
+            const width = 0.085 + 0.08 * core + 0.02 * cyg
+            const bb = bl + 0.012 * Math.sin(l * 3)
+            const band = Math.exp(-(bb * bb) / (width * width))
+            if (band > 0.015) {
+              const mottle = fbm(l * 6 + 20, bl * 16 + 20, oct)
+              const grainy = oct > 3 ? 0.85 + 0.3 * valueNoise(l * 90, bl * 90) : 1
+              // Great Rift: dark lane just north of the plane from Cygnus (l≈80°) to Sagittarius.
+              const riftZone = smooth(-0.6, -0.1, l) * (1 - smooth(1.4, 1.6, l))
+              const riftShape = Math.exp(-((bl - 0.025) * (bl - 0.025)) / 0.0009)
+              const rift = 1 - 0.75 * riftZone * riftShape * (0.55 + 0.45 * fbm(l * 9, bl * 30 + 3, 3))
+              const lanes = 1 - 0.45 * smooth(0.5, 0.78, fbm(l * 4.1 + 7, bl * 26, oct > 3 ? 3 : 2)) * Math.exp(-(bl * bl) / 0.006)
               const ext = smooth(0, 25, alt)
-              const mw = band * (0.3 + 0.7 * core) * (0.55 + 0.6 * mottle) * lane * mwVis * ext
-              R += 58 * mw
-              Gc += 60 * mw
-              B += 70 * mw
+              const prof = 0.28 + 0.75 * core + 0.35 * cyg + 0.35 * sct
+              const mw = band * prof * (0.5 + 0.7 * mottle) * grainy * rift * lanes * mwVis * ext
+              const warm = core * 0.6
+              R += (52 + 14 * warm) * mw
+              Gc += (54 + 6 * warm) * mw
+              B += (66 - 8 * warm) * mw
             }
           }
           // Clouds on a curved deck above the observer.
@@ -409,201 +518,296 @@ export class SkyRenderer {
             const k = 1 / (dz + 0.12)
             const u = dx * k * 1.3 + drift
             const w = dy * k * 1.3 + drift * 0.35
-            const nz = fbm(u, w, 4)
+            const nz = fbm(u, w, oct + 1)
             let dens = smooth(thresh - 0.12, thresh + 0.28, nz) * cloudGate
             dens = Math.min(1, dens + Math.max(0, cloud - 0.85) * 4)
-            // Thicker toward the horizon (looking through more cloud).
             dens = Math.min(1, dens * (1 + h2 * 0.6))
             if (dens > 0) {
-              const shade = 0.7 + 0.45 * fbm(u * 2.3 + 5, w * 2.3, 2)
+              const shade = 0.7 + 0.45 * fbm(u * 2.3 + 5, w * 2.3, oct > 3 ? 3 : 2)
               R = R * (1 - dens) + cloudBase[0] * shade * dens
               Gc = Gc * (1 - dens) + cloudBase[1] * shade * dens
               B = B * (1 - dens) + cloudBase[2] * shade * dens
             }
-            this.cloudBuf[ci] = dens
+            cl[ci] = dens
           }
         }
-        // Dither to avoid banding in dark gradients.
-        const dn = (hash2(i, j) - 0.5) * 2.2
-        if (this.red) {
-          const L = 0.3 * R + 0.59 * Gc + 0.11 * B
-          // Dimmed as well as red-shifted: dark adaptation cares about brightness too.
-          data[p] = clamp(L * 0.6 + dn, 0, 255)
-          data[p + 1] = clamp(L * 0.02, 0, 255)
-          data[p + 2] = 0
-        } else {
-          data[p] = clamp(R + dn, 0, 255)
-          data[p + 1] = clamp(Gc + dn, 0, 255)
-          data[p + 2] = clamp(B + dn, 0, 255)
-        }
+        const dn = BAYER[(j & 3) * 4 + (i & 3)]
+        data[p] = clamp(R + dn, 0, 255)
+        data[p + 1] = clamp(Gc + dn, 0, 255)
+        data[p + 2] = clamp(B + dn, 0, 255)
         data[p + 3] = 255
       }
     }
-    this.atmoCtx.putImageData(img, 0, 0)
+    buf.ctx.putImageData(buf.img, 0, 0)
   }
 
-  // Pass 1b ── deep-sky objects as soft procedural sprites (glow for nebulae/galaxies, seeded
-  // star swarms for clusters). Brightness follows magnitude vs. tonight's limiting magnitude.
-  private drawDeepSky(s: SkyScene, b: ReturnType<SkyRenderer['basis']>) {
+  private cloudAt(x: number, y: number): number {
+    const a = this.active
+    if (!a) return 0
+    const i = clamp(Math.floor(x / a.down), 0, a.bw - 1)
+    const j = clamp(Math.floor(y / a.down), 0, a.bh - 1)
+    return a.cloud[j * a.bw + i] ?? 0
+  }
+
+  private fovDeg(b: Basis) {
+    return (2 * Math.atan(this.h / 2 / b.F)) / DEG
+  }
+
+  // Pass 2 ── deep-sky objects
+  private drawDeepSky(s: SkyScene, b: Basis) {
     const ctx = this.ctx
     const pxPerDeg = b.F * DEG
-    const fovDeg = (2 * Math.atan(this.h / 2 / b.F)) / DEG
-    const lim = limitingMagnitude(s.variables) - smooth(-18, -8, s.sun.alt) * 4 + clamp(Math.log2(70 / Math.max(4, fovDeg)), 0, 3) * 0.9
+    const fov = this.fovDeg(b)
+    const lim = limitingMagnitude(s.variables) - smooth(-18, -8, s.sun.alt) * 4 + clamp(Math.log2(70 / Math.max(2, fov)), 0, 5) * 0.8
     ctx.globalCompositeOperation = 'lighter'
     for (const tg of s.targets) {
       if (tg.alt < 0 || tg.type === 'planet' || tg.type === 'moon' || tg.type === 'double-star') continue
       const rx = (tg.sizeArcmin[0] / 120) * pxPerDeg
       const ry = (tg.sizeArcmin[1] / 120) * pxPerDeg
-      if (rx < 2.5) continue
+      if (rx < 1.5) continue
       const p = this.project(altAzToHor(tg.alt, tg.az), b)
-      if (!p || p[0] < -rx || p[0] > this.w + rx || p[1] < -rx || p[1] > this.h + rx) continue
+      if (!p || p[0] < -rx * 2 || p[0] > this.w + rx * 2 || p[1] < -rx * 2 || p[1] > this.h + rx * 2) continue
       const occl = 1 - this.cloudAt(p[0], p[1]) * 0.95
       // Extended objects lose more to sky brightness than their integrated magnitude suggests.
-      const surfacePenalty = Math.log10(Math.max(1, tg.sizeArcmin[0] * tg.sizeArcmin[1])) * 0.9
+      const surfacePenalty = Math.log10(Math.max(1, tg.sizeArcmin[0] * tg.sizeArcmin[1])) * 0.85
       const vis = clamp((lim + 1.5 - tg.mag - surfacePenalty) / 4, 0, 1) * occl
       if (vis <= 0.02) continue
-      let seed = 0
-      for (let i = 0; i < tg.id.length; i++) seed = (seed * 31 + tg.id.charCodeAt(i)) >>> 0
-      const rnd = mulberry32(seed)
-      if (tg.type === 'open-cluster' || tg.type === 'globular' || tg.type === 'star-cloud') {
-        const n = tg.type === 'globular' ? 140 : tg.type === 'star-cloud' ? 220 : 60
-        if (tg.type === 'globular') this.glow(p[0], p[1], rx * 0.6, ry * 0.6, [255, 238, 210], 0.55 * vis)
+      const rnd = mulberry32(seedOf(tg.id))
+      const rot = (rnd() - 0.5) * Math.PI
+
+      if (tg.type === 'open-cluster' || tg.type === 'star-cloud') {
+        // Resolved member stars as real point sources.
+        const n = tg.type === 'star-cloud' ? 260 : 70
         for (let i = 0; i < n; i++) {
-          const r = tg.type === 'globular' ? Math.pow(rnd(), 1.8) : Math.sqrt(rnd())
+          const r = Math.sqrt(rnd()) * (0.4 + 0.6 * rnd())
           const a = rnd() * Math.PI * 2
-          const x = p[0] + Math.cos(a) * r * rx
-          const y = p[1] + Math.sin(a) * r * ry
-          const m = rnd()
-          const sz = 0.6 + Math.pow(m, 4) * 1.6
-          ctx.fillStyle = this.col(m > 0.85 ? 200 : 240, m > 0.85 ? 220 : 236, 255, vis * (0.35 + 0.65 * m))
-          ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz)
+          const m = Math.pow(rnd(), 3)
+          this.point(p[0] + Math.cos(a) * r * rx, p[1] + Math.sin(a) * r * ry, 0.5 + m * 1.3, binOf(m > 0.7 ? -0.1 : rnd() * 1.4), vis * (0.35 + 0.65 * m))
         }
         continue
       }
-      const color: [number, number, number] =
-        tg.type === 'emission' ? [235, 110, 140] : tg.type === 'snr' ? [200, 140, 230] : tg.type === 'planetary' ? [110, 225, 215] : tg.type === 'reflection' ? [120, 160, 255] : [255, 236, 214]
-      this.glow(p[0], p[1], rx, ry, color, (tg.type === 'galaxy' ? 0.5 : 0.42) * vis, tg.type === 'galaxy' ? (rnd() - 0.5) * Math.PI : 0)
-      if (tg.type === 'galaxy') this.glow(p[0], p[1], rx * 0.22, ry * 0.3, [255, 244, 228], 0.6 * vis)
-      if (tg.type === 'emission' || tg.type === 'snr') {
-        // Filaments: a few offset lobes so nebulae are not perfect ellipses.
-        for (let i = 0; i < 4; i++) this.glow(p[0] + (rnd() - 0.5) * rx, p[1] + (rnd() - 0.5) * ry, rx * (0.3 + rnd() * 0.4), ry * (0.3 + rnd() * 0.4), color, 0.25 * vis)
-      }
+      const sprite = this.dsoSprite(tg.id, tg.type, ry / Math.max(rx, 0.01))
+      const scale = tg.type === 'galaxy' ? 1.25 : 1.35
+      ctx.save()
+      ctx.globalAlpha = Math.min(1, vis * (tg.type === 'galaxy' ? 1.05 : 0.95))
+      ctx.translate(p[0], p[1])
+      ctx.rotate(tg.type === 'galaxy' ? rot : rot * 0.3)
+      ctx.drawImage(sprite, -rx * scale, -ry * scale, rx * 2 * scale, ry * 2 * scale)
+      ctx.restore()
     }
+    ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
   }
 
-  private glow(x: number, y: number, rx: number, ry: number, c: [number, number, number], a: number, rot = 0) {
+  /** Cached procedural texture for one deep-sky object (computed once per object). */
+  private dsoSprite(id: string, type: TargetType, aspect: number): HTMLCanvasElement {
+    const cached = this.dsoSprites.get(id)
+    if (cached) return cached
+    const S = 192
+    const { c, ctx } = makeCanvas(S, S)
+    const img = ctx.createImageData(S, S)
+    const d = img.data
+    const rnd = mulberry32(seedOf(id) ^ 0x9e3779b9)
+    const ox = rnd() * 50
+    const oy = rnd() * 50
+    // Visual colour impressions (deliberately muted: the eye sees little colour in faint light).
+    const emission: RGB = [222, 138, 162]
+    const oiii: RGB = [120, 220, 210]
+    const reflect: RGB = [150, 178, 250]
+    const snr: RGB = [205, 150, 235]
+    const edgeOn = aspect < 0.42
+    const arms = 2 + Math.floor(rnd() * 2)
+    for (let j = 0; j < S; j++) {
+      for (let i = 0; i < S; i++) {
+        // Sprite spans ±1.35 object radii (±1.25 for galaxies) so soft edges are not cut.
+        const span = type === 'galaxy' ? 1.25 : 1.35
+        const x = ((i + 0.5) / S - 0.5) * 2 * span
+        const y = ((j + 0.5) / S - 0.5) * 2 * span
+        const r = Math.hypot(x, y)
+        let R = 0, Gc = 0, B = 0, A = 0
+        if (type === 'galaxy') {
+          const bulge = Math.exp(-r / 0.07) * 1.1
+          const disk = Math.exp(-r / 0.3)
+          const th = Math.atan2(y, x)
+          const spiral = edgeOn ? 1 : 0.78 + 0.32 * Math.max(0, Math.cos(arms * th - Math.log(r + 0.05) * 5.5)) * smooth(0.08, 0.3, r)
+          const knots = 0.85 + 0.3 * fbm(x * 9 + ox, y * 9 + oy, 3)
+          let I = bulge + disk * spiral * knots * 0.75
+          if (edgeOn) I *= 1 - 0.7 * Math.exp(-((y + 0.02) * (y + 0.02)) / 0.0035) * smooth(0.06, 0.25, Math.abs(x))
+          I *= 1 - smooth(0.95, 1.25, r)
+          const core = Math.min(1, bulge)
+          R = 255 * (0.82 + 0.18 * core)
+          Gc = 255 * (0.84 + 0.12 * core)
+          B = 255 * (0.95 - 0.12 * core)
+          A = clamp(I * 0.9, 0, 1)
+        } else if (type === 'planetary') {
+          const ring = Math.exp(-((r - 0.5) * (r - 0.5)) / 0.03) + 0.35 * Math.exp(-(r * r) / 0.12)
+          const tex = 0.8 + 0.3 * fbm(x * 6 + ox, y * 6 + oy, 3)
+          R = oiii[0]
+          Gc = oiii[1]
+          B = oiii[2]
+          A = clamp(ring * tex * (1 - smooth(0.75, 1.0, r)), 0, 1)
+        } else if (type === 'globular') {
+          // King-like profile with a granular, partly resolved halo.
+          const I = 1 / (1 + (r / 0.09) * (r / 0.09)) - 0.07
+          const grain = 0.65 + 0.7 * valueNoise(i * 0.9 + ox, j * 0.9 + oy)
+          R = 255
+          Gc = 240
+          B = 214
+          A = clamp(I * grain * (1 - smooth(0.7, 1.05, r)), 0, 1)
+        } else {
+          // Emission / reflection / SNR / dark-edged nebulae: ridged filaments over soft glow.
+          const warp = fbm(x * 1.6 + ox, y * 1.6 + oy, 3) - 0.5
+          const rr = Math.hypot(x + warp * 0.6, y - warp * 0.4)
+          const glow = Math.exp(-(rr * rr) * 2.3)
+          const n = fbm(x * 3.2 + ox, y * 3.2 + oy, 5)
+          const ridge = Math.pow(1 - Math.abs(2 * fbm(x * 4.5 + oy, y * 4.5 + ox, 4) - 1), 4)
+          const dust = smooth(0.52, 0.72, fbm(x * 2.6 + 9 + ox, y * 2.6 - 4, 4))
+          let I = glow * (0.35 + 0.75 * n) + ridge * Math.exp(-(rr * rr) * 1.4) * 0.55
+          if (type === 'snr') I = ridge * Math.exp(-((r - 0.75) * (r - 0.75)) / 0.08) * 1.3 + glow * 0.12
+          I *= 1 - dust * 0.75
+          I *= 1 - smooth(1.0, 1.35, r)
+          const c = type === 'reflection' ? reflect : type === 'snr' ? snr : emission
+          // Bright cores of emission nebulae read greener/teal (O III) to the eye.
+          const teal = type === 'emission' ? Math.exp(-(r * r) / 0.05) * 0.6 : 0
+          R = c[0] * (1 - teal) + oiii[0] * teal
+          Gc = c[1] * (1 - teal) + oiii[1] * teal
+          B = c[2] * (1 - teal) + oiii[2] * teal
+          A = clamp(I * 0.85, 0, 1)
+        }
+        const k = (j * S + i) * 4
+        d[k] = R
+        d[k + 1] = Gc
+        d[k + 2] = B
+        d[k + 3] = A * 255
+      }
+    }
+    ctx.putImageData(img, 0, 0)
+    if (type === 'globular' || type === 'galaxy') {
+      // A sprinkle of resolved stars / foreground field stars.
+      const n = type === 'globular' ? 160 : 10
+      for (let q = 0; q < n; q++) {
+        const r = type === 'globular' ? Math.pow(rnd(), 1.6) * 0.8 : rnd() * 1.1
+        const a = rnd() * Math.PI * 2
+        const x = S / 2 + ((Math.cos(a) * r) / 2.7) * S
+        const y = S / 2 + ((Math.sin(a) * r) / 2.7) * S
+        ctx.fillStyle = `rgba(255,${235 + rnd() * 20},${200 + rnd() * 55},${0.35 + rnd() * 0.5})`
+        ctx.beginPath()
+        ctx.arc(x, y, 0.6 + rnd() * 0.8, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+    this.dsoSprites.set(id, c)
+    return c
+  }
+
+  /** A single point source with a magnitude-scaled PSF (crisp core, soft glare halo). */
+  private point(x: number, y: number, rc: number, bin: number, a: number) {
     const ctx = this.ctx
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.rotate(rot)
-    ctx.scale(1, Math.max(0.1, ry / Math.max(0.1, rx)))
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx)
-    g.addColorStop(0, this.col(c[0], c[1], c[2], a))
-    g.addColorStop(0.45, this.col(c[0], c[1], c[2], a * 0.35))
-    g.addColorStop(1, this.col(c[0], c[1], c[2], 0))
-    ctx.fillStyle = g
-    ctx.fillRect(-rx, -rx, rx * 2, rx * 2)
-    ctx.restore()
+    if (rc < 1.15) {
+      ctx.globalAlpha = a
+      ctx.fillStyle = rgba(BIN_RGB[bin], 1)
+      ctx.beginPath()
+      ctx.arc(x, y, Math.max(0.45, rc), 0, Math.PI * 2)
+      ctx.fill()
+      return
+    }
+    const S = rc * 20
+    ctx.globalAlpha = a
+    ctx.drawImage(this.starSprites[bin], x - S / 2, y - S / 2, S, S)
+    ctx.fillStyle = rgba(BIN_RGB[bin], 1)
+    ctx.globalAlpha = a * 0.9
+    ctx.beginPath()
+    ctx.arc(x, y, rc * 0.72, 0, Math.PI * 2)
+    ctx.fill()
   }
 
-  private cloudAt(x: number, y: number): number {
-    const i = clamp(Math.floor(x / this.down), 0, this.bw - 1)
-    const j = clamp(Math.floor(y / this.down), 0, this.bh - 1)
-    return this.cloudBuf[j * this.bw + i] ?? 0
-  }
-
-  // Pass 2 ── stars
-  private drawStars(s: SkyScene, b: ReturnType<SkyRenderer['basis']>, t: number, motion: boolean) {
+  // Pass 3 ── stars
+  private drawStars(s: SkyScene, b: Basis, t: number, motion: boolean) {
     const ctx = this.ctx
     const v = s.variables
     const lim = limitingMagnitude(v) - smooth(-18, -8, s.sun.alt) * 4
     const k = 0.18 + ((10 - v.transparencyLevel) / 9) * 0.3 + ((v.humidityHazeLevel - 1) / 9) * 0.2
     const turb = (10 - v.seeingLevel) / 9
-    // Zooming in reveals fainter stars (like a binocular view), capped.
-    const fovDeg = (2 * Math.atan(this.h / 2 / b.F)) / DEG
-    const zoomGain = clamp(Math.log2(70 / Math.max(4, fovDeg)), 0, 3) * 0.6
+    // Zooming in acts like optical aid: fainter catalogue stars appear and points tighten.
+    const fov = this.fovDeg(b)
+    const zoomGain = clamp(Math.log2(70 / Math.max(2, fov)), 0, 5) * 0.55
     const limit = lim + zoomGain
+    const sizeK = 1 + clamp(Math.log2(60 / Math.max(2, fov)), 0, 4) * 0.12
+    const labels: [string, number, number, number][] = []
     ctx.globalCompositeOperation = 'lighter'
     for (const st of this.stars) {
       const d = st.hor
       if (d[2] < -0.02) continue
-      const alt = Math.asin(d[2]) / DEG
       const pr = this.project(d, b)
       if (!pr) continue
       const [x, y] = pr
-      if (x < -10 || y < -10 || x > this.w + 10 || y > this.h + 10) continue
+      if (x < -30 || y < -30 || x > this.w + 30 || y > this.h + 30) continue
+      const alt = Math.asin(d[2]) / DEG
       let az = Math.atan2(-d[1], d[0]) / DEG
       if (az < 0) az += 360
-      if (alt < horizonProfile(az)) continue
+      if (alt < horizonAt(az)) continue
       const airmass = 1 / Math.max(0.06, Math.sin((alt + 244 / (165 + 47 * Math.pow(Math.max(alt, 0.1), 1.1))) * DEG))
       const mEff = st.mag + k * (airmass - 1)
       const over = limit - mEff
       if (over <= 0) continue
       const occl = 1 - this.cloudAt(x, y) * 0.97
       if (occl <= 0.03) continue
-      let a = clamp(over / 2.2, 0, 1) * occl
-      // Scintillation: stronger with bad seeing and near the horizon.
+      let a = Math.pow(clamp(over / 2, 0, 1), 0.8) * occl
       if (motion && turb > 0.05) {
-        const amp = turb * (0.18 + 0.5 * Math.exp(-alt / 25))
+        const amp = turb * (0.15 + 0.45 * Math.exp(-alt / 25))
         a *= 1 - amp * (0.5 + 0.5 * Math.sin(t * (7 + (st.phase % 3) * 3) + st.phase))
       }
-      const rBase = 0.55 + Math.max(0, 3.2 - mEff) * 0.42
-      const r = rBase * (1 + turb * 0.55)
-      const [cr, cg, cb] = STAR_RGB[st.color]
-      if (r > 1.25) {
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3.2)
-        g.addColorStop(0, this.col(cr, cg, cb, a))
-        g.addColorStop(0.28, this.col(cr, cg, cb, a * 0.55))
-        g.addColorStop(1, this.col(cr, cg, cb, 0))
-        ctx.fillStyle = g
-        ctx.fillRect(x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4)
-      } else {
-        ctx.fillStyle = this.col(cr, cg, cb, a)
-        ctx.fillRect(x - r, y - r, r * 2, r * 2)
-      }
+      const rc = (0.5 + Math.max(0, 4.6 - mEff) * 0.36) * (1 + turb * 0.35) * sizeK
+      this.point(x, y, rc, st.bin, a)
+      if (st.name && s.showFigures && a > 0.2 && mEff < (fov > 55 ? 2.05 : fov > 25 ? 2.6 : 4)) labels.push([st.name, x + rc * 1.1 + 5, y, Math.min(1, a)])
     }
+    ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
+    for (const [name, x, y, a] of labels) this.label(name, x, y, 0.62 * a, 'left', false, [226, 214, 190], 10.5)
   }
 
-  private drawFigures(s: SkyScene, b: ReturnType<SkyRenderer['basis']>) {
+  // Constellation figures (88 IAU, d3-celestial) and their names.
+  private drawFigures(s: SkyScene, b: Basis) {
     const ctx = this.ctx
-    const fade = clamp(1 - (s.variables.cloudinessLevel - 1) / 12, 0.25, 1)
-    ctx.strokeStyle = this.col(110, 150, 230, 0.22 * fade)
+    const fade = clamp(1 - (s.variables.cloudinessLevel - 1) / 12, 0.3, 1)
+    const fov = this.fovDeg(b)
+    ctx.strokeStyle = `rgba(118,156,232,${0.3 * fade})`
     ctx.lineWidth = 1
+    ctx.lineCap = 'round'
     ctx.beginPath()
-    for (const [a, c] of FIGURES) {
-      const A = this.starByName.get(a)
-      const C = this.starByName.get(c)
-      if (!A || !C || A.hor[2] < 0 || C.hor[2] < 0) continue
-      const pa = this.project(A.hor, b)
-      const pc = this.project(C.hor, b)
-      if (!pa || !pc) continue
-      const off = (p: [number, number]) => p[0] < -this.w * 0.5 || p[0] > this.w * 1.5 || p[1] < -this.h * 0.5 || p[1] > this.h * 1.5
-      if (off(pa) || off(pc)) continue
-      // Shorten line ends so they don't touch the stars.
+    const off = (p: [number, number]) => p[0] < -this.w || p[0] > this.w * 2 || p[1] < -this.h || p[1] > this.h * 2
+    for (const g of this.segs) {
+      if (g.ha[2] < 0.005 || g.hb[2] < 0.005) continue
+      const pa = this.project(g.ha, b)
+      const pc = this.project(g.hb, b)
+      if (!pa || !pc || off(pa) || off(pc)) continue
       const dx = pc[0] - pa[0]
       const dy = pc[1] - pa[1]
       const len = Math.hypot(dx, dy)
-      if (len < 14 || len > this.w * 1.5) continue
-      const g = 6 / len
-      ctx.moveTo(pa[0] + dx * g, pa[1] + dy * g)
-      ctx.lineTo(pc[0] - dx * g, pc[1] - dy * g)
+      if (len < 12) continue
+      // Gap at each end so lines don't run into the stars.
+      const gap = Math.min(6, len * 0.2) / len
+      ctx.moveTo(pa[0] + dx * gap, pa[1] + dy * gap)
+      ctx.lineTo(pc[0] - dx * gap, pc[1] - dy * gap)
     }
     ctx.stroke()
+    const maxRank = fov > 70 ? 2 : 3
+    for (const l of this.conLabels) {
+      if (l.rank > maxRank || l.hor[2] < 0.05) continue
+      const p = this.project(l.hor, b)
+      if (!p || p[0] < 20 || p[0] > this.w - 20 || p[1] < 14 || p[1] > this.h - 14) continue
+      this.label(l.name.toUpperCase(), p[0], p[1], (l.rank === 1 ? 0.62 : 0.48) * fade, 'center', false, [150, 178, 236], 10, 2.2)
+    }
   }
 
-  // Pass 3 ── Moon and planets
-  private drawSolar(s: SkyScene, b: ReturnType<SkyRenderer['basis']>) {
+  // Pass 4 ── Moon and planets
+  private drawSolar(s: SkyScene, b: Basis) {
     const ctx = this.ctx
-    // Moon
-    if (s.moon.alt > horizonProfile(s.moon.az) - 0.3) {
-      const md = altAzToHor(s.moon.alt, s.moon.az)
-      const p = this.project(md, b)
+    if (s.moon.alt > horizonAt(s.moon.az) - 0.3) {
+      const p = this.project(altAzToHor(s.moon.alt, s.moon.az), b)
       if (p) {
-        const rad = Math.max(5, b.F * Math.tan(0.26 * DEG))
+        const rad = Math.max(4.5, b.F * Math.tan(0.259 * DEG))
         const occl = 1 - this.cloudAt(p[0], p[1]) * 0.75
-        // Bright limb faces the Sun: direction on screen toward the Sun.
         const sd = altAzToHor(s.sun.alt, s.sun.az)
         const sx = sd[0] * b.r[0] + sd[1] * b.r[1] + sd[2] * b.r[2]
         const sy = sd[0] * b.u[0] + sd[1] * b.u[1] + sd[2] * b.u[2]
@@ -611,63 +815,226 @@ export class SkyRenderer {
         const k = s.moon.illumination
         ctx.save()
         ctx.translate(p[0], p[1])
-        ctx.rotate(ang)
-        const halo = ctx.createRadialGradient(0, 0, rad, 0, 0, rad * 5)
-        halo.addColorStop(0, this.col(200, 214, 240, 0.25 * k * occl))
-        halo.addColorStop(1, this.col(200, 214, 240, 0))
+        // Glare halo (scales with phase).
+        ctx.globalCompositeOperation = 'lighter'
+        const halo = ctx.createRadialGradient(0, 0, rad * 0.9, 0, 0, rad * 6)
+        halo.addColorStop(0, `rgba(200,214,240,${0.22 * k * occl})`)
+        halo.addColorStop(1, 'rgba(200,214,240,0)')
         ctx.fillStyle = halo
-        ctx.fillRect(-rad * 5, -rad * 5, rad * 10, rad * 10)
-        ctx.fillStyle = this.col(26, 30, 40, occl)
+        ctx.fillRect(-rad * 6, -rad * 6, rad * 12, rad * 12)
+        ctx.globalCompositeOperation = 'source-over'
+        // Disk with maria texture.
+        ctx.save()
         ctx.beginPath()
         ctx.arc(0, 0, rad, 0, Math.PI * 2)
-        ctx.fill()
-        // Lit part: half disk toward +x, plus/minus terminator ellipse.
-        ctx.fillStyle = this.col(236, 238, 230, occl)
+        ctx.clip()
+        ctx.globalAlpha = occl
+        ctx.drawImage(this.moonTexture(), -rad, -rad, rad * 2, rad * 2)
+        // Night side (earthshine ≈ 6 %), terminator from the true Sun direction.
+        ctx.rotate(ang)
+        ctx.fillStyle = 'rgba(7,9,15,0.94)'
         ctx.beginPath()
+        ctx.arc(0, 0, rad + 1, 0, Math.PI * 2)
+        ctx.moveTo(0, -rad)
         ctx.arc(0, 0, rad, -Math.PI / 2, Math.PI / 2, false)
-        const tx = rad * (1 - 2 * k) // terminator x semi-axis (signed)
+        const tx = rad * (1 - 2 * k)
         ctx.ellipse(0, 0, Math.abs(tx), rad, 0, Math.PI / 2, -Math.PI / 2, tx > 0)
-        ctx.fill()
+        ctx.fill('evenodd')
         ctx.restore()
+        ctx.restore()
+        ctx.globalAlpha = 1
         this.hits.push({ id: 'moon', x: p[0], y: p[1], r: rad + 4 })
         this.label('Moon', p[0], p[1] + rad + 14, 0.85)
       }
     }
+    const pxPerArcsec = (b.F * DEG) / 3600
+    const fov = this.fovDeg(b)
+    const plLimit = limitingMagnitude(s.variables) - smooth(-18, -8, s.sun.alt) * 4 + clamp(Math.log2(70 / Math.max(2, fov)), 0, 5) * 0.55
     for (const pl of s.planets) {
-      if (pl.alt < horizonProfile(pl.az)) continue
+      if (pl.alt < horizonAt(pl.az)) continue
       const p = this.project(altAzToHor(pl.alt, pl.az), b)
-      if (!p) continue
+      if (!p || p[0] < -40 || p[0] > this.w + 40 || p[1] < -40 || p[1] > this.h + 40) continue
       const occl = 1 - this.cloudAt(p[0], p[1]) * 0.95
-      const r = clamp(2.6 - pl.mag * 0.45, 1.6, 4.2)
-      const c: [number, number, number] = pl.name === 'Mars' ? [255, 170, 120] : pl.name === 'Saturn' ? [250, 228, 180] : pl.name === 'Neptune' || pl.name === 'Uranus' ? [170, 220, 255] : [255, 248, 230]
-      const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * 4)
-      g.addColorStop(0, this.col(...c, occl))
-      g.addColorStop(0.3, this.col(...c, 0.5 * occl))
-      g.addColorStop(1, this.col(...c, 0))
-      ctx.fillStyle = g
-      ctx.fillRect(p[0] - r * 4, p[1] - r * 4, r * 8, r * 8)
-      this.hits.push({ id: pl.id, x: p[0], y: p[1], r: 12 })
-      this.label(pl.name, p[0] + 9, p[1] - 8, 0.8, 'left')
+      if (occl < 0.05) continue
+      const info = PLANET[pl.name] ?? { color: [255, 248, 230] as RGB, diam: 5 }
+      const diskR = (info.diam / 2) * pxPerArcsec
+      const seen = clamp((plLimit - pl.mag) / 1.5, 0, 1)
+      if (seen <= 0.02) {
+        // Too faint to see from here (e.g. Neptune by eye): mark where it is, draw nothing.
+        this.hits.push({ id: pl.id, x: p[0], y: p[1], r: 12 })
+        this.label(pl.name, p[0] + 9, p[1] - 8, 0.4, 'left', false, [150, 165, 200])
+        continue
+      }
+      ctx.globalCompositeOperation = 'lighter'
+      const rc = clamp(1.4 + (1.5 - pl.mag) * 0.38, 0.8, 3.6)
+      if (diskR < 3) {
+        // Unresolved: a steady (non-twinkling) point, brighter than nearby stars.
+        const S = rc * 18
+        const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], S / 2)
+        const pa = occl * seen
+        g.addColorStop(0, `rgba(255,255,255,${pa})`)
+        g.addColorStop(0.08, rgba(info.color, pa))
+        g.addColorStop(0.2, rgba(info.color, 0.25 * pa))
+        g.addColorStop(1, rgba(info.color, 0))
+        ctx.fillStyle = g
+        ctx.fillRect(p[0] - S / 2, p[1] - S / 2, S, S)
+      } else {
+        ctx.globalCompositeOperation = 'source-over'
+        this.drawPlanetDisk(pl.name, p[0], p[1], diskR, info.color, occl)
+      }
+      ctx.globalCompositeOperation = 'source-over'
+      this.hits.push({ id: pl.id, x: p[0], y: p[1], r: Math.max(12, diskR * 1.2) })
+      this.label(pl.name, p[0] + Math.max(9, diskR * 1.3 + 6), p[1] - Math.max(8, diskR * 0.6), 0.82, 'left')
     }
   }
 
-  private label(text: string, x: number, y: number, alpha: number, align: CanvasTextAlign = 'center', strong = false) {
+  private drawPlanetDisk(name: string, x: number, y: number, R: number, c: RGB, a: number) {
     const ctx = this.ctx
-    ctx.font = `${strong ? 600 : 500} 11px var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif`
-    ctx.textAlign = align
-    ctx.textBaseline = 'middle'
-    ctx.fillStyle = this.col(0, 0, 0, 0.55 * alpha)
-    ctx.fillText(text, x + 0.5, y + 1)
-    ctx.fillStyle = strong ? this.col(255, 255, 255, alpha) : this.col(196, 210, 240, alpha)
-    ctx.fillText(text, x, y)
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.globalAlpha = a
+    const ringTilt = 0.09 // ring opening in late 2026 (nearly edge-on after the 2025 crossing)
+    if (name === 'Saturn') {
+      ctx.save()
+      ctx.rotate(-0.42)
+      ctx.strokeStyle = 'rgba(214,196,152,0.75)'
+      ctx.lineWidth = R * 0.42
+      ctx.beginPath()
+      ctx.ellipse(0, 0, R * 1.9, R * 1.9 * ringTilt + R * 0.04, 0, Math.PI, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+    }
+    ctx.save()
+    const flat = name === 'Jupiter' ? 0.935 : name === 'Saturn' ? 0.9 : 1
+    ctx.scale(1, flat)
+    ctx.beginPath()
+    ctx.arc(0, 0, R, 0, Math.PI * 2)
+    ctx.clip()
+    const g = ctx.createRadialGradient(-R * 0.15, -R * 0.15, 0, 0, 0, R)
+    g.addColorStop(0, rgba(c, 1))
+    g.addColorStop(0.85, rgba([c[0] * 0.86, c[1] * 0.84, c[2] * 0.8], 1))
+    g.addColorStop(1, rgba([c[0] * 0.6, c[1] * 0.58, c[2] * 0.55], 1))
+    ctx.fillStyle = g
+    ctx.fillRect(-R, -R, R * 2, R * 2)
+    if (name === 'Jupiter' || name === 'Saturn') {
+      // Cloud belts (Jupiter: NEB/SEB dark brown; Saturn: subtle ochre bands).
+      const belts = name === 'Jupiter' ? [[-0.32, 0.13, 0.42], [0.2, 0.14, 0.45], [-0.62, 0.08, 0.25], [0.55, 0.08, 0.25]] : [[-0.25, 0.16, 0.18], [0.3, 0.12, 0.12]]
+      for (const [cy, hgt, op] of belts) {
+        ctx.fillStyle = `rgba(150,100,70,${op})`
+        ctx.fillRect(-R, R * (cy - hgt / 2), R * 2, R * hgt)
+      }
+      if (name === 'Jupiter') {
+        ctx.fillStyle = 'rgba(190,110,80,0.5)'
+        ctx.beginPath()
+        ctx.ellipse(R * 0.25, R * 0.34, R * 0.13, R * 0.07, 0, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    } else if (name === 'Mars') {
+      ctx.fillStyle = 'rgba(120,60,40,0.45)'
+      for (const [mx, my, mr] of [[-0.2, 0.05, 0.3], [0.3, -0.1, 0.22], [0.05, 0.35, 0.18]]) {
+        ctx.beginPath()
+        ctx.ellipse(R * mx, R * my, R * mr, R * mr * 0.6, 0.4, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.fillStyle = 'rgba(255,250,245,0.9)'
+      ctx.beginPath()
+      ctx.ellipse(0, -R * 0.86, R * 0.36, R * 0.16, 0, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.restore()
+    if (name === 'Saturn') {
+      // Front half of the rings crosses the globe.
+      ctx.rotate(-0.42)
+      ctx.strokeStyle = 'rgba(226,208,164,0.85)'
+      ctx.lineWidth = R * 0.42
+      ctx.beginPath()
+      ctx.ellipse(0, 0, R * 1.9, R * 1.9 * ringTilt + R * 0.04, 0, 0, Math.PI)
+      ctx.stroke()
+    }
+    ctx.restore()
+    ctx.globalAlpha = 1
   }
 
-  // Pass 4 ── horizon grid & cardinal ring
-  private drawGrid(cam: SkyCamera, b: ReturnType<SkyRenderer['basis']>) {
+  /** Procedural full-Moon albedo map (maria at their true positions, Tycho & Copernicus rays). */
+  private moonTexture(): HTMLCanvasElement {
+    if (this.moonTex) return this.moonTex
+    const S = 256
+    const { c, ctx } = makeCanvas(S, S)
+    const img = ctx.createImageData(S, S)
+    const d = img.data
+    // [x, y, rx, ry] in disk units (x east-limb right as seen from the northern hemisphere, y north up).
+    const maria: [number, number, number, number][] = [
+      [-0.34, 0.47, 0.27, 0.22], // Imbrium
+      [0.2, 0.42, 0.16, 0.15], // Serenitatis
+      [0.38, 0.1, 0.21, 0.17], // Tranquillitatis
+      [0.74, 0.3, 0.11, 0.09], // Crisium
+      [0.64, -0.15, 0.13, 0.17], // Fecunditatis
+      [0.42, -0.27, 0.09, 0.09], // Nectaris
+      [-0.16, -0.36, 0.17, 0.13], // Nubium
+      [-0.62, 0.12, 0.27, 0.4], // Oceanus Procellarum
+      [-0.47, -0.4, 0.09, 0.08], // Humorum
+      [0.03, 0.22, 0.09, 0.06], // Vaporum
+      [-0.05, 0.78, 0.38, 0.06], // Frigoris
+      [-0.4, -0.16, 0.12, 0.1], // Cognitum
+    ]
+    const craters: [number, number, number][] = [
+      [-0.12, -0.74, 0.045], // Tycho
+      [-0.33, 0.17, 0.035], // Copernicus
+      [-0.72, 0.18, 0.025], // Aristarchus
+      [-0.5, 0.12, 0.02], // Kepler
+    ]
+    for (let j = 0; j < S; j++) {
+      for (let i = 0; i < S; i++) {
+        const x = ((i + 0.5) / S) * 2 - 1
+        const y = 1 - ((j + 0.5) / S) * 2
+        const r2 = x * x + y * y
+        let alb = 0.78 + 0.1 * fbm(x * 6 + 3, y * 6, 4)
+        let mar = 0
+        for (const [mx, my, rx, ry] of maria) {
+          const q = ((x - mx) / rx) ** 2 + ((y - my) / ry) ** 2
+          mar = Math.max(mar, smooth(1.35, 0.45, q + (fbm(x * 7, y * 7, 3) - 0.5) * 0.35))
+        }
+        alb -= mar * 0.3
+        for (const [cx, cy, cr] of craters) {
+          const dd = Math.hypot(x - cx, y - cy)
+          alb += 0.22 * Math.exp(-(dd * dd) / (cr * cr))
+          // Ray systems: faint bright streaks radiating outward.
+          const ang = Math.atan2(y - cy, x - cx)
+          alb += 0.06 * Math.exp(-dd / 0.35) * Math.pow(Math.max(0, Math.sin(ang * 9 + cx * 20)), 12) * (cr > 0.04 ? 1 : 0.4)
+        }
+        alb *= 0.82 + 0.18 * Math.sqrt(Math.max(0, 1 - r2)) // gentle limb darkening
+        const k = (j * S + i) * 4
+        d[k] = clamp(alb * 246, 0, 255)
+        d[k + 1] = clamp(alb * 244, 0, 255)
+        d[k + 2] = clamp(alb * 236, 0, 255)
+        d[k + 3] = 255
+      }
+    }
+    ctx.putImageData(img, 0, 0)
+    this.moonTex = c
+    return c
+  }
+
+  private label(text: string, x: number, y: number, alpha: number, align: CanvasTextAlign = 'center', strong = false, color: RGB = [196, 210, 240], size = 11, spacing = 0) {
     const ctx = this.ctx
-    // Altitude rings at 30° and 60° (dashed, very faint).
+    ctx.font = `${strong ? 600 : 500} ${size}px var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif`
+    const c = ctx as CanvasRenderingContext2D & { letterSpacing?: string }
+    if ('letterSpacing' in c) c.letterSpacing = `${spacing}px`
+    ctx.textAlign = align
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = `rgba(0,0,0,${0.55 * alpha})`
+    ctx.fillText(text, x + 0.5, y + 1)
+    ctx.fillStyle = strong ? `rgba(255,255,255,${alpha})` : rgba(color, alpha)
+    ctx.fillText(text, x, y)
+    if ('letterSpacing' in c) c.letterSpacing = '0px'
+  }
+
+  // Pass 5 ── horizon grid & cardinal ring
+  private drawGrid(b: Basis) {
+    const ctx = this.ctx
     ctx.setLineDash([2, 6])
-    ctx.strokeStyle = this.col(120, 150, 210, 0.16)
+    ctx.strokeStyle = 'rgba(120,150,210,0.14)'
+    ctx.lineWidth = 1
     for (const ring of [30, 60]) {
       ctx.beginPath()
       let pen = false
@@ -684,33 +1051,30 @@ export class SkyRenderer {
       ctx.stroke()
     }
     ctx.setLineDash([])
-    // Cardinal + intercardinal labels just above the terrain.
     const names = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
     for (let i = 0; i < 8; i++) {
       const az = i * 45
-      const p = this.project(altAzToHor(horizonProfile(az) + 1.2, az), b)
+      const p = this.project(altAzToHor(horizonAt(az) + 1.2, az), b)
       if (!p || p[0] < 0 || p[0] > this.w) continue
       const major = i % 2 === 0
       ctx.font = `${major ? 600 : 500} ${major ? 13 : 11}px var(--font-geist-mono), ui-monospace, monospace`
       ctx.textAlign = 'center'
-      ctx.fillStyle = major ? this.col(239, 243, 255, 0.92) : this.col(150, 170, 210, 0.75)
+      ctx.fillStyle = major ? 'rgba(239,243,255,0.92)' : 'rgba(150,170,210,0.75)'
       ctx.fillText(names[i], p[0], Math.min(p[1], this.h - 12))
     }
-    // Small ticks every 15°.
-    ctx.strokeStyle = this.col(150, 170, 210, 0.35)
+    ctx.strokeStyle = 'rgba(150,170,210,0.35)'
     ctx.beginPath()
     for (let az = 0; az < 360; az += 15) {
       if (az % 45 === 0) continue
-      const p = this.project(altAzToHor(horizonProfile(az) + 0.6, az), b)
+      const p = this.project(altAzToHor(horizonAt(az) + 0.6, az), b)
       if (!p) continue
       ctx.moveTo(p[0], p[1] - 4)
       ctx.lineTo(p[0], p[1] + 2)
     }
     ctx.stroke()
-    void cam
   }
 
-  private drawTargets(s: SkyScene, b: ReturnType<SkyRenderer['basis']>) {
+  private drawTargets(s: SkyScene, b: Basis) {
     const ctx = this.ctx
     for (const tg of s.targets) {
       if (tg.alt < 0 || tg.type === 'planet' || tg.type === 'moon') continue
@@ -718,18 +1082,19 @@ export class SkyRenderer {
       if (!p || p[0] < -40 || p[0] > this.w + 40 || p[1] < -40 || p[1] > this.h + 40) continue
       const selected = tg.id === s.selectedId
       const pxPerDeg = b.F * DEG
-      const rx = Math.max(7, (tg.sizeArcmin[0] / 120) * pxPerDeg)
-      const ry = Math.max(7, (tg.sizeArcmin[1] / 120) * pxPerDeg)
-      ctx.strokeStyle = selected ? this.col(96, 150, 255, 0.95) : this.col(150, 180, 240, 0.5)
+      const rx = Math.max(7, (tg.sizeArcmin[0] / 120) * pxPerDeg * 1.1)
+      const ry = Math.max(7, (tg.sizeArcmin[1] / 120) * pxPerDeg * 1.1)
+      ctx.strokeStyle = selected ? 'rgba(96,150,255,0.95)' : 'rgba(150,180,240,0.4)'
       ctx.lineWidth = selected ? 1.5 : 1
+      ctx.setLineDash(selected ? [] : [3, 4])
       ctx.beginPath()
       ctx.ellipse(p[0], p[1], rx, ry, 0, 0, Math.PI * 2)
       ctx.stroke()
+      ctx.setLineDash([])
       this.hits.push({ id: tg.id, x: p[0], y: p[1], r: Math.max(rx, ry) + 4 })
       if (selected || tg.rank < 10) this.label(tg.name, p[0], p[1] - ry - 9, selected ? 1 : 0.7, 'center', selected)
       if (selected && s.frame) this.drawFrame(p[0], p[1], s.frame, pxPerDeg)
     }
-    // Frame around selected planet/Moon too.
     const sel = s.targets.find((t) => t.id === s.selectedId && (t.type === 'planet' || t.type === 'moon'))
     if (sel && s.frame && sel.alt > 0) {
       const p = this.project(altAzToHor(sel.alt, sel.az), b)
@@ -742,7 +1107,7 @@ export class SkyRenderer {
     const fw = frame.w * pxPerDeg
     const fh = frame.h * pxPerDeg
     if (fw < 6 || fw > this.w * 3) return
-    ctx.strokeStyle = this.col(37, 99, 235, 0.95)
+    ctx.strokeStyle = 'rgba(37,99,235,0.95)'
     ctx.lineWidth = 1.5
     ctx.setLineDash([])
     if (frame.circular) {
@@ -761,7 +1126,7 @@ export class SkyRenderer {
         ctx.lineTo(cx + sx * L, cy)
       }
       ctx.stroke()
-      ctx.strokeStyle = this.col(37, 99, 235, 0.3)
+      ctx.strokeStyle = 'rgba(37,99,235,0.3)'
       ctx.lineWidth = 1
       ctx.strokeRect(x0, y0, fw, fh)
     }

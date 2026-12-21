@@ -1,10 +1,11 @@
 'use client'
 import { useMemo, useState, type ReactNode } from 'react'
-import { Camera, Crosshair, Eye, Loader2, LocateFixed, MapPin, Search, Telescope } from 'lucide-react'
+import { Camera, Crosshair, Eye, Loader2, LocateFixed, MapPin, Search } from 'lucide-react'
 import { CAMERAS, EYEPIECES, TELESCOPES } from '@/lib/astronomy/catalog'
 import { defaultViewingTime, makeObserver } from '@/lib/astronomy/ephemeris'
 import { tonightNoon, formatDate, formatTime, fromLocalInputValue, isValidTimeZone, toLocalInputValue } from '@/lib/astronomy/time'
 import type { PlannerLocation, PlannerProfile } from '@/lib/astronomy/types'
+import { BrandLockup } from './BrandLockup'
 import { CUSTOM, DEFAULT_DRAFT, draftFromHardware, hardwareFromDraft, type HardwareDraft } from '@/lib/sky-planner/hardware'
 
 interface GeoResult {
@@ -47,13 +48,7 @@ export function Onboarding({ initial, onDone, onCancel }: { initial: PlannerProf
     <div className="relative z-10 flex min-h-dvh items-start justify-center px-4 pt-[max(56px,10vh)] pb-10">
       <div className="w-full max-w-[520px]">
         <div className="mb-8 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-lg border border-[var(--sp-border-strong)] bg-[var(--sp-panel)]">
-              <Telescope className="size-4 text-[var(--sp-accent-hi)]" aria-hidden />
-            </span>
-            <span className="text-[15px] font-semibold tracking-tight">Sky Explorer</span>
-            <span className="text-[13px] text-[var(--sp-text-3)]">by MaxonOptics</span>
-          </div>
+          <BrandLockup size="lg" />
           {onCancel && (
             <button type="button" className="sp-btn sp-btn-ghost sp-btn-sm" onClick={onCancel}>
               Cancel

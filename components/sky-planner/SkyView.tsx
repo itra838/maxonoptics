@@ -2,6 +2,7 @@
 // 360° Street-View-style sky panorama. Drag to pan azimuth / tilt altitude, wheel or pinch to zoom,
 // arrow keys to look around, click/tap to inspect. Drag has momentum and eases out (spring-like decay).
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { CloudFog } from 'lucide-react'
 import { SkyRenderer, screenDelta, type SkyCamera, type SkyScene } from '@/lib/astronomy/sky-renderer'
 
 export interface SkyViewHandle {
@@ -9,17 +10,15 @@ export interface SkyViewHandle {
 }
 
 const clampAlt = (a: number) => Math.max(-8, Math.min(89.5, a))
-const clampFov = (f: number) => Math.max(8, Math.min(100, f))
+const clampFov = (f: number) => Math.max(0.5, Math.min(100, f))
 const wrap = (a: number) => ((a % 360) + 360) % 360
 
 export function SkyView({
   scene,
-  night,
   onPick,
   ref,
 }: {
   scene: SkyScene
-  night: boolean
   onPick: (id: string | null) => void
   ref?: Ref<SkyViewHandle>
 }) {
@@ -101,7 +100,8 @@ export function SkyView({
       if (dirty.current || (animate && now - lastAtmo > 50)) {
         lastAtmo = now
         dirty.current = false
-        r.render(c, now / 1000, animate)
+        // A coarse frame while moving asks for one more pass to refine the still image.
+        if (r.render(c, now / 1000, animate)) dirty.current = true
         if (now - lastReadout > 100) {
           lastReadout = now
           setReadout({ az: wrap(c.az), alt: c.alt, fov: c.fov })
@@ -125,10 +125,9 @@ export function SkyView({
   useEffect(() => {
     const r = rendererRef.current
     if (!r) return
-    r.red = night
     r.setScene(scene)
     dirty.current = true
-  }, [scene, night])
+  }, [scene])
 
   // Pointer: one-finger drag pans, two-finger pinch zooms, a short tap picks.
   useEffect(() => {
@@ -233,6 +232,7 @@ export function SkyView({
     }
   }
 
+  const cloudLevel = scene.variables.cloudinessLevel
   const cardinal = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(readout.az / 45) % 8]
 
   return (
@@ -249,8 +249,14 @@ export function SkyView({
           onKeyDown={onKey}
         />
       )}
+      {cloudLevel >= 6 && (
+        <div role="note" className="sp-fade-in pointer-events-none absolute top-[52px] left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--sp-border-strong)_70%,transparent)] bg-[color-mix(in_srgb,var(--sp-bg)_68%,transparent)] px-3 py-1 text-[11.5px] whitespace-nowrap text-[var(--sp-text-2)] backdrop-blur-sm">
+          <CloudFog className="size-3.5 text-[var(--sp-text-3)]" aria-hidden />
+          {cloudLevel >= 9 ? 'Overcast: clouds will block the view' : 'Clouds will obstruct parts of the view'}
+        </div>
+      )}
       <div className="sp-num pointer-events-none absolute bottom-3 left-3 rounded-md bg-[color-mix(in_srgb,var(--sp-bg)_70%,transparent)] px-2 py-1 text-[11px] text-[var(--sp-text-2)]">
-        {cardinal} {Math.round(readout.az)}° · Alt {Math.round(readout.alt)}° · FOV {Math.round(readout.fov)}°
+        {cardinal} {Math.round(readout.az)}° · Alt {Math.round(readout.alt)}° · FOV {readout.fov < 10 ? readout.fov.toFixed(1) : Math.round(readout.fov)}°
       </div>
     </div>
   )

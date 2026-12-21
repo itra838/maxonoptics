@@ -3,7 +3,7 @@ import { SkyPlannerApp } from '@/components/sky-planner/SkyPlannerApp'
 import './sky-planner.css'
 
 export const metadata: Metadata = {
-  title: 'Sky Explorer: Tonight’s Sky Planner | MaxonOptics',
+  title: 'Maxon Sky Explorer: Tonight’s Sky Planner',
   description:
     'Live seeing, transparency, cloud and Moon conditions for your location, a 360° interactive sky, and tonight’s best targets ranked for your telescope or camera.',
 }

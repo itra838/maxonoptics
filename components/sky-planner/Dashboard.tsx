@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Eye, Layers, MapPin, Pencil, SlidersHorizontal, Telescope } from 'lucide-react'
+import { Layers, MapPin, Pencil, SlidersHorizontal } from 'lucide-react'
 import { defaultViewingTime, makeObserver } from '@/lib/astronomy/ephemeris'
 import { evaluateGearRules } from '@/lib/astronomy/gear-rules'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
@@ -8,6 +8,7 @@ import { formatDate, formatTime, tonightNoon } from '@/lib/astronomy/time'
 import type { PlannerProfile, SkyVariables } from '@/lib/astronomy/types'
 import type { SkyConditionsPayload } from '@/lib/astronomy/weather'
 import { buildSkyModel } from '@/lib/sky-planner/sky-model'
+import { BrandLockup } from './BrandLockup'
 import { ConditionsStrip } from './ConditionsStrip'
 import { GearPanel } from './GearPanel'
 import { SkyView, type SkyViewHandle } from './SkyView'
@@ -30,7 +31,7 @@ function useIsDesktop(): boolean {
   )
 }
 
-export function Dashboard({ profile, night, onToggleNight, onEdit }: { profile: PlannerProfile; night: boolean; onToggleNight: () => void; onEdit: () => void }) {
+export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit: () => void }) {
   const { location, hardware } = profile
   const tz = location.timezone
   const [now] = useState(() => Date.now())
@@ -95,7 +96,7 @@ export function Dashboard({ profile, night, onToggleNight, onEdit }: { profile: 
   const fovFor = (t: ScoredTarget) => {
     const frame = model.scene.frame ? Math.max(model.scene.frame.w, model.scene.frame.h) * 3 : 0
     const object = (t.sizeArcmin[0] / 60) * 2.5
-    return Math.max(8, Math.min(60, Math.max(frame, object, t.type === 'moon' ? 4 : 0)))
+    return Math.max(t.type === 'planet' ? 1.2 : 2, Math.min(60, Math.max(frame, object, t.type === 'moon' ? 2 : 0)))
   }
   const pick = (t: ScoredTarget) => {
     setSelectedId(t.id)
@@ -110,13 +111,10 @@ export function Dashboard({ profile, night, onToggleNight, onEdit }: { profile: 
   return (
     <div className="relative z-10 mx-auto flex min-h-dvh max-w-[1600px] flex-col gap-3 px-3 pt-3 pb-6 sm:px-5">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex items-center gap-2.5">
-          <span className="grid size-8 place-items-center rounded-lg border border-[var(--sp-border-strong)] bg-[var(--sp-panel)]">
-            <Telescope className="size-4 text-[var(--sp-accent-hi)]" aria-hidden />
-          </span>
-          <h1 className="text-[15px] font-semibold tracking-tight">Sky Explorer</h1>
-        </div>
-        <div className="flex min-w-0 flex-1 items-center gap-2 text-[13px] text-[var(--sp-text-2)]">
+        <h1 className="flex h-8 items-center pr-1">
+          <BrandLockup />
+        </h1>
+        <div className="flex min-w-[200px] flex-1 items-center gap-2 text-[13px] text-[var(--sp-text-2)]">
           <MapPin className="size-3.5 shrink-0" aria-hidden />
           <span className="truncate">{location.label}</span>
           <span className="text-[var(--sp-text-3)]" aria-hidden>
@@ -129,10 +127,6 @@ export function Dashboard({ profile, night, onToggleNight, onEdit }: { profile: 
           <button type="button" className="sp-btn" onClick={onEdit}>
             <Pencil className="size-3.5" aria-hidden />
             Edit setup
-          </button>
-          <button type="button" className="sp-btn" aria-pressed={night} onClick={onToggleNight} style={night ? { borderColor: 'var(--sp-accent)', background: 'var(--sp-accent-soft)' } : undefined}>
-            <Eye className="size-3.5" aria-hidden />
-            Night vision
           </button>
         </div>
       </header>
@@ -153,17 +147,17 @@ export function Dashboard({ profile, night, onToggleNight, onEdit }: { profile: 
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-3">
-          <section aria-label="Sky view" className="sp-panel relative h-[62vh] min-h-[360px] overflow-hidden p-0 lg:h-[calc(100dvh-330px)] lg:min-h-[480px]">
-            <SkyView ref={skyRef} scene={scene} night={night} onPick={(id) => id && setSelectedId(id)} />
+          <section aria-label="Sky view" className="sp-panel relative h-[62vh] min-h-[360px] overflow-clip p-0 lg:h-[calc(100dvh-330px)] lg:min-h-[480px]">
+            <SkyView ref={skyRef} scene={scene} onPick={(id) => id && setSelectedId(id)} />
             <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
-              <div className="sp-num pointer-events-auto rounded-lg bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] px-2.5 py-1.5 text-[12px] backdrop-blur-sm">
+              <div className="sp-num pointer-events-auto rounded-lg bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] px-2.5 py-1.5 text-[12px] whitespace-nowrap backdrop-blur-sm">
                 <span className="font-medium text-[var(--sp-text)]">{formatDate(viewingTime, tz)}</span>
                 <span className="text-[var(--sp-text-2)]"> · {formatTime(viewingTime, tz)}</span>
               </div>
               <div className="pointer-events-auto flex gap-1.5">
-                <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-pressed={figures} onClick={() => setFigures((f) => !f)} aria-label="Constellation lines">
+                <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-pressed={figures} onClick={() => setFigures((f) => !f)} aria-label="Constellations and star names">
                   <Layers className="size-3.5" aria-hidden />
-                  <span className="hidden sm:inline">Lines</span>
+                  <span className="hidden sm:inline">Constellations</span>
                 </button>
                 <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-expanded={drawer} aria-controls="sp-variables" onClick={() => setDrawer((d) => !d)} style={Object.keys(overrides).length ? { borderColor: 'var(--sp-accent)' } : undefined}>
                   <SlidersHorizontal className="size-3.5" aria-hidden />
@@ -213,7 +207,7 @@ export function Dashboard({ profile, night, onToggleNight, onEdit }: { profile: 
         </div>
       </div>
       <p className="text-center text-[11px] text-[var(--sp-text-3)]">
-        Forecasts: Open-Meteo and 7Timer! · Ephemeris computed in your browser · Light pollution is an estimate you can adjust
+        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars and constellations: d3-celestial (BSD) · Ephemeris computed in your browser · Light pollution is an estimate you can adjust
       </p>
     </div>
   )

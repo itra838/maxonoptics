@@ -1,5 +1,4 @@
-/* Sky Explorer — dark observatory system + Night-Vision Red Mode.
-   Every color in the planner reads from these tokens, so red mode is one attribute swap. */
+/* Maxon Sky Explorer — dark observatory system. Every planner color reads from these tokens. */
 
 .sp {
   --sp-bg: #060913;
@@ -29,29 +28,6 @@
   color-scheme: dark;
   min-height: 100dvh;
   transition: background-color 240ms ease, color 240ms ease;
-}
-
-/* True red-on-black: no blue/green light at all, low luminance. */
-.sp[data-night='on'] {
-  --sp-bg: #000000;
-  --sp-panel: #0b0000;
-  --sp-panel-2: #120101;
-  --sp-border: #2a0503;
-  --sp-border-strong: #3d0805;
-  --sp-text: #ff3b24;
-  --sp-text-2: #c42a18;
-  --sp-text-3: #8f1f12;
-  --sp-accent: #e0301c;
-  --sp-accent-hi: #ff4a33;
-  --sp-accent-soft: rgb(224 48 28 / 0.16);
-  --sp-on-accent: #000000;
-  --sp-good: #ff3b24;
-  --sp-warn: #ff3b24;
-  --sp-bad: #ff3b24;
-  --sp-focus: #ff4a33;
-}
-.sp[data-night='on'] img {
-  filter: grayscale(1) sepia(1) saturate(8) hue-rotate(-50deg) brightness(0.55);
 }
 
 .sp ::selection {
@@ -177,10 +153,6 @@
 .sp-input[type='datetime-local']::-webkit-calendar-picker-indicator {
   filter: invert(0.8);
 }
-.sp[data-night='on'] .sp-input[type='datetime-local']::-webkit-calendar-picker-indicator {
-  filter: invert(0.3) sepia(1) saturate(9) hue-rotate(-50deg);
-}
-
 /* Segmented control */
 .sp-seg {
   display: inline-flex;

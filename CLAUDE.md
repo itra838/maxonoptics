@@ -7,7 +7,7 @@ Headless US telescope and astronomy e-commerce storefront (Next.js App Router, T
 - Store name: MaxonOptics (USA / USD, free shipping threshold in env)
 - Categories: Telescopes, Astrophotography, Mounts, Solar, Accessories
 - Colors: Astronomic dark blue-black `#060913` (base), `#0C1324` (elevated), `#1A2540` (borders) paired with crisp light CRO retail surfaces `#FFFFFF` / `#F8FAFC`
-- Sky Planner: Dark observatory layout plus a one-click Night-Vision Red Mode
+- Sky Planner ("Maxon Sky Explorer"): dark observatory layout branded with the MAXON wordmark (public/brand). Night-Vision Red Mode was removed at the owner's request (2026-12-21)
 - Typography: Technical sans + monospace (replace any Sera/Playfair Display preset defaults during UI build)
 
 ## Hard Architecture Rules
