@@ -135,7 +135,7 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
     const scoped = key !== 'cartCreate'
     if (payload?.userErrors && payload.userErrors.length > 0) {
       const e = payload.userErrors[0]
-      if (scoped && (e.code === 'CART_NOT_FOUND' || /cart.*(does not exist|not found|no longer)/i.test(e.message))) {
+      if (scoped && e.code !== 'INVALID_MERCHANDISE_LINE' && !/cart line/i.test(e.message) && (e.code === 'CART_NOT_FOUND' || /\bcart does not exist\b/i.test(e.message))) {
         throw new StaleCartError()
       }
       throw new CommerceError(e.message, 'USER_ERROR')
@@ -247,11 +247,12 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
       }
       const lines = await withInventoryAttributes(inputs)
       const existing = await currentCart()
-      const create = async () => {
-        const cart = await mutateCart(CART_CREATE_MUTATION, 'cartCreate', { input: { lines } })
-        writeCartId(cart.id)
-        return syncAttributes(cart)
-      }
+      const create = () =>
+        orClearStale(async () => {
+          const cart = await mutateCart(CART_CREATE_MUTATION, 'cartCreate', { input: { lines } })
+          writeCartId(cart.id)
+          return syncAttributes(cart)
+        })
       if (!existing) return create()
       try {
         return await syncAttributes(await mutateCart(CART_LINES_ADD_MUTATION, 'cartLinesAdd', { cartId: existing.id, lines }))

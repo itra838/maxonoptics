@@ -233,6 +233,20 @@ describe('cart', () => {
     expect(b.data.has(KEY)).toBe(false)
   })
 
+  it('a bad line id (INVALID_MERCHANDISE_LINE) is a USER_ERROR and keeps the cart id', async () => {
+    const s = memStorage(CART_ID)
+    const bad: Reply = ok({ cartLinesUpdate: { cart: null, userErrors: [{ code: 'INVALID_MERCHANDISE_LINE', message: 'The specified cart line does not exist.' }] } })
+    await expect(make([bad], s).provider.updateCartLines([{ id: 'l', quantity: 2 }])).rejects.toMatchObject({ code: 'USER_ERROR' })
+    expect(s.data.get(KEY)).toBe(CART_ID)
+  })
+
+  it('removeCartLines with a "cart does not exist" userError throws NOT_FOUND and clears the id', async () => {
+    const s = memStorage(CART_ID)
+    const gone: Reply = ok({ cartLinesRemove: { cart: null, userErrors: [{ code: 'INVALID', message: 'The specified cart does not exist.' }] } })
+    await expect(make([gone], s).provider.removeCartLines(['l'])).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    expect(s.data.has(KEY)).toBe(false)
+  })
+
   it('validates quantity and unknown merchandise before mutating', async () => {
     const a = make([])
     for (const q of [0, -1, 1.5]) {
