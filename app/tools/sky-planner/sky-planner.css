@@ -378,3 +378,60 @@
     border-color: var(--sp-accent);
   }
 }
+
+/* Tour pointer: marks one real object in the sky */
+.sp-tour-point {
+  position: fixed;
+  z-index: 61;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.sp-tour-pulse {
+  position: absolute;
+  left: -18px;
+  top: -18px;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 2px solid var(--sp-accent-hi);
+  box-shadow: 0 0 0 4px rgb(79 134 247 / 0.18);
+  animation: sp-tour-pulse 1.6s var(--sp-ease-out) infinite;
+}
+.sp-tour-tag {
+  position: absolute;
+  top: -11px;
+  left: 26px;
+  white-space: nowrap;
+  border-radius: 6px;
+  background: var(--sp-accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 22px;
+  padding: 0 8px;
+  box-shadow: 0 6px 18px -6px rgb(0 0 0 / 0.7);
+}
+.sp-tour-tag[data-side='left'] {
+  left: auto;
+  right: 26px;
+}
+@keyframes sp-tour-pulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.25);
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(0.85);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-tour-pulse {
+    animation: none;
+  }
+}

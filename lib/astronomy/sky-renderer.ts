@@ -315,6 +315,12 @@ export class SkyRenderer {
     return best?.id ?? null
   }
 
+  /** Canvas position (CSS px) of an alt/az direction for this camera, or null when behind the viewer. */
+  screenOf(alt: number, az: number, cam: SkyCamera): [number, number] | null {
+    if (this.w < 2) return null
+    return this.project(altAzToHor(alt, az), this.basis(cam))
+  }
+
   private basis(cam: SkyCamera): Basis {
     const f = altAzToHor(cam.alt, cam.az)
     const r = altAzToHor(0, cam.az + 90)

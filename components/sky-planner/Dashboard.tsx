@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { CircleHelp, Layers, MapPin, Pencil, SlidersHorizontal } from 'lucide-react'
 import { defaultViewingTime, makeObserver } from '@/lib/astronomy/ephemeris'
+import { TYPE_LABEL } from '@/lib/astronomy/catalog'
 import { evaluateGearRules } from '@/lib/astronomy/gear-rules'
 import type { VisibilityContext } from '@/lib/astronomy/insights'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
@@ -14,7 +15,7 @@ import { ConditionsStrip } from './ConditionsStrip'
 import { GearPanel } from './GearPanel'
 import { ObjectSheet } from './ObjectSheet'
 import { TargetPlanner } from './TargetPlanner'
-import { Tour, useTourSeen } from './Tour'
+import { Tour, useTourSeen, type TourFocus } from './Tour'
 import { SkyView, type SkyViewHandle } from './SkyView'
 import { TargetDetail } from './TargetDetail'
 import { TargetsPanel } from './TargetsPanel'
@@ -108,6 +109,25 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   const [planId, setPlanId] = useState<string | null>(null)
   const planTarget = planId ? (model.targets.find((t) => t.id === planId) ?? null) : null
   const obs = useMemo(() => makeObserver(location.lat, location.lon), [location.lat, location.lon])
+  // The guide's "tap something" step points at one real object that is up now: a bright planet,
+  // else tonight's best circled deep-sky target, else the Moon.
+  const tourFocus = useMemo<TourFocus | null>(() => {
+    const circled = new Set(model.scene.targets.map((t) => t.id))
+    const planet = model.targets.filter((t) => t.type === 'planet' && t.altNow > 15 && t.mag < 2.5).sort((a, b) => a.mag - b.mag)[0]
+    const dso = model.targets.find((t) => t.type !== 'planet' && t.type !== 'moon' && t.altNow > 25 && circled.has(t.id))
+    const moon = model.targets.find((t) => t.type === 'moon' && t.altNow > 8)
+    const t = planet ?? dso ?? moon
+    if (!t) return null
+    return {
+      name: t.name,
+      kind: t.type === 'moon' ? 'Moon' : t.type === 'planet' ? 'planet' : (TYPE_LABEL[t.type] ?? 'object').toLowerCase(),
+      alt: t.altNow,
+      az: t.azNow,
+      // Aim a little below it so the object sits in the upper part of the view, clear of the guide card.
+      reveal: () => skyRef.current?.lookAt(t.altNow - 9, t.azNow, 55),
+      locate: () => skyRef.current?.screenPoint(t.altNow, t.azNow) ?? null,
+    }
+  }, [model.scene.targets, model.targets])
   const sheetTarget = sheetId ? (model.targets.find((t) => t.id === sheetId) ?? null) : null
 
   const hits = evaluateGearRules({
@@ -266,7 +286,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           onPlan={() => setPlanId(sheetTarget.id)}
         />
       )}
-      {(tourOpen || tourSeen === false) && <Tour onDone={() => setTourOpen(false)} />}
+      {(tourOpen || tourSeen === false) && <Tour focus={tourFocus} onDone={() => setTourOpen(false)} />}
       <p className="text-center text-[11px] text-[var(--sp-text-3)]">
         Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars and constellations: d3-celestial (BSD) · Ephemeris computed in your browser · Light pollution is an estimate you can adjust
       </p>

@@ -62,13 +62,11 @@ export function TargetDetail({
             <Frame className="size-3.5" aria-hidden />
             Plan
           </button>
-          <button type="button" className="sp-btn sp-btn-sm" onClick={onAbout}>
+          <button type="button" className="sp-btn sp-btn-sm !w-8 !px-0" onClick={onAbout} aria-label="About this object" title="About">
             <Info className="size-3.5" aria-hidden />
-            About
           </button>
-          <button type="button" className="sp-btn sp-btn-sm" onClick={onCenter} disabled={target.altNow < -5}>
+          <button type="button" className="sp-btn sp-btn-sm !w-8 !px-0" onClick={onCenter} disabled={target.altNow < -5} aria-label="Center in the sky view" title="Center in sky">
             <Crosshair className="size-3.5" aria-hidden />
-            Center
           </button>
         </div>
       </div>

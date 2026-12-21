@@ -1,30 +1,88 @@
 'use client'
 // First-visit walkthrough. A spotlight ring follows each part of the dashboard while a small card
-// explains it; the highlighted controls stay usable, and some steps advance when you try them
-// (drag the sky, move the time slider). Shown once per browser, replayable from "Guide".
+// explains it; the highlighted controls stay usable, and "try it" steps advance once you do the
+// thing (drag the sky, tap the object it points at, move the time slider). Shown once per browser,
+// replayable from "Guide".
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, LocateFixed } from 'lucide-react'
 
 const KEY = 'maxon.skyPlanner.tour.v1'
+
+/** A real object that is up right now, for the "tap something" step. */
+export interface TourFocus {
+  name: string
+  /** e.g. "planet", "galaxy" */
+  kind: string
+  alt: number
+  az: number
+  /** Turn the sky view to it */
+  reveal: () => void
+  /** Its current viewport position, or null when it is out of view */
+  locate: () => { x: number; y: number } | null
+}
+
+type TryKind = 'drag' | 'input' | 'tap'
 
 interface Step {
   anchor: string
   title: string
   body: string
   /** Advance automatically once the user does this on the highlighted element. */
-  try?: { hint: string; event: 'drag' | 'input' }
+  try?: { hint: string; event: TryKind }
+  /** Point at the focus object in the sky */
+  point?: boolean
 }
 
-const STEPS: Step[] = [
-  { anchor: 'sky', title: 'Your sky, as it really looks', body: 'This is the sky above you at the chosen time: real stars and constellations, the Moon, clouds and your light pollution.', try: { hint: 'Try it: drag to look around, scroll or pinch to zoom.', event: 'drag' } },
-  { anchor: 'sky', title: 'Tap anything to learn about it', body: 'Click a circled object, a planet or the Moon for a photo, a short summary, how hard it is to photograph, and whether you can see it right now.' },
-  { anchor: 'time', title: 'Move through the night', body: 'Slide to any time between dusk and dawn. The sky, the rankings and the advice all follow.', try: { hint: 'Try it: drag the slider.', event: 'input' } },
-  { anchor: 'conditions', title: 'Tonight’s conditions', body: 'Darkness, Moon, the live forecast and dew risk. In the hour-by-hour chart, flagged hours are too cloudy; click any hour to jump there.' },
-  { anchor: 'targets', title: 'What to look at', body: '“Tonight’s best” ranks targets for your sky and gear. “All targets” lists everything, why it isn’t visible now, and when it will be.' },
-  { anchor: 'simulator', title: 'Try a different sky', body: 'The sky simulator shows what a darker site, a full Moon or a clear night would change.' },
-  { anchor: 'gear', title: 'Gear that helps tonight', body: 'Suggestions based on tonight’s conditions and your setup, straight from the MaxonOptics catalog.' },
-  { anchor: 'edit', title: 'Change your setup any time', body: 'Update your location, time or equipment here. You can replay this guide from the Guide button.' },
-]
+const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
+const compass = (az: number) => COMPASS[Math.round((((az % 360) + 360) % 360) / 45) % 8]
+
+function buildSteps(focus: TourFocus | null): Step[] {
+  return [
+    {
+      anchor: 'sky',
+      title: 'This is your sky tonight',
+      body: 'Real stars, constellations, planets and the Moon for your place and time, with the forecast clouds and your light pollution.',
+      try: { hint: 'Try it: drag to look around, scroll or pinch to zoom.', event: 'drag' },
+    },
+    focus
+      ? {
+          anchor: 'sky',
+          point: true,
+          title: `Tap ${focus.name}`,
+          body: `${focus.name} is up right now, ${Math.round(focus.alt)}° high in the ${compass(focus.az)}. Tap anything in the sky for a photo, how hard it is to photograph, and why you can see it.`,
+          try: { hint: `Tap the marked ${focus.kind}.`, event: 'tap' },
+        }
+      : {
+          anchor: 'sky',
+          title: 'Tap anything to learn about it',
+          body: 'Tap a circled object, a planet or the Moon for a photo, how hard it is to photograph, and why you can (or can’t) see it right now.',
+        },
+    {
+      anchor: 'plan',
+      title: 'Frame it with your gear',
+      body: 'Plan shows your camera frame or eyepiece view on real sky images, how high the target climbs tonight and its best months.',
+    },
+    {
+      anchor: 'time',
+      title: 'Move through the night',
+      body: 'Slide to any time from dusk to dawn. The sky, the rankings and the advice all follow.',
+      try: { hint: 'Try it: drag the slider.', event: 'input' },
+    },
+    {
+      anchor: 'conditions',
+      title: 'Tonight’s conditions',
+      body: 'Darkness, the Moon, the live forecast and dew risk. Flagged hours are too cloudy; click any hour to jump to it.',
+    },
+    {
+      anchor: 'targets',
+      title: 'What to look at',
+      body: '“Tonight’s best” ranks targets for your sky and gear. “All targets” shows everything, why it isn’t visible now and when it will be.',
+    },
+    { anchor: 'simulator', title: 'Try a different sky', body: 'See what a darker site, a full Moon or a clear night would change.' },
+    { anchor: 'gear', title: 'Gear that helps tonight', body: 'Suggestions for tonight’s conditions and your setup, from the MaxonOptics catalog.' },
+    { anchor: 'edit', title: 'Make it yours', body: 'Change your location, time or equipment here. Replay this guide any time from Guide.' },
+  ]
+}
 
 const listeners = new Set<() => void>()
 function readSeen(): boolean {
@@ -53,13 +111,21 @@ function markSeen() {
 }
 
 type Rect = { top: number; left: number; width: number; height: number }
+type Pt = { x: number; y: number }
 
-export function Tour({ onDone }: { onDone: () => void }) {
-  const steps = STEPS
+export function Tour({ onDone, focus }: { onDone: () => void; focus: TourFocus | null }) {
+  // Freeze the object for the whole tour so the text doesn't change under the user.
+  const [steps] = useState(() => buildSteps(focus))
+  const focusRef = useRef(focus)
+  useEffect(() => {
+    focusRef.current = focus
+  }, [focus])
   const [i, setI] = useState(0)
   const [rect, setRect] = useState<Rect | null>(null)
+  const [pt, setPt] = useState<Pt | null>(null)
   const [tried, setTried] = useState(false)
   const [vw, setVw] = useState({ w: 1200, h: 800 })
+  const [cardH, setCardH] = useState(190)
   const cardRef = useRef<HTMLDivElement>(null)
   const step = steps[i]
 
@@ -73,14 +139,16 @@ export function Tour({ onDone }: { onDone: () => void }) {
     else setI(Math.max(0, n))
   }
 
-  // Bring the anchor into view, then track its box every frame (layout shifts, scrolling).
+  // Bring the anchor into view, then track its box (and the pointed object) every frame.
   useLayoutEffect(() => {
     const el = document.querySelector<HTMLElement>(`[data-tour="${step?.anchor}"]`)
     if (!el) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
+    if (step.point) focusRef.current?.reveal()
     let raf = 0
     let last = ''
+    let lastPt = ''
     const tick = () => {
       const r = el.getBoundingClientRect()
       const k = `${r.top | 0},${r.left | 0},${r.width | 0},${r.height | 0},${window.innerWidth},${window.innerHeight}`
@@ -89,11 +157,22 @@ export function Tour({ onDone }: { onDone: () => void }) {
         setRect({ top: r.top, left: r.left, width: r.width, height: r.height })
         setVw({ w: window.innerWidth, h: window.innerHeight })
       }
+      const p = step.point ? (focusRef.current?.locate() ?? null) : null
+      const pk = p ? `${Math.round(p.x)},${Math.round(p.y)}` : ''
+      if (pk !== lastPt) {
+        lastPt = pk
+        setPt(p)
+      }
+      const h = cardRef.current?.offsetHeight
+      if (h) setCardH((prev) => (Math.abs(prev - h) > 1 ? h : prev))
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [step?.anchor])
+    return () => {
+      cancelAnimationFrame(raf)
+      setPt(null)
+    }
+  }, [step])
 
   useEffect(() => {
     cardRef.current?.focus({ preventScroll: true })
@@ -104,29 +183,48 @@ export function Tour({ onDone }: { onDone: () => void }) {
     const t = step?.try
     const el = document.querySelector<HTMLElement>(`[data-tour="${step?.anchor}"]`)
     if (!t || !el) return
-    let start: { x: number; y: number } | null = null
+    let start: Pt | null = null
     let timer = 0
-    const done = () => {
+    const done = (delay = 900) => {
       if (timer) return
       setTried(true)
-      timer = window.setTimeout(() => go(i + 1), 900)
+      timer = window.setTimeout(() => go(i + 1), delay)
+    }
+    if (t.event === 'tap') {
+      // The tap opens the object card; move on once it has been opened and closed again.
+      let opened = false
+      const iv = window.setInterval(() => {
+        const open = !!document.querySelector('dialog[open]')
+        if (open && !opened) {
+          opened = true
+          setTried(true)
+        } else if (!open && opened) {
+          window.clearInterval(iv)
+          done(250)
+        }
+      }, 150)
+      return () => {
+        window.clearInterval(iv)
+        window.clearTimeout(timer)
+      }
     }
     const down = (e: PointerEvent) => (start = { x: e.clientX, y: e.clientY })
     const up = (e: PointerEvent) => {
       if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 24) done()
       start = null
     }
+    const wheel = () => done()
     const input = () => done()
     if (t.event === 'drag') {
       el.addEventListener('pointerdown', down)
       window.addEventListener('pointerup', up)
-      el.addEventListener('wheel', done, { passive: true })
+      el.addEventListener('wheel', wheel, { passive: true })
     } else el.addEventListener('input', input)
     return () => {
       window.clearTimeout(timer)
       el.removeEventListener('pointerdown', down)
       window.removeEventListener('pointerup', up)
-      el.removeEventListener('wheel', done)
+      el.removeEventListener('wheel', wheel)
       el.removeEventListener('input', input)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,21 +249,38 @@ export function Tour({ onDone }: { onDone: () => void }) {
     width: Math.min(vw.w - 8, rect.width + pad * 2),
     height: Math.min(vw.h - 8, rect.height + pad * 2),
   }
-  // Card below the target if there is room, else above, else pinned inside the bottom of the view.
   const cardW = Math.min(340, vw.w - 24)
-  const cardH = 190
   let top = vw.h - cardH - 16
   let left = (vw.w - cardW) / 2
   if (ring) {
-    if (ring.top + ring.height + 14 + cardH < vw.h) top = ring.top + ring.height + 14
+    left = Math.min(Math.max(12, ring.left + ring.width / 2 - cardW / 2), vw.w - cardW - 12)
+    if (step.point) {
+      // Keep the card in the half of the sky away from the object it points at.
+      const visTop = Math.max(12, ring.top)
+      const visBottom = Math.min(vw.h - 12, ring.top + ring.height)
+      const mid = (visTop + visBottom) / 2
+      top = pt && pt.y < mid ? visBottom - cardH - 12 : visTop + 12
+      if (pt && Math.abs(pt.x - (left + cardW / 2)) < cardW / 2 + 30 && Math.abs(pt.y - (top + cardH / 2)) < cardH / 2 + 30) {
+        left = pt.x < vw.w / 2 ? Math.min(vw.w - cardW - 12, pt.x + 60) : Math.max(12, pt.x - cardW - 60)
+      }
+    } else if (ring.top + ring.height + 14 + cardH < vw.h) top = ring.top + ring.height + 14
     else if (ring.top - 14 - cardH > 0) top = ring.top - 14 - cardH
     else top = Math.min(vw.h - cardH - 16, ring.top + ring.height - cardH - 16)
-    left = Math.min(Math.max(12, ring.left + ring.width / 2 - cardW / 2), vw.w - cardW - 12)
   }
+  top = Math.max(12, Math.min(vw.h - cardH - 12, top))
+  const focusNow = focus
 
   return (
     <>
       {ring && <div className="sp-tour-ring" style={ring} aria-hidden />}
+      {step.point && pt && focusNow && (
+        <div className="sp-tour-point" style={{ left: pt.x, top: pt.y }} aria-hidden>
+          <span className="sp-tour-pulse" />
+          <span className="sp-tour-tag" data-side={pt.x > vw.w - 180 ? 'left' : 'right'}>
+            {focusNow.name}
+          </span>
+        </div>
+      )}
       <div
         ref={cardRef}
         role="dialog"
@@ -188,12 +303,18 @@ export function Tour({ onDone }: { onDone: () => void }) {
           <p className="mt-2 flex items-center gap-1.5 text-[12.5px]" style={{ color: tried ? 'var(--sp-good)' : 'var(--sp-accent-hi)' }} aria-live="polite">
             {tried ? (
               <>
-                <Check className="size-3.5" aria-hidden /> Nice, that’s it.
+                <Check className="size-3.5" aria-hidden /> {step.try.event === 'tap' ? 'That’s it. Close the card to carry on.' : 'Nice, that’s it.'}
               </>
             ) : (
               step.try.hint
             )}
           </p>
+        )}
+        {step.point && !pt && focusNow && (
+          <button type="button" className="sp-btn sp-btn-sm mt-2" onClick={() => focusNow.reveal()}>
+            <LocateFixed className="size-3.5" aria-hidden />
+            Show me {focusNow.name}
+          </button>
         )}
         <div className="mt-3 flex items-center justify-between">
           <div className="flex gap-1" aria-hidden>

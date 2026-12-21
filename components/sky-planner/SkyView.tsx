@@ -7,6 +7,8 @@ import { SkyRenderer, screenDelta, type SkyCamera, type SkyScene } from '@/lib/a
 
 export interface SkyViewHandle {
   lookAt(alt: number, az: number, fov?: number): void
+  /** Viewport (client) coordinates of an alt/az direction, or null if it is off the canvas. */
+  screenPoint(alt: number, az: number): { x: number; y: number } | null
 }
 
 const clampAlt = (a: number) => Math.max(-8, Math.min(89.5, a))
@@ -49,6 +51,14 @@ export function SkyView({
         cam.current = to
         dirty.current = true
       } else tween.current = { from, to, t0: performance.now(), dur: 650 }
+    },
+    screenPoint(alt: number, az: number) {
+      const el = canvasRef.current
+      const p = rendererRef.current?.screenOf(alt, az, cam.current)
+      if (!el || !p) return null
+      const r = el.getBoundingClientRect()
+      if (p[0] < 0 || p[1] < 0 || p[0] > r.width || p[1] > r.height) return null
+      return { x: r.left + p[0], y: r.top + p[1] }
     },
   }))
 
