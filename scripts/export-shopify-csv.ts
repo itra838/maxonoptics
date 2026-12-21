@@ -7,6 +7,13 @@
 //   2. Create the five automated collections (telescopes, astrophotography, mounts, solar, accessories),
 //      each with the condition "Product tag is equal to pillar:<handle>".
 //   3. Import exports/shopify-products.csv (Products > Import).
+//
+// Ops checklist before launch:
+//   - The optics metafield definitions need Storefront API access enabled (otherwise the storefront
+//     cannot read optics.* values).
+//   - The Storefront access token needs the unauthenticated_read_product_inventory scope for
+//     quantityAvailable (the 4-tier inventory status depends on it).
+//   - Variant weights are required before launch (the seed leaves weightGrams blank where unknown).
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadCatalog } from '../lib/commerce/catalog-schema'

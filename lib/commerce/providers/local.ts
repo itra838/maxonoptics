@@ -1,7 +1,9 @@
+import { deriveProductTags } from '../catalog-tags'
 import { loadCatalog, type SeedCollection, type SeedProduct } from '../catalog-schema'
 import { deriveCartAttributes, getInventoryStatus, OPTICS_METAFIELDS, serializeOpticsValue } from '../optics'
 import { fromCents, multiplyMoney, sumMoney, toCents } from '../money'
 import { CommerceError, type CommerceProvider, type StorageLike } from '../provider'
+import { matchesQuery } from '../search'
 import type {
   Attribute, Cart, CartLine, Collection, Metafield, Money, Product, ProductVariant,
 } from '../types'
@@ -44,7 +46,7 @@ export function seedToProduct(p: SeedProduct, c: SeedCollection[]): Product {
     vendor: p.vendor,
     productType: p.productType,
     descriptionHtml: p.descriptionHtml,
-    tags: p.tags,
+    tags: deriveProductTags(p),
     options: p.options ? [{ name: p.options.name, values: p.options.values }] : [{ name: 'Title', values: ['Default Title'] }],
     priceRange: priceRange(p.variants.map((x) => money(x.price))),
     compareAtPriceRange: priceRange(p.variants.map((x) => money(x.compareAtPrice ?? x.price))),
@@ -80,6 +82,7 @@ export function seedToProduct(p: SeedProduct, c: SeedCollection[]): Product {
 }
 
 function defaultStorage(): StorageLike | null {
+  if (typeof window === 'undefined') return null // server: never share cart state across requests
   try {
     return globalThis.localStorage ?? null
   } catch {
@@ -180,6 +183,10 @@ export function createLocalProvider(
     }
   }
 
+  function requireStorage(): void {
+    if (!storage) throw new CommerceError('Cart is client-only: no browser storage is available here', 'CONFIG')
+  }
+
   const lineSku = (lineId: string) => lineId.slice(`${GID}/CartLine/`.length)
   const stripCatalogMiss = (lines: StoredLine[]) => lines.filter((l) => variants.has(l.merchandiseId))
 
@@ -197,14 +204,8 @@ export function createLocalProvider(
       let list = products
       if (o.collection) list = list.filter((p) => p.collections.nodes.some((n) => n.handle === o.collection))
       if (o.query) {
-        const q = o.query.toLowerCase()
-        list = list.filter(
-          (p) =>
-            p.title.toLowerCase().includes(q) ||
-            p.vendor.toLowerCase().includes(q) ||
-            p.tags.some((t) => t.toLowerCase().includes(q)) ||
-            p.variants.nodes.some((x) => (x.sku ?? '').toLowerCase().includes(q)),
-        )
+        const query = o.query
+        list = list.filter((p) => matchesQuery(p, query))
       }
       return o.first !== undefined ? list.slice(0, o.first) : list
     },
@@ -215,9 +216,11 @@ export function createLocalProvider(
       return products.find((p) => p.variants.nodes.some((x) => x.sku === sku)) ?? null
     },
     async getCart() {
+      if (!storage) return buildCart([])
       return buildCart(read())
     },
     async addToCart(inputs) {
+      requireStorage()
       for (const i of inputs) {
         if (!Number.isInteger(i.quantity) || i.quantity < 1) {
           throw new CommerceError(`Invalid quantity: ${i.quantity}`, 'USER_ERROR')
@@ -243,6 +246,7 @@ export function createLocalProvider(
       return buildCart(lines)
     },
     async updateCartLines(updates) {
+      requireStorage()
       for (const u of updates) {
         if (!Number.isInteger(u.quantity)) throw new CommerceError(`Invalid quantity: ${u.quantity}`, 'USER_ERROR')
       }
@@ -258,12 +262,14 @@ export function createLocalProvider(
       return buildCart(lines)
     },
     async removeCartLines(ids) {
+      requireStorage()
       const skus = new Set(ids.map(lineSku))
       const lines = stripCatalogMiss(read()).filter((l) => !skus.has(variants.get(l.merchandiseId)!.variant.sku ?? ''))
       write(lines)
       return buildCart(lines)
     },
     async getCheckoutUrl() {
+      if (!storage) return null
       return buildCart(read()).lines.nodes.length > 0 ? '/checkout' : null
     },
   }

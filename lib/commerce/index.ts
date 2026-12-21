@@ -1,4 +1,9 @@
 // Public entry: the ONLY commerce module UI code may import (enforced by ESLint).
+//
+// Catalog reads (getCollections/getProducts/getProduct/...) work everywhere, server and browser.
+// Cart methods are BROWSER-ONLY: the cart lives in localStorage (local) or a stored Shopify cart id.
+// On the server there is no storage, so getCart() is empty/null, getCheckoutUrl() is null and cart
+// mutations throw CommerceError('Cart is client-only', 'CONFIG'). Call them from client components.
 import { CommerceError, type CommerceProvider } from './provider'
 
 export type * from './types'
@@ -18,7 +23,14 @@ export { formatMoney } from './money'
 // and a local build never bundles the Shopify client. No static value import of ./providers/* here.
 function lazy(load: () => Promise<CommerceProvider>): CommerceProvider {
   let p: Promise<CommerceProvider> | undefined
-  const get = () => (p ??= load())
+  const get = () => {
+    // A failed load (e.g. a transient chunk error) must not poison the cache: reset so the next call retries.
+    p ??= load().catch((e) => {
+      p = undefined
+      throw e
+    })
+    return p
+  }
   return {
     getCollections: async () => (await get()).getCollections(),
     getCollection: async (h, o) => (await get()).getCollection(h, o),
@@ -39,16 +51,13 @@ export function createCommerce(env: Record<string, string | undefined>): Commerc
     return lazy(async () => (await import('./providers/local')).createLocalProvider())
   }
   if (kind === 'shopify') {
-    const domain = (env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '')
+    const domain = (env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase()
     const token = (env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN ?? '').trim()
     if (!domain) throw new CommerceError('Missing Shopify store domain', 'CONFIG')
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) throw new CommerceError(`Invalid Shopify store domain "${domain}"`, 'CONFIG')
     if (!token) throw new CommerceError('Missing Shopify Storefront access token', 'CONFIG')
-    return lazy(async () =>
-      (await import('./providers/shopify')).createShopifyProvider({
-        domain: env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN ?? '',
-        token: env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN ?? '',
-      }),
-    )
+    if (/^(shpat_|shpss_)/.test(token)) throw new CommerceError('Admin API token must never be used client-side', 'CONFIG')
+    return lazy(async () => (await import('./providers/shopify')).createShopifyProvider({ domain, token }))
   }
   throw new CommerceError(`Unknown NEXT_PUBLIC_COMMERCE_PROVIDER "${kind}" (expected "local" or "shopify")`, 'CONFIG')
 }

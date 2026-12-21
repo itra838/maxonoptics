@@ -1,10 +1,11 @@
 // CSV-writing logic for the Shopify Admin product export (testable; the CLI entry is scripts/export-shopify-csv.ts).
 import type { SeedProduct } from '../../lib/commerce/catalog-schema'
-import { OPTICS_METAFIELDS, getComplianceFlags, serializeOpticsValue } from '../../lib/commerce/optics'
+import { deriveProductTags } from '../../lib/commerce/catalog-tags'
+import { OPTICS_METAFIELDS, serializeOpticsValue } from '../../lib/commerce/optics'
 
 export const SHOPIFY_BASE_COLUMNS: readonly string[] = [
   'Title', 'URL handle', 'Description', 'Vendor', 'Product category', 'Type', 'Tags',
-  'Published on online store', 'Status', 'SKU', 'Option1 name', 'Option1 value', 'Price',
+  'Published on online store', 'Status', 'SKU', 'Variant Barcodes', 'Option1 name', 'Option1 value', 'Price',
   'Compare-at price', 'Charge tax', 'Inventory tracker', 'Inventory quantity',
   'Continue selling when out of stock', 'Weight value (grams)', 'Weight unit for display',
   'Requires shipping', 'Fulfillment service', 'Product image URL', 'Image position',
@@ -33,16 +34,6 @@ function seoDescription(html: string): string {
   return (i > 0 ? cut.slice(0, i) : cut).trimEnd()
 }
 
-function buildTags(p: SeedProduct): string {
-  const pillar = `pillar:${p.pillar}`
-  const flags = getComplianceFlags(p.optics)
-  const tags = p.tags.filter((t) => t !== pillar)
-  tags.unshift(pillar)
-  if (flags.hazmatGroundOnly && !tags.includes('shipping:ground-only')) tags.push('shipping:ground-only')
-  if (flags.finalSale && !tags.includes('final-sale')) tags.push('final-sale')
-  return tags.join(', ')
-}
-
 export function productToRows(p: SeedProduct): Record<string, string>[] {
   const mode = p.optics.inventory_status_mode ?? 'in_stock'
   const cont = mode === 'in_stock' ? 'deny' : 'continue'
@@ -54,7 +45,7 @@ export function productToRows(p: SeedProduct): Record<string, string>[] {
     Vendor: p.vendor,
     'Product category': '',
     Type: p.productType,
-    Tags: buildTags(p),
+    Tags: deriveProductTags(p).join(', '),
     'Published on online store': 'true',
     Status: 'active',
     'Gift card': 'false',
@@ -71,6 +62,7 @@ export function productToRows(p: SeedProduct): Record<string, string>[] {
     const row: Record<string, string> = {
       'URL handle': p.handle,
       SKU: v.sku,
+      'Variant Barcodes': v.barcode ?? '',
       'Option1 name': optionName,
       'Option1 value': p.options ? (v.optionValue ?? v.title) : 'Default Title',
       Price: v.price,

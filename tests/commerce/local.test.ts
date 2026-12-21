@@ -63,6 +63,12 @@ describe('seedToProduct', () => {
     expect(s30.options).toEqual([{ name: 'Title', values: ['Default Title'] }])
     expect(s30.variants.nodes[0].selectedOptions).toEqual([{ name: 'Title', value: 'Default Title' }])
   })
+  it('tags include pillar and sku tags (shared with the CSV export)', () => {
+    const { collections, products } = loadCatalog()
+    const p = seedToProduct(products.find((x) => x.handle === 'lunt-ls60mt')!, collections)
+    expect(p.tags).toContain('pillar:solar')
+    for (const x of p.variants.nodes) expect(p.tags).toContain(`sku:${x.sku}`)
+  })
   it('LS60MT price range and variants', () => {
     const ls = mapped.find((p) => p.handle === 'lunt-ls60mt')!
     expect(ls.priceRange.minVariantPrice.amount).toBe('1795.00')
@@ -143,14 +149,30 @@ describe('cart', () => {
     const cart = await createLocalProvider({ storage: memStorage(raw) }).getCart()
     expect(cart?.lines.nodes.map((l) => l.merchandise.sku)).toEqual(['APT-AD8'])
   })
-  it('works with null storage and throwing storage', async () => {
-    for (const storage of [null, throwing]) {
-      const p = createLocalProvider({ storage })
-      expect((await p.getCart())?.lines.nodes).toEqual([])
-      const cart = await p.addToCart([{ merchandiseId: v('APT-AD8'), quantity: 1 }])
-      expect(cart.totalQuantity).toBe(1)
-      expect((await p.getCart())?.totalQuantity).toBe(1)
+  it('keeps an in-memory cart within the instance when storage throws', async () => {
+    const p = createLocalProvider({ storage: throwing })
+    expect((await p.getCart())?.lines.nodes).toEqual([])
+    const cart = await p.addToCart([{ merchandiseId: v('APT-AD8'), quantity: 1 }])
+    expect(cart.totalQuantity).toBe(1)
+    expect((await p.getCart())?.totalQuantity).toBe(1)
+  })
+  it('null storage: empty cart, no checkout url, mutations throw CONFIG', async () => {
+    const p = createLocalProvider({ storage: null })
+    expect((await p.getCart())?.lines.nodes).toEqual([])
+    expect(await p.getCheckoutUrl()).toBeNull()
+    for (const call of [
+      () => p.addToCart([{ merchandiseId: v('APT-AD8'), quantity: 1 }]),
+      () => p.updateCartLines([{ id: 'x', quantity: 1 }]),
+      () => p.removeCartLines(['x']),
+    ]) {
+      await expect(call()).rejects.toMatchObject({ code: 'CONFIG', message: expect.stringContaining('Cart is client-only') })
     }
+  })
+  it('SSR default (no window) behaves as null storage and shares nothing', async () => {
+    expect(typeof window).toBe('undefined')
+    const a = createLocalProvider()
+    await expect(a.addToCart([{ merchandiseId: v('APT-AD8'), quantity: 1 }])).rejects.toMatchObject({ code: 'CONFIG' })
+    expect((await createLocalProvider().getCart())?.totalQuantity).toBe(0)
   })
   it('checkout url', async () => {
     const p = createLocalProvider({ storage: memStorage() })

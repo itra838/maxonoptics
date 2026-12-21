@@ -4,9 +4,11 @@ import {
   PRODUCTS_SEARCH_QUERY, VARIANT_NODES_QUERY,
 } from './shopify-queries'
 import { deriveCartAttributes, getInventoryStatus, parseOpticsMetafields } from '../optics'
+import { fromCents, toCents } from '../money'
 import { CommerceError, type CommerceProvider, type StorageLike } from '../provider'
+import { matchesQuery } from '../search'
 import type {
-  Attribute, Cart, CartLine, CartLineInput, Collection, Metafield, Product, ProductVariant,
+  Attribute, Cart, CartLine, CartLineInput, Collection, Metafield, Money, Product, ProductVariant,
 } from '../types'
 
 /** Latest stable Storefront API version at implementation time (2027-01 is still a release candidate). */
@@ -15,6 +17,7 @@ export const SHOPIFY_API_VERSION = '2026-10'
 const STORAGE_KEY = 'maxonoptics.shopifyCartId.v1'
 const INVENTORY_KEY = '_inventory_status'
 const DEFAULT_FIRST = 50
+const DOMAIN_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/
 
 export interface ShopifyConfig {
   domain: string
@@ -37,24 +40,50 @@ interface UserError {
   code?: string
 }
 
+/** Normalise to the same two-decimal format the local provider emits ("1299.0" -> "1299.00"). */
+const norm = (m: Money): Money => ({ ...m, amount: fromCents(toCents(m)).amount })
+const normOrNull = (m: Money | null | undefined): Money | null => (m ? norm(m) : null)
+
+function mapVariant<V extends { price: Money; compareAtPrice: Money | null }>(v: V): V {
+  return { ...v, price: norm(v.price), compareAtPrice: normOrNull(v.compareAtPrice) }
+}
+
 function mapProduct(raw: RawProduct): Product {
   const metafields = raw.metafields ?? []
-  return { ...raw, metafields, optics: parseOpticsMetafields(metafields) }
+  return {
+    ...raw,
+    priceRange: { minVariantPrice: norm(raw.priceRange.minVariantPrice), maxVariantPrice: norm(raw.priceRange.maxVariantPrice) },
+    compareAtPriceRange: {
+      minVariantPrice: norm(raw.compareAtPriceRange.minVariantPrice),
+      maxVariantPrice: norm(raw.compareAtPriceRange.maxVariantPrice),
+    },
+    variants: { nodes: raw.variants.nodes.map(mapVariant) },
+    metafields,
+    optics: parseOpticsMetafields(metafields),
+  }
 }
 
 function mapVariantWithProduct(raw: RawLine['merchandise']): Cart['lines']['nodes'][number]['merchandise'] {
   const { metafields, ...product } = raw.product
-  return { ...raw, product: { ...product, optics: parseOpticsMetafields(metafields ?? []) } }
+  return { ...mapVariant(raw), product: { ...product, optics: parseOpticsMetafields(metafields ?? []) } }
 }
 
 function mapCart(raw: RawCart): Cart {
   return {
     ...raw,
-    lines: { nodes: raw.lines.nodes.map((l) => ({ ...l, merchandise: mapVariantWithProduct(l.merchandise) })) },
+    lines: {
+      nodes: raw.lines.nodes.map((l) => ({
+        ...l,
+        cost: { totalAmount: norm(l.cost.totalAmount) },
+        merchandise: mapVariantWithProduct(l.merchandise),
+      })),
+    },
+    cost: { subtotalAmount: norm(raw.cost.subtotalAmount), totalAmount: norm(raw.cost.totalAmount) },
   }
 }
 
 function defaultStorage(): StorageLike | null {
+  if (typeof window === 'undefined') return null // server: never share cart state across requests
   try {
     return globalThis.localStorage ?? null
   } catch {
@@ -73,8 +102,12 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
   const token = (cfg.token ?? '').trim()
   if (!domain) throw new CommerceError('Missing Shopify store domain', 'CONFIG')
   if (!token) throw new CommerceError('Missing Shopify Storefront access token', 'CONFIG')
+  if (!DOMAIN_RE.test(domain.toLowerCase())) throw new CommerceError(`Invalid Shopify store domain "${domain}"`, 'CONFIG')
+  if (/^(shpat_|shpss_)/.test(token)) {
+    throw new CommerceError('Admin API token must never be used client-side', 'CONFIG')
+  }
 
-  const endpoint = `https://${domain}/api/${cfg.apiVersion ?? SHOPIFY_API_VERSION}/graphql.json`
+  const endpoint = `https://${domain.toLowerCase()}/api/${cfg.apiVersion ?? SHOPIFY_API_VERSION}/graphql.json`
   const doFetch = cfg.fetch ?? ((...a: Parameters<typeof fetch>) => globalThis.fetch(...a))
   const storage = cfg.storage === undefined ? defaultStorage() : cfg.storage
 
@@ -175,6 +208,10 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
     }
   }
 
+  function requireStorage(): void {
+    if (!storage) throw new CommerceError('Cart is client-only: no browser storage is available here', 'CONFIG')
+  }
+
   function requireCartId(): string {
     const id = readCartId()
     if (!id) throw new CommerceError('No active cart', 'NOT_FOUND')
@@ -219,7 +256,9 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
       const first = o.first ?? DEFAULT_FIRST
       if (o.collection) {
         const c = await getCollection(o.collection, first)
-        return c?.products?.nodes ?? []
+        const nodes = c?.products?.nodes ?? []
+        const query = o.query
+        return query ? nodes.filter((p) => matchesQuery(p, query)) : nodes
       }
       const data = o.query
         ? await request<{ products: { nodes: RawProduct[] } }>(PRODUCTS_SEARCH_QUERY, { query: o.query, first })
@@ -231,15 +270,18 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
       return data.product ? mapProduct(data.product) : null
     },
     async getProductBySku(sku) {
-      const term = /^[\w.-]+$/.test(sku) ? sku : `"${sku.replace(/(["\\])/g, '\\$1')}"`
-      const data = await request<{ products: { nodes: RawProduct[] } }>(PRODUCTS_SEARCH_QUERY, { query: `sku:${term}`, first: 10 })
+      // Storefront has no sku: filter; seed/CSV tags carry sku:<SKU> (see catalog-tags.ts).
+      const term = `sku:${sku}`.replace(/(["\\])/g, '\\$1')
+      const data = await request<{ products: { nodes: RawProduct[] } }>(PRODUCTS_SEARCH_QUERY, { query: `tag:"${term}"`, first: 10 })
       const hit = data.products.nodes.find((p) => p.variants.nodes.some((v) => v.sku === sku))
       return hit ? mapProduct(hit) : null
     },
     async getCart() {
+      if (!storage) return null
       return currentCart()
     },
     async addToCart(inputs) {
+      requireStorage()
       for (const i of inputs) {
         if (!Number.isInteger(i.quantity) || i.quantity < 1) {
           throw new CommerceError(`Invalid quantity: ${i.quantity}`, 'USER_ERROR')
@@ -263,6 +305,7 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
       }
     },
     async updateCartLines(updates) {
+      requireStorage()
       for (const u of updates) {
         if (!Number.isInteger(u.quantity)) throw new CommerceError(`Invalid quantity: ${u.quantity}`, 'USER_ERROR')
       }
@@ -279,12 +322,14 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
       })
     },
     async removeCartLines(lineIds) {
+      requireStorage()
       const cartId = requireCartId()
       return orClearStale(async () =>
         syncAttributes(await mutateCart(CART_LINES_REMOVE_MUTATION, 'cartLinesRemove', { cartId, lineIds })),
       )
     },
     async getCheckoutUrl() {
+      if (!storage) return null
       const cart = await currentCart()
       return cart && cart.lines.nodes.length > 0 ? cart.checkoutUrl : null
     },

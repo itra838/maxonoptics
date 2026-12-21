@@ -13,7 +13,7 @@ const eslintConfig = defineConfig([
         {
           patterns: [
             {
-              group: ["@/data/catalog/*", "**/data/catalog/*", "@/lib/commerce/*"],
+              group: ["@/data/catalog/*", "**/data/catalog/*", "@/lib/commerce/*", "**/lib/commerce/*", "**/lib/commerce/providers/*"],
               message:
                 "UI code may only import from '@/lib/commerce' (not catalog JSON or commerce internals).",
             },

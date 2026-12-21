@@ -81,6 +81,21 @@ describe('request plumbing', () => {
     expect(() => createShopifyProvider({ domain: 'a.myshopify.com', token: '' })).toThrowError(expect.objectContaining({ code: 'CONFIG' }))
   })
 
+  it('rejects malformed domains and admin tokens with CONFIG', () => {
+    for (const domain of ['bad domain', 'nodot', 'a.b/path', 'x.myshopify.com:8080', 'evil.com@x.com'])
+      expect(() => createShopifyProvider({ domain, token: 'tok' }), domain).toThrowError(expect.objectContaining({ code: 'CONFIG' }))
+    for (const token of ['shpat_abc', 'shpss_abc'])
+      expect(() => createShopifyProvider({ domain: 'a.myshopify.com', token })).toThrowError(
+        expect.objectContaining({ code: 'CONFIG', message: expect.stringContaining('never be used client-side') }),
+      )
+  })
+
+  it('lowercases the domain', async () => {
+    const f = fakeFetch([ok({ product: null })])
+    await createShopifyProvider({ domain: 'HTTPS://Test.MyShopify.com/', token: 'tok', fetch: f.fn, storage: null }).getProduct('x')
+    expect(f.calls[0].url).toContain('https://test.myshopify.com/api/')
+  })
+
   it('maps top-level errors, non-2xx and fetch rejection to NETWORK', async () => {
     for (const reply of [{ errors: [{ message: 'Throttled' }] }, { status: 500 }, new Error('offline')] as Reply[]) {
       const { provider } = make([reply])
@@ -132,10 +147,44 @@ describe('catalog reads', () => {
     expect(calls[3].body.query).not.toContain('$query')
   })
 
+  it('getProducts with collection and query filters the collection client-side', async () => {
+    const other = { ...productFx, handle: 'other', title: 'Zed Widget', vendor: 'Zed', tags: [], variants: { nodes: [{ ...productFx.variants.nodes[0], sku: 'ZED-1' }] } }
+    const { provider } = make([ok({ collection: { products: { nodes: [productFx, other] } } }), ok({ collection: { products: { nodes: [productFx, other] } } }), ok({ collection: { products: { nodes: [productFx, other] } } })])
+    expect((await provider.getProducts({ collection: 'telescopes', query: 'ASKAR' })).map((p) => p.handle)).toEqual(['askar-91f'])
+    expect((await provider.getProducts({ collection: 'telescopes', query: 'zed-1' })).map((p) => p.handle)).toEqual(['other'])
+    expect(await provider.getProducts({ collection: 'telescopes', query: 'nomatch' })).toEqual([])
+  })
+
+  it('normalises money amounts to two decimals', async () => {
+    const raw = JSON.parse(JSON.stringify(productFx))
+    raw.priceRange.minVariantPrice.amount = '1299.0'
+    raw.variants.nodes[0].price.amount = '1299.0'
+    raw.variants.nodes[0].compareAtPrice.amount = '1399.5'
+    const { provider } = make([ok({ product: raw })])
+    const p = await provider.getProduct('askar-91f')
+    expect(p?.priceRange.minVariantPrice.amount).toBe('1299.00')
+    expect(p?.variants.nodes[0].price.amount).toBe('1299.00')
+    expect(p?.variants.nodes[0].compareAtPrice?.amount).toBe('1399.50')
+  })
+
+  it('normalises cart money amounts', async () => {
+    const raw = JSON.parse(JSON.stringify(cartFx))
+    raw.cost.totalAmount.amount = '1299.0'
+    raw.cost.subtotalAmount.amount = '1299.0'
+    raw.lines.nodes[0].cost.totalAmount.amount = '1299.0'
+    raw.lines.nodes[0].merchandise.price.amount = '1299.0'
+    const { provider } = make([ok({ cart: raw })], memStorage(CART_ID))
+    const c = await provider.getCart()
+    expect(c?.cost.totalAmount.amount).toBe('1299.00')
+    expect(c?.cost.subtotalAmount.amount).toBe('1299.00')
+    expect(c?.lines.nodes[0].cost.totalAmount.amount).toBe('1299.00')
+    expect(c?.lines.nodes[0].merchandise.price.amount).toBe('1299.00')
+  })
+
   it('getProductBySku requires an exact variant sku match', async () => {
     const { provider, calls } = make([ok({ products: { nodes: [productFx] } }), ok({ products: { nodes: [productFx] } }), ok({ products: { nodes: [] } })])
     expect((await provider.getProductBySku('ASK-91F'))?.handle).toBe('askar-91f')
-    expect(calls[0].body.variables).toEqual({ query: 'sku:ASK-91F', first: 10 })
+    expect(calls[0].body.variables).toEqual({ query: 'tag:"sku:ASK-91F"', first: 10 })
     expect(await provider.getProductBySku('ASK-91')).toBeNull()
     expect(await provider.getProductBySku('NOPE')).toBeNull()
   })
@@ -291,10 +340,27 @@ describe('cart', () => {
     expect(await make([ok({ cart: cartEmptyFx })], memStorage(CART_ID)).provider.getCheckoutUrl()).toBeNull()
   })
 
-  it('works with storage unavailable (in-memory cart id)', async () => {
-    const { provider } = make([variantNodes, cartResult('cartCreate'), cartResult('cartAttributesUpdate'), ok({ cart: cartFx })], null)
-    await provider.addToCart([{ merchandiseId: variantFx.id, quantity: 1 }])
-    expect((await provider.getCart())?.id).toBe(CART_ID)
+  it('null storage: getCart/getCheckoutUrl null without fetching, mutations throw CONFIG', async () => {
+    const { provider, calls } = make([], null)
+    expect(await provider.getCart()).toBeNull()
+    expect(await provider.getCheckoutUrl()).toBeNull()
+    for (const call of [
+      () => provider.addToCart([{ merchandiseId: variantFx.id, quantity: 1 }]),
+      () => provider.updateCartLines([{ id: 'x', quantity: 1 }]),
+      () => provider.removeCartLines(['x']),
+    ]) {
+      await expect(call()).rejects.toMatchObject({ code: 'CONFIG' })
+    }
+    expect(calls).toHaveLength(0)
+  })
+
+  it('SSR default (no window) behaves as null storage', async () => {
+    expect(typeof window).toBe('undefined')
+    const f = fakeFetch([])
+    const provider = createShopifyProvider({ domain: 'test.myshopify.com', token: 'tok', fetch: f.fn })
+    expect(await provider.getCart()).toBeNull()
+    await expect(provider.addToCart([{ merchandiseId: variantFx.id, quantity: 1 }])).rejects.toMatchObject({ code: 'CONFIG' })
+    expect(f.calls).toHaveLength(0)
   })
 
   it('survives storage that throws', async () => {

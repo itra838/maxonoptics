@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { loadCatalog, type SeedProduct } from '../../lib/commerce/catalog-schema'
+import { deriveProductTags } from '../../lib/commerce/catalog-tags'
 import { OPTICS_METAFIELDS } from '../../lib/commerce/optics'
 import {
   buildHeader,
@@ -46,6 +47,7 @@ describe('header', () => {
     }
     expect(h).toContain('Aperture (mm) (product.metafields.optics.aperture_mm)')
     expect(h.length).toBe(SHOPIFY_BASE_COLUMNS.length + 26)
+    expect(h[h.indexOf('SKU') + 1]).toBe('Variant Barcodes')
   })
   it('has no duplicates', () => {
     expect(new Set(h).size).toBe(h.length)
@@ -102,6 +104,15 @@ describe('productToRows', () => {
     const tags = productToRows(p)[0]['Tags'].split(', ')
     expect(tags.filter((t) => t === 'pillar:solar')).toHaveLength(1)
     expect(tags).toContain('final-sale')
+  })
+  it('Tags match deriveProductTags (sku tags) and barcode column is filled or blank', () => {
+    const base = byHandle('lunt-ls60mt')
+    const p: SeedProduct = { ...base, variants: [{ ...base.variants[0], barcode: '0123456789012' }, ...base.variants.slice(1)] }
+    const rows = productToRows(p)
+    expect(rows[0]['Tags']).toBe(deriveProductTags(p).join(', '))
+    expect(rows[0]['Tags']).toContain(`sku:${p.variants[0].sku}`)
+    expect(rows[0]['Variant Barcodes']).toBe('0123456789012')
+    expect(productToRows(base)[0]['Variant Barcodes']).toBe('')
   })
   it('extra images get their own rows', () => {
     const base = byHandle('lunt-ls60mt')
