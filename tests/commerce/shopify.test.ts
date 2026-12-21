@@ -15,7 +15,7 @@ const CHECKOUT = 'https://test.myshopify.com/cart/c/abc?key=xyz'
 interface Recorded {
   url: string
   init: RequestInit
-  body: { query: string; variables: Record<string, any> }
+  body: { query: string; variables: { input: { lines: unknown[] }; lines: Record<string, unknown>[] } & Record<string, unknown> }
 }
 
 type Reply = { data?: unknown; errors?: unknown } | { status: number } | Error
