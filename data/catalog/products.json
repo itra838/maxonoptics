@@ -1,0 +1,1002 @@
+[
+  {
+    "handle": "zwo-seestar-s30-pro",
+    "title": "ZWO Seestar S30 Pro",
+    "vendor": "ZWO",
+    "productType": "Telescope",
+    "pillar": "telescopes",
+    "descriptionHtml": "<p>An entry smart telescope for automated, live-stacked electronically assisted astronomy from light-polluted yards and while traveling.</p>",
+    "tags": [
+      "smart-telescope",
+      "eaa",
+      "pillar:telescopes"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "ZWO-SEESTAR-S30-PRO",
+        "title": "Default Title",
+        "price": "664.00",
+        "compareAtPrice": "699.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "optical_design": "Smart Telescope",
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "zwo-seestar-s50-pro",
+    "title": "ZWO Seestar S50 Pro",
+    "vendor": "ZWO",
+    "productType": "Telescope",
+    "pillar": "telescopes",
+    "descriptionHtml": "<p>An entry smart telescope for automated, live-stacked electronically assisted astronomy from light-polluted yards and while traveling.</p>",
+    "tags": [
+      "smart-telescope",
+      "eaa",
+      "pillar:telescopes"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-ZWO-SEESTAR-S50-PRO",
+        "title": "Default Title",
+        "price": "999.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "optical_design": "Smart Telescope",
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "apertura-ad8-dobsonian",
+    "title": "Apertura AD8 8\" Dobsonian",
+    "vendor": "Apertura",
+    "productType": "Telescope",
+    "pillar": "telescopes",
+    "descriptionHtml": "<p>A visual Dobsonian for backyard beginners who want maximum aperture per dollar.</p>",
+    "tags": [
+      "dobsonian",
+      "visual",
+      "pillar:telescopes"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "APT-AD8",
+        "title": "Default Title",
+        "price": "649.95",
+        "compareAtPrice": "699.95",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "optical_design": "Newtonian/Dobsonian",
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "sky-watcher-heritage-150-f5",
+    "title": "Sky-Watcher Heritage 150 f/5",
+    "vendor": "Sky-Watcher",
+    "productType": "Telescope",
+    "pillar": "telescopes",
+    "descriptionHtml": "<p>A tabletop Dobsonian for backyard beginners who want maximum aperture per dollar.</p>",
+    "tags": [
+      "dobsonian",
+      "tabletop",
+      "visual",
+      "pillar:telescopes"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-SKW-HERITAGE-150",
+        "title": "Default Title",
+        "price": "309.00",
+        "compareAtPrice": "355.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "optical_design": "Newtonian/Dobsonian",
+      "aperture_mm": 150,
+      "focal_ratio": 5,
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "askar-71f-quadruplet",
+    "title": "Askar 71F Quadruplet",
+    "vendor": "Askar",
+    "productType": "Telescope",
+    "pillar": "telescopes",
+    "descriptionHtml": "<p>A flat-field imaging refractor with built-in flattening, for wide-field deep-sky astrophotography without external backfocus math.</p>",
+    "tags": [
+      "refractor",
+      "flat-field",
+      "astrograph",
+      "pillar:telescopes"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-ASK-71F",
+        "title": "Default Title",
+        "price": "569.05",
+        "compareAtPrice": "599.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "optical_design": "Refractor APO Petzval",
+      "aperture_mm": 71,
+      "backfocus_required_mm": "Built-In",
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "askar-91f",
+    "title": "Askar 91F",
+    "vendor": "Askar",
+    "productType": "Telescope",
+    "pillar": "telescopes",
+    "descriptionHtml": "<p>A flat-field imaging refractor with built-in flattening, for wide-field deep-sky astrophotography without external backfocus math.</p>",
+    "tags": [
+      "refractor",
+      "flat-field",
+      "astrograph",
+      "pillar:telescopes"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-ASK-91F",
+        "title": "Default Title",
+        "price": "949.05",
+        "compareAtPrice": "999.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "optical_design": "Refractor APO Petzval",
+      "aperture_mm": 91,
+      "backfocus_required_mm": "Built-In",
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "william-optics-cat-a-51-wifd",
+    "title": "William Optics Cat A-51 WIFD",
+    "vendor": "William Optics",
+    "productType": "Telescope",
+    "pillar": "telescopes",
+    "descriptionHtml": "<p>A flat-field imaging refractor with built-in flattening, for wide-field deep-sky astrophotography without external backfocus math.</p>",
+    "tags": [
+      "refractor",
+      "flat-field",
+      "astrograph",
+      "pillar:telescopes"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-WO-CAT51-WIFD",
+        "title": "Default Title",
+        "price": "720.10",
+        "compareAtPrice": "758.00",
+        "inventoryQuantity": 0
+      }
+    ],
+    "optics": {
+      "optical_design": "Refractor APO Petzval",
+      "aperture_mm": 51,
+      "backfocus_required_mm": "Built-In",
+      "inventory_status_mode": "more_on_way"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "askar-sqa70",
+    "title": "Askar SQA70",
+    "vendor": "Askar",
+    "productType": "Telescope",
+    "pillar": "telescopes",
+    "descriptionHtml": "<p>A flat-field imaging refractor with built-in flattening, for wide-field deep-sky astrophotography without external backfocus math.</p>",
+    "tags": [
+      "refractor",
+      "flat-field",
+      "astrograph",
+      "pillar:telescopes"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-ASK-SQA70",
+        "title": "Default Title",
+        "price": "1515.25",
+        "compareAtPrice": "1595.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "optical_design": "Refractor APO Petzval",
+      "aperture_mm": 70,
+      "backfocus_required_mm": "Built-In",
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "zwo-asi678mc",
+    "title": "ZWO ASI678MC",
+    "vendor": "ZWO",
+    "productType": "Astrophotography Camera",
+    "pillar": "astrophotography",
+    "descriptionHtml": "<p>A planetary and guide camera for high-frame-rate capture and autoguiding.</p>",
+    "tags": [
+      "planetary-camera",
+      "color-camera",
+      "pillar:astrophotography"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-ZWO-ASI678MC",
+        "title": "Default Title",
+        "price": "299.00",
+        "compareAtPrice": "349.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "camera_type": "One-Shot Color (OSC)",
+      "sensor_model": "IMX678",
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "zwo-asiair-plus-256gb",
+    "title": "ZWO ASIAIR Plus 256GB",
+    "vendor": "ZWO",
+    "productType": "Astrophotography Controller",
+    "pillar": "astrophotography",
+    "descriptionHtml": "<p>A wireless imaging controller for rig control and automation.</p>",
+    "tags": [
+      "controller",
+      "wireless-control",
+      "pillar:astrophotography"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-ZWO-ASIAIR-PLUS-256",
+        "title": "Default Title",
+        "price": "319.00",
+        "compareAtPrice": "399.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "zwo-asi585mc-pro",
+    "title": "ZWO ASI585MC Pro",
+    "vendor": "ZWO",
+    "productType": "Astrophotography Camera",
+    "pillar": "astrophotography",
+    "descriptionHtml": "<p>An entry cooled one-shot-color camera for deep-sky imaging with a compact sensor and zero amp glow.</p>",
+    "tags": [
+      "cooled-camera",
+      "color-camera",
+      "pillar:astrophotography"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-ZWO-ASI585MC-PRO",
+        "title": "Default Title",
+        "price": "479.00",
+        "compareAtPrice": "599.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "camera_type": "One-Shot Color (OSC)",
+      "cooling": "Cooled Two-Stage TEC",
+      "sensor_model": "IMX585",
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "zwo-asi533mc-pro",
+    "title": "ZWO ASI533MC Pro",
+    "vendor": "ZWO",
+    "productType": "Astrophotography Camera",
+    "pillar": "astrophotography",
+    "descriptionHtml": "<p>An entry cooled one-shot-color camera for deep-sky imaging with a 1\" square sensor and zero amp glow.</p>",
+    "tags": [
+      "cooled-camera",
+      "color-camera",
+      "pillar:astrophotography"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-ZWO-ASI533MC-PRO",
+        "title": "Default Title",
+        "price": "719.00",
+        "compareAtPrice": "799.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "camera_type": "One-Shot Color (OSC)",
+      "cooling": "Cooled Two-Stage TEC",
+      "sensor_model": "IMX533",
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "zwo-asi2600mc-pro",
+    "title": "ZWO ASI2600MC Pro",
+    "vendor": "ZWO",
+    "productType": "Astrophotography Camera",
+    "pillar": "astrophotography",
+    "descriptionHtml": "<p>An APS-C cooled one-shot-color camera for amateur deep-sky imaging.</p>",
+    "tags": [
+      "cooled-camera",
+      "color-camera",
+      "aps-c",
+      "pillar:astrophotography"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-ZWO-ASI2600MC-PRO",
+        "title": "Default Title",
+        "price": "1349.00",
+        "compareAtPrice": "1499.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "camera_type": "One-Shot Color (OSC)",
+      "cooling": "Cooled Two-Stage TEC",
+      "sensor_model": "IMX571",
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "zwo-asi2600mm-pro-v2",
+    "title": "ZWO ASI2600MM Pro V2",
+    "vendor": "ZWO",
+    "productType": "Astrophotography Camera",
+    "pillar": "astrophotography",
+    "descriptionHtml": "<p>An APS-C cooled monochrome camera for amateur deep-sky imaging.</p>",
+    "tags": [
+      "cooled-camera",
+      "mono-camera",
+      "aps-c",
+      "pillar:astrophotography"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-ZWO-ASI2600MM-PRO-V2",
+        "title": "Default Title",
+        "price": "1799.00",
+        "compareAtPrice": "1999.00",
+        "inventoryQuantity": 0
+      }
+    ],
+    "optics": {
+      "camera_type": "Monochrome",
+      "cooling": "Cooled Two-Stage TEC",
+      "sensor_model": "IMX571",
+      "inventory_status_mode": "more_on_way"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "sky-watcher-az-gti",
+    "title": "Sky-Watcher AZ-GTi",
+    "vendor": "Sky-Watcher",
+    "productType": "Mount",
+    "pillar": "mounts",
+    "descriptionHtml": "<p>An entry alt-az GoTo mount for light visual and solar setups.</p>",
+    "tags": [
+      "goto-mount",
+      "alt-az",
+      "pillar:mounts"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-SKW-AZGTI",
+        "title": "Default Title",
+        "price": "439.00",
+        "compareAtPrice": "525.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "mount_drive": "Alt-Az GoTo",
+      "payload_no_cw_lbs": 11,
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "sky-watcher-star-adventurer-gti-kit",
+    "title": "Sky-Watcher Star Adventurer GTi Kit",
+    "vendor": "Sky-Watcher",
+    "productType": "Mount",
+    "pillar": "mounts",
+    "descriptionHtml": "<p>An entry star tracker and light GoTo mount for portable astrophotography.</p>",
+    "tags": [
+      "star-tracker",
+      "goto-mount",
+      "pillar:mounts"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-SKW-SA-GTI-KIT",
+        "title": "Default Title",
+        "price": "679.00",
+        "compareAtPrice": "830.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "mount_drive": "Star Tracker",
+      "payload_no_cw_lbs": 11,
+      "head_weight_lbs": 5.6,
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "sky-watcher-eq6-r-pro",
+    "title": "Sky-Watcher EQ6-R Pro",
+    "vendor": "Sky-Watcher",
+    "productType": "Mount",
+    "pillar": "mounts",
+    "descriptionHtml": "<p>A classic workhorse German equatorial mount for mid-tier astrophotography rigs.</p>",
+    "tags": [
+      "gem",
+      "equatorial-mount",
+      "pillar:mounts"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-SKW-EQ6R-PRO",
+        "title": "Default Title",
+        "price": "1899.00",
+        "compareAtPrice": "2250.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "head_weight_lbs": 38,
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "sky-watcher-wave-150i-pro-head",
+    "title": "Sky-Watcher Wave 150i Pro Head",
+    "vendor": "Sky-Watcher",
+    "productType": "Mount",
+    "pillar": "mounts",
+    "descriptionHtml": "<p>A heavy-duty strain-wave (harmonic) mount head for larger imaging rigs.</p>",
+    "tags": [
+      "harmonic-mount",
+      "strain-wave",
+      "pillar:mounts"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-SKW-WAVE-150I",
+        "title": "Default Title",
+        "price": "2299.00",
+        "compareAtPrice": "2495.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "mount_drive": "Harmonic / Strain-Wave",
+      "payload_no_cw_lbs": 33,
+      "payload_with_cw_lbs": 55,
+      "head_weight_lbs": 12.8,
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "zwo-am5n-tc40-tripod",
+    "title": "ZWO AM5N + TC40 Tripod",
+    "vendor": "ZWO",
+    "productType": "Mount",
+    "pillar": "mounts",
+    "descriptionHtml": "<p>A heavy-duty strain-wave (harmonic) mount supplied with the TC40 tripod.</p>",
+    "tags": [
+      "harmonic-mount",
+      "strain-wave",
+      "tripod-included",
+      "pillar:mounts"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-ZWO-AM5N-TC40",
+        "title": "Default Title",
+        "price": "1999.00",
+        "compareAtPrice": "2299.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "mount_drive": "Harmonic / Strain-Wave",
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "touptek-atlas-sh20",
+    "title": "ToupTek ATLAS SH20",
+    "vendor": "ToupTek",
+    "productType": "Mount",
+    "pillar": "mounts",
+    "descriptionHtml": "<p>A heavy-duty strain-wave (harmonic) mount. Pre-order pricing is subject to tariff and manufacturer price confirmation.</p>",
+    "tags": [
+      "harmonic-mount",
+      "strain-wave",
+      "pre-order",
+      "pillar:mounts"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-TTK-ATLAS-SH20",
+        "title": "Default Title",
+        "price": "2299.00",
+        "compareAtPrice": "2499.00",
+        "inventoryQuantity": 0
+      }
+    ],
+    "optics": {
+      "mount_drive": "Harmonic / Strain-Wave",
+      "inventory_status_mode": "pre_order"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "baader-mark-ii-2in-cool-ceramic-herschel-photo",
+    "title": "Baader Mark II 2\" Cool-Ceramic Herschel (Photo)",
+    "vendor": "Baader Planetarium",
+    "productType": "Solar Filter",
+    "pillar": "solar",
+    "descriptionHtml": "<p>A 2\" Herschel wedge for white-light solar viewing, rated for refractors up to 150mm aperture. Not for use on reflectors or SCTs.</p>",
+    "tags": [
+      "herschel-wedge",
+      "white-light",
+      "solar-safety",
+      "pillar:solar"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-BAA-HERSCHEL-2-PHOTO",
+        "title": "Default Title",
+        "price": "750.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "solar_wavelength": "White Light / Continuum",
+      "compatible_optics": "Refractors Only",
+      "max_refractor_aperture_mm": 150,
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "lunt-ls60mt",
+    "title": "Lunt LS60MT",
+    "vendor": "Lunt Solar Systems",
+    "productType": "Solar Telescope",
+    "pillar": "solar",
+    "descriptionHtml": "<p>A day/night modular H-alpha solar telescope that converts to a nighttime refractor. Lunt units are frequently built to order.</p>",
+    "tags": [
+      "h-alpha",
+      "solar-telescope",
+      "day-night",
+      "pillar:solar"
+    ],
+    "options": {
+      "name": "Configuration",
+      "values": [
+        "Standard",
+        "Enhanced",
+        "Premium DS"
+      ]
+    },
+    "variants": [
+      {
+        "sku": "MXO-LUN-LS60MT-STD",
+        "title": "Standard",
+        "optionValue": "Standard",
+        "price": "1795.00",
+        "inventoryQuantity": 0
+      },
+      {
+        "sku": "MXO-LUN-LS60MT-ENH",
+        "title": "Enhanced",
+        "optionValue": "Enhanced",
+        "price": "1995.00",
+        "inventoryQuantity": 0
+      },
+      {
+        "sku": "MXO-LUN-LS60MT-PDS",
+        "title": "Premium DS",
+        "optionValue": "Premium DS",
+        "price": "2995.00",
+        "inventoryQuantity": 0
+      }
+    ],
+    "optics": {
+      "solar_wavelength": "H-Alpha",
+      "compatible_optics": "Dedicated Solar Scope",
+      "aperture_mm": 60,
+      "inventory_status_mode": "built_to_order",
+      "inventory_eta": "4–8 Weeks"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "sky-watcher-heliostar-76ha",
+    "title": "Sky-Watcher Heliostar 76Ha",
+    "vendor": "Sky-Watcher",
+    "productType": "Solar Telescope",
+    "pillar": "solar",
+    "descriptionHtml": "<p>An integrated H-alpha solar telescope, available as an OTA alone or with the SolarQuest auto-tracking mount.</p>",
+    "tags": [
+      "h-alpha",
+      "solar-telescope",
+      "pillar:solar"
+    ],
+    "mpn": "S11315",
+    "options": {
+      "name": "Configuration",
+      "values": [
+        "OTA",
+        "With SolarQuest"
+      ]
+    },
+    "variants": [
+      {
+        "sku": "SKW-S11315",
+        "title": "OTA",
+        "optionValue": "OTA",
+        "price": "3395.00",
+        "inventoryQuantity": 5
+      },
+      {
+        "sku": "MXO-SKW-HELIOSTAR76-SQ",
+        "title": "With SolarQuest",
+        "optionValue": "With SolarQuest",
+        "price": "3895.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "solar_wavelength": "H-Alpha",
+      "compatible_optics": "Dedicated Solar Scope",
+      "aperture_mm": 76,
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "optolong-l-extreme-2in-7nm",
+    "title": "Optolong L-eXtreme 2\" 7nm",
+    "vendor": "Optolong",
+    "productType": "Filter",
+    "pillar": "accessories",
+    "descriptionHtml": "<p>A 2\" dual-band narrowband filter for imaging nebulae from Bortle 6–9 light-polluted skies.</p>",
+    "tags": [
+      "narrowband-filter",
+      "dual-band",
+      "pillar:accessories"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "OTL-LXT-200",
+        "title": "Default Title",
+        "price": "296.00",
+        "compareAtPrice": "329.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "bandpass_nm": 7,
+      "thread_interface": [
+        "2\""
+      ],
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "antlia-alp-t-2in-5nm",
+    "title": "Antlia ALP-T 2\" 5nm",
+    "vendor": "Antlia",
+    "productType": "Filter",
+    "pillar": "accessories",
+    "descriptionHtml": "<p>A 2\" dual-band narrowband filter for imaging nebulae from Bortle 6–9 light-polluted skies.</p>",
+    "tags": [
+      "narrowband-filter",
+      "dual-band",
+      "pillar:accessories"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-ANT-ALPT-2",
+        "title": "Default Title",
+        "price": "380.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "bandpass_nm": 5,
+      "thread_interface": [
+        "2\""
+      ],
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "optolong-l-ultimate-2in-3nm",
+    "title": "Optolong L-Ultimate 2\" 3nm",
+    "vendor": "Optolong",
+    "productType": "Filter",
+    "pillar": "accessories",
+    "descriptionHtml": "<p>A 2\" dual-band narrowband filter for imaging nebulae from Bortle 6–9 light-polluted skies.</p>",
+    "tags": [
+      "narrowband-filter",
+      "dual-band",
+      "pillar:accessories"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-OTL-LULT-2",
+        "title": "Default Title",
+        "price": "377.00",
+        "compareAtPrice": "419.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "bandpass_nm": 3,
+      "thread_interface": [
+        "2\""
+      ],
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "zwo-gen2-magnetic-filter-drawer",
+    "title": "ZWO Gen 2 Magnetic Filter Drawer",
+    "vendor": "ZWO",
+    "productType": "Adapter",
+    "pillar": "accessories",
+    "descriptionHtml": "<p>A magnetic filter drawer that attaches to a camera in either an M42 or M54 thread.</p>",
+    "tags": [
+      "filter-drawer",
+      "magnetic",
+      "pillar:accessories"
+    ],
+    "options": {
+      "name": "Thread",
+      "values": [
+        "M42",
+        "M54"
+      ]
+    },
+    "variants": [
+      {
+        "sku": "MXO-ZWO-FD2-M42",
+        "title": "M42",
+        "optionValue": "M42",
+        "price": "71.00",
+        "compareAtPrice": "79.00",
+        "inventoryQuantity": 5
+      },
+      {
+        "sku": "MXO-ZWO-FD2-M54",
+        "title": "M54",
+        "optionValue": "M54",
+        "price": "71.00",
+        "compareAtPrice": "79.00",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "thread_interface": [
+        "M42",
+        "M54"
+      ],
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "apertura-5a-ac-adapter-12v",
+    "title": "Apertura 5A AC Adapter (12V)",
+    "vendor": "Apertura",
+    "productType": "Power",
+    "pillar": "accessories",
+    "descriptionHtml": "<p>A 12V 5A AC power supply for cooled cameras, which ship without an AC power brick.</p>",
+    "tags": [
+      "power-supply",
+      "12v",
+      "pillar:accessories"
+    ],
+    "options": null,
+    "variants": [
+      {
+        "sku": "MXO-APT-5A-AC",
+        "title": "Default Title",
+        "price": "49.95",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  },
+  {
+    "handle": "celestron-powertank-lithium-pro",
+    "title": "Celestron PowerTank Lithium Pro (158.74 Wh)",
+    "vendor": "Celestron",
+    "productType": "Power",
+    "pillar": "accessories",
+    "descriptionHtml": "<p>A portable lithium power tank for field use. At over 100 Wh it ships by US ground only under UN3480 hazmat rules.</p>",
+    "tags": [
+      "portable-power",
+      "lithium",
+      "hazmat",
+      "pillar:accessories"
+    ],
+    "mpn": "18768",
+    "options": null,
+    "variants": [
+      {
+        "sku": "PAOA-CE-18768",
+        "title": "Default Title",
+        "price": "219.95",
+        "inventoryQuantity": 5
+      }
+    ],
+    "optics": {
+      "battery_capacity_wh": 158.74,
+      "battery_un_number": "UN3480",
+      "inventory_status_mode": "in_stock"
+    },
+    "images": [],
+    "sources": [
+      "docs/research/market-research.md#3"
+    ]
+  }
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "handle": "telescopes",
+    "title": "Telescopes",
+    "description": "Visual Dobsonians, flat-field imaging refractors and smart telescopes for US stargazers and astrophotographers.",
+    "seo": {
+      "title": "Telescopes | MaxonOptics",
+      "description": "Shop Dobsonians, imaging refractors and smart telescopes from authorized US brands, shipped within the USA."
+    }
+  },
+  {
+    "handle": "astrophotography",
+    "title": "Astrophotography",
+    "description": "Planetary and cooled deep-sky cameras plus wireless controllers for US astrophotographers.",
+    "seo": {
+      "title": "Astrophotography Cameras & Controllers | MaxonOptics",
+      "description": "Shop planetary and cooled deep-sky cameras and ASIAIR controllers, shipped within the USA."
+    }
+  },
+  {
+    "handle": "mounts",
+    "title": "Mounts",
+    "description": "Star trackers, GoTo mounts and harmonic strain-wave mounts for visual and imaging rigs.",
+    "seo": {
+      "title": "Telescope Mounts | MaxonOptics",
+      "description": "Shop star trackers, GoTo mounts and harmonic strain-wave mounts, shipped within the USA."
+    }
+  },
+  {
+    "handle": "solar",
+    "title": "Solar",
+    "description": "H-alpha solar telescopes and Herschel wedges for safe solar observing.",
+    "seo": {
+      "title": "Solar Telescopes & Wedges | MaxonOptics",
+      "description": "Shop H-alpha solar telescopes and Herschel wedges, shipped within the USA."
+    }
+  },
+  {
+    "handle": "accessories",
+    "title": "Accessories",
+    "description": "Narrowband filters, filter drawers and power supplies for imaging rigs.",
+    "seo": {
+      "title": "Astronomy Accessories | MaxonOptics",
+      "description": "Shop narrowband filters, filter drawers and portable power for astronomy, shipped within the USA."
+    }
+  }
+]
