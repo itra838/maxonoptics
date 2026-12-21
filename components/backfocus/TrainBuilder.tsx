@@ -9,7 +9,7 @@ import {
   CATALOG, CUSTOM, KIND_LABEL, MAX_GLASS, MAX_SLOTS, MIDDLE_KINDS, STARTERS, addSlot, defaultHost, findCorrector, findFilter, findPart, moveSlot, newUid, removeSlot, starterState,
   type GlassState, type SlotState, type StarterId, type TrainState,
 } from '@/lib/backfocus/catalog'
-import { LIMITS, THREADS } from '@/lib/backfocus/permalink'
+import { LIMITS, THREADS, matchStarter } from '@/lib/backfocus/permalink'
 import { signed } from '@/lib/backfocus/records'
 import { updateTrain } from '@/lib/backfocus/train-store'
 import { letter } from './BenchSchematic'
@@ -284,6 +284,7 @@ const SHOWN_ELSEWHERE: FindingCode[] = ['thread-mismatch', 'gender-clash']
 
 export function TrainBuilder({ state, train, analysis }: { state: TrainState; train: OpticalTrain; analysis: TrainAnalysis }) {
   const [dragUid, setDragUid] = useState<string | null>(null)
+  const starter = matchStarter(state)
   const [announcement, setAnnouncement] = useState('')
   const { list, arm } = useRowGlide(state.slots.map((s) => s.uid).join())
 
@@ -361,8 +362,8 @@ export function TrainBuilder({ state, train, analysis }: { state: TrainState; tr
     <section className="bf-builder" aria-labelledby="train-h">
       <div className="bf-section-head">
         <h2 id="train-h">Optical train</h2>
-        <Select label="Start from an example" value="" onChange={(v) => v && updateTrain(() => starterState(v as StarterId))} className="bf-starter">
-          <option value="">Start from an example</option>
+        <Select showLabel label="Start from an example" value={starter ?? ''} onChange={(v) => v && updateTrain(() => starterState(v as StarterId))} className="bf-starter">
+          {starter === null && <option value="">Your own train</option>}
           {STARTERS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </Select>
       </div>

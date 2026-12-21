@@ -5,7 +5,7 @@ import { analyzeTrain } from '@/lib/astronomy/backfocus'
 import {
   CATALOG, STARTERS, addSlot, moveSlot, removeSlot, resolveTrain, starterState, type TrainState,
 } from '@/lib/backfocus/catalog'
-import { decodeTrain, encodeTrain } from '@/lib/backfocus/permalink'
+import { decodeTrain, encodeTrain, matchStarter } from '@/lib/backfocus/permalink'
 import { REFERENCE_SHELF } from '@/lib/backfocus/reference-shelf'
 
 const Port = z.strictObject({
@@ -136,6 +136,17 @@ describe('permalink', () => {
   it('says so when the link was saved against another catalog revision', () => {
     const q = encodeTrain(starterState('color')).replace(CATALOG.revision, '2020-01-01')
     expect(decodeTrain(`?${q}`)!.issues.join(' ')).toContain('2020-01-01')
+  })
+})
+
+describe('matchStarter', () => {
+  it.each(STARTERS.map((s) => s.id))('names the %s example, also after a permalink round trip', (id) => {
+    expect(matchStarter(starterState(id))).toBe(id)
+    expect(matchStarter(decodeTrain(encodeTrain(starterState(id)))!.state)).toBe(id)
+  })
+  it('names no example once the train is edited', () => {
+    const s = starterState('color')
+    expect(matchStarter({ ...s, slots: s.slots.map((x, i) => (i === 0 ? { ...x, measuredMm: 16.4 } : x)) })).toBeNull()
   })
 })
 

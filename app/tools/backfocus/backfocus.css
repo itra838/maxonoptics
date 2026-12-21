@@ -208,7 +208,7 @@
 .bf-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px 40px; padding-block: 20px; }
 .bf-add { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; }
 .bf-add .bf-stack { width: 250px; }
-.bf-starter { width: 220px; }
+.bf-starter { width: 320px; }
 
 .bf-glass-editor { margin-top: 36px; border-top: 1px solid var(--hair); padding-top: 18px; }
 .bf-glass-editor li { border-bottom: 1px solid var(--hair); padding-block: 16px; }
@@ -338,7 +338,8 @@
   .bf-glass-note { margin-left: 0; }
   .bf-glass-editor .bf-row-finding { padding-left: 0; }
   .bf-add, .bf-add .bf-stack, .bf-add .bf-btn { width: 100%; }
-  .bf-starter { width: 190px; }
+  .bf-section-head:has(.bf-starter) { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 20px; }
+  .bf-starter { width: 100%; }
   .bf-ruler .fine { display: none; }
   .bf-ledger { grid-template-columns: minmax(0, 1fr); }
   .bf-drawer summary { flex-wrap: wrap; position: relative; padding-right: 32px; gap: 0 16px; padding-block: 14px; }

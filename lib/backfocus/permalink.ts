@@ -4,8 +4,8 @@
 // clamped, because anyone can write a link.
 import type { Gender, PartKind, Port, ThreadName } from '@/lib/astronomy/backfocus'
 import {
-  CATALOG, CUSTOM, MAX_GLASS, MAX_SLOTS, MIDDLE_KINDS, defaultHost, findCorrector, findFilter, findPart, newUid,
-  type GlassState, type SlotState, type TrainState,
+  CATALOG, CUSTOM, MAX_GLASS, MAX_SLOTS, MIDDLE_KINDS, STARTERS, defaultHost, findCorrector, findFilter, findPart, newUid, starterState,
+  type GlassState, type SlotState, type StarterId, type TrainState,
 } from './catalog'
 
 const VERSION = '1'
@@ -46,6 +46,12 @@ export function encodeTrain(s: TrainState): string {
     ])}`),
     `g=${s.method}`, `b=${s.basis}`,
   ].join('&')
+}
+
+/** The example this train still equals, or null once anything has been changed. */
+export function matchStarter(s: TrainState): StarterId | null {
+  const now = encodeTrain(s)
+  return STARTERS.find((x) => encodeTrain(starterState(x.id)) === now)?.id ?? null
 }
 
 function split(value: string): { item: string; fields: Map<string, string> } {
