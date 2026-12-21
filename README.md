@@ -34,7 +34,7 @@ Some backfocus figures come from retailer listings or forum reports and are mark
 | --- | --- |
 | `npm run build`, then `npm start` | Production build, then run it |
 | `npm test` | Run the tests |
-| `npm run typecheck` | Check the types |
+| `npm run typecheck` | Check the types (run `npm run dev` or `npm run build` once first) |
 | `npm run lint` | Lint the code |
 
 ## Data and image credits
@@ -43,7 +43,7 @@ These belong to their owners and keep their own terms.
 
 - **Stars and constellations:** [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn, BSD 3-Clause. The licence is in [data/astronomy/LICENSE-d3-celestial.txt](data/astronomy/LICENSE-d3-celestial.txt).
 - **Sky viewer:** [Aladin Lite](https://aladin.cds.unistra.fr/AladinLite/) by CDS, Strasbourg, LGPL-3.0, loaded unmodified from the CDS servers. Its logo must stay visible.
-- **Sky surveys:** Pan-STARRS1 DR1 (STScI/MAST); DSS2 (STScI/Caltech/AAO/ROE, CC BY-NC-SA, **non-commercial use only**); 2MASS (UMass/IPAC-Caltech, NASA/NSF). The images are streamed from CDS and are not stored in this repository.
+- **Sky surveys:** Pan-STARRS1 DR1 (STScI/MAST) and 2MASS (UMass/IPAC-Caltech, NASA/NSF). The images are streamed from CDS and are not stored in this repository.
 - **Object summaries and images:** [Wikipedia](https://en.wikipedia.org). Text is CC BY-SA; each image has its own licence on its file page.
 - **Weather and place search:** [Open-Meteo](https://open-meteo.com) (data CC BY 4.0; the free service is for non-commercial use), [7Timer!](https://www.7timer.info) and [Zippopotam.us](https://www.zippopotam.us).
 - **Sun, Moon and planet positions:** [Astronomy Engine](https://github.com/cosinekitty/astronomy), MIT.
