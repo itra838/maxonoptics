@@ -1,7 +1,15 @@
 import type { Money } from './types'
 
-export function toCents(m: Money): number {
-  return Math.round(parseFloat(m.amount) * 100)
+const DECIMAL = /^-?\d+(\.\d{1,2})?$/
+
+/** Parses a decimal string (or Money) to integer cents without floats. Throws RangeError on invalid input. */
+export function toCents(m: Money | string): number {
+  const amount = typeof m === 'string' ? m : m.amount
+  if (!DECIMAL.test(amount)) throw new RangeError(`Invalid money amount: ${amount}`)
+  const neg = amount.startsWith('-')
+  const [whole, frac = ''] = (neg ? amount.slice(1) : amount).split('.')
+  const cents = Number(whole) * 100 + Number(frac.padEnd(2, '0'))
+  return neg ? -cents : cents
 }
 
 export function fromCents(c: number): Money {

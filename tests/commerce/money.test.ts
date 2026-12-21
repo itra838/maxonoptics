@@ -15,6 +15,13 @@ describe('money', () => {
     expect(sumMoney([]).amount).toBe('0.00')
     expect(multiplyMoney(m('649.95'), 3).amount).toBe('1949.85')
   })
+  it('parses decimal strings without floats', () => {
+    expect(toCents('1949.85')).toBe(194985)
+    expect(toCents('5')).toBe(500)
+    expect(toCents('5.5')).toBe(550)
+    expect(() => toCents('1.005')).toThrow(RangeError)
+    expect(() => toCents('abc')).toThrow(RangeError)
+  })
   it('formats USD', () => {
     expect(formatMoney(m('1949.85'))).toBe('$1,949.85')
     expect(formatMoney(m('5'))).toBe('$5.00')

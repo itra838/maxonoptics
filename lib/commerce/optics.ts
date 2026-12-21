@@ -166,11 +166,16 @@ export interface ShippingSummary {
 
 export function getShippingSummary(cart: Cart, thresholdUsd: string | undefined): ShippingSummary {
   const groundOnly = cart.lines.nodes.some((l) => getComplianceFlags(l.merchandise.product.optics).hazmatGroundOnly)
-  const n = thresholdUsd && thresholdUsd.trim() !== '' ? Number(thresholdUsd) : NaN
-  if (!Number.isFinite(n) || n < 0) {
+  let thresholdCents = -1
+  try {
+    thresholdCents = toCents((thresholdUsd ?? '').trim())
+  } catch {
+    /* invalid or empty: treated as unset */
+  }
+  if (thresholdCents < 0) {
     return { usOnly: true, groundOnly, freeShippingThreshold: null, amountToFreeShipping: null }
   }
-  const threshold = fromCents(Math.round(n * 100))
+  const threshold = fromCents(thresholdCents)
   const remaining = Math.max(0, toCents(threshold) - toCents(cart.cost.subtotalAmount))
   return { usOnly: true, groundOnly, freeShippingThreshold: threshold, amountToFreeShipping: fromCents(remaining) }
 }
