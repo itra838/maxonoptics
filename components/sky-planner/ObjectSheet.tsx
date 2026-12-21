@@ -52,17 +52,21 @@ export function ObjectSheet({
   }, [])
 
   useEffect(() => {
-    const ac = new AbortController()
-    fetch(`/api/object-info?id=${encodeURIComponent(target.id)}`, { signal: ac.signal })
+    // A stale response (card closed, or retried) is ignored rather than aborted: aborting surfaces a
+    // harmless AbortError in the Next.js dev overlay, and the response is small and cached anyway.
+    let stale = false
+    fetch(`/api/object-info?id=${encodeURIComponent(target.id)}`)
       .then(async (r) => {
         const j = (await r.json()) as ObjectInfo & { error?: string }
         if (!r.ok || j.error) throw new Error(j.error ?? `HTTP ${r.status}`)
-        setLoad({ state: 'ok', info: j })
+        if (!stale) setLoad({ state: 'ok', info: j })
       })
       .catch((e: unknown) => {
-        if (!ac.signal.aborted) setLoad({ state: 'error', message: e instanceof Error ? e.message : 'Could not load' })
+        if (!stale) setLoad({ state: 'error', message: e instanceof Error ? e.message : 'Could not load' })
       })
-    return () => ac.abort()
+    return () => {
+      stale = true
+    }
   }, [target.id, attempt])
 
   const diff = imagingDifficulty(target)
