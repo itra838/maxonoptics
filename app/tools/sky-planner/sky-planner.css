@@ -361,3 +361,20 @@
     transition: opacity 150ms ease;
   }
 }
+
+/* Suite selector cards */
+.sp-suite-card {
+  transition: border-color 160ms ease, background-color 160ms ease, transform 140ms var(--sp-ease-out);
+}
+.sp-suite-card:active {
+  transform: scale(0.99);
+}
+.sp-suite-card:focus-visible {
+  outline: 2px solid var(--sp-accent-hi);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sp-suite-card:hover {
+    border-color: var(--sp-accent);
+  }
+}

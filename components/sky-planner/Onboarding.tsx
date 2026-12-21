@@ -1,6 +1,7 @@
 'use client'
 import { useMemo, useState, type ReactNode } from 'react'
-import { Camera, Crosshair, Eye, Loader2, LocateFixed, MapPin, Search } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft, Camera, Crosshair, Eye, Loader2, LocateFixed, MapPin, Search } from 'lucide-react'
 import { CAMERAS, EYEPIECES, TELESCOPES } from '@/lib/astronomy/catalog'
 import { defaultViewingTime, makeObserver } from '@/lib/astronomy/ephemeris'
 import { tonightNoon, formatDate, formatTime, fromLocalInputValue, isValidTimeZone, toLocalInputValue } from '@/lib/astronomy/time'
@@ -49,10 +50,15 @@ export function Onboarding({ initial, onDone, onCancel }: { initial: PlannerProf
       <div className="w-full max-w-[520px]">
         <div className="mb-8 flex items-center justify-between">
           <BrandLockup size="lg" />
-          {onCancel && (
+          {onCancel ? (
             <button type="button" className="sp-btn sp-btn-ghost sp-btn-sm" onClick={onCancel}>
               Cancel
             </button>
+          ) : (
+            <Link href="/tools" className="sp-btn sp-btn-ghost sp-btn-sm">
+              <ArrowLeft className="size-3.5" aria-hidden />
+              All tools
+            </Link>
           )}
         </div>
 
