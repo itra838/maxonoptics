@@ -1,0 +1,307 @@
+{
+  "hero": {
+    "alt": "A telescope with cameras and red and blue indicator lights under a sky full of stars",
+    "width": 1600,
+    "height": 1200
+  },
+  "dob-tabletop": {
+    "alt": "Small tabletop reflector telescope on a white swivel base",
+    "width": 1000,
+    "height": 750
+  },
+  "dob-classic": {
+    "alt": "White Dobsonian telescope on a white rocker box",
+    "width": 1000,
+    "height": 750
+  },
+  "dob-truss": {
+    "alt": "White truss-tube Dobsonian telescope on a lawn",
+    "width": 1000,
+    "height": 750
+  },
+  "dob-truss-large": {
+    "alt": "Large truss Dobsonian telescope with a black shroud on a wooden base",
+    "width": 1000,
+    "height": 750
+  },
+  "newtonian": {
+    "alt": "White Newtonian telescope on an equatorial mount at night",
+    "width": 1000,
+    "height": 750
+  },
+  "newtonian-black": {
+    "alt": "Black Newtonian telescope with white rings on a mount at dusk",
+    "width": 640,
+    "height": 480
+  },
+  "refractor-starter": {
+    "alt": "Blue refractor telescope on an alt-azimuth tripod",
+    "width": 1000,
+    "height": 750
+  },
+  "refractor-black": {
+    "alt": "Black refractor telescope on an equatorial mount",
+    "width": 1000,
+    "height": 750
+  },
+  "refractor-travel": {
+    "alt": "Short white refractor with a star diagonal on a gold alt-azimuth mount",
+    "width": 1000,
+    "height": 750
+  },
+  "refractor-tube": {
+    "alt": "White refractor tube with a black focuser",
+    "width": 1000,
+    "height": 750
+  },
+  "refractor-tube-out": {
+    "alt": "White refractor tube with its focuser drawn out",
+    "width": 1000,
+    "height": 750
+  },
+  "refractor-triplet": {
+    "alt": "White refractor on a German equatorial mount",
+    "width": 1000,
+    "height": 750
+  },
+  "refractor-pier": {
+    "alt": "Large white refractor on an equatorial mount and pier, outdoors",
+    "width": 1000,
+    "height": 750
+  },
+  "maksutov": {
+    "alt": "Cream Maksutov telescope with a finder on an equatorial mount",
+    "width": 1000,
+    "height": 750
+  },
+  "maksutov-large": {
+    "alt": "White Maksutov-Cassegrain telescope on an equatorial mount",
+    "width": 1000,
+    "height": 750
+  },
+  "sct": {
+    "alt": "Black Schmidt-Cassegrain telescope seen from the front, with two finders",
+    "width": 1000,
+    "height": 750
+  },
+  "sct-night": {
+    "alt": "Schmidt-Cassegrain telescope on a white equatorial mount at night",
+    "width": 1000,
+    "height": 750
+  },
+  "ritchey-chretien": {
+    "alt": "Looking into a carbon-fiber Ritchey-Chrétien telescope at its secondary mirror and baffles",
+    "width": 948,
+    "height": 711
+  },
+  "camera-cooled": {
+    "alt": "Red cooled astronomy camera behind a black filter wheel",
+    "width": 1000,
+    "height": 750
+  },
+  "filter-wheel": {
+    "alt": "Black electronic filter wheel between a red camera and a lens",
+    "width": 1000,
+    "height": 750
+  },
+  "guide-scope": {
+    "alt": "Black guide scope with a red guide camera and blue USB cable",
+    "width": 1000,
+    "height": 750
+  },
+  "mount-altaz": {
+    "alt": "Gold alt-azimuth mount head on a tripod",
+    "width": 960,
+    "height": 720
+  },
+  "mount-goto": {
+    "alt": "Black motorized mount on a steel tripod",
+    "width": 1000,
+    "height": 750
+  },
+  "mount-eq-manual": {
+    "alt": "Black equatorial mount with a counterweight and slow-motion knob",
+    "width": 1000,
+    "height": 750
+  },
+  "mount-eq-silver": {
+    "alt": "Silver German equatorial mount with counterweights",
+    "width": 1000,
+    "height": 750
+  },
+  "mount-eq-heavy": {
+    "alt": "Heavy white equatorial mount carrying a telescope at dusk",
+    "width": 1000,
+    "height": 750
+  },
+  "mount-observatory": {
+    "alt": "White observatory-class equatorial mount on a steel pier",
+    "width": 924,
+    "height": 693
+  },
+  "tripod": {
+    "alt": "Metal tripod against an orange wall",
+    "width": 1000,
+    "height": 750
+  },
+  "tripod-steel": {
+    "alt": "Steel telescope tripod standing on grass",
+    "width": 1000,
+    "height": 750
+  },
+  "counterweight": {
+    "alt": "Round black counterweight on a steel shaft",
+    "width": 640,
+    "height": 480
+  },
+  "solar-filter": {
+    "alt": "Telescope tube with a white-light solar film filter over the front",
+    "width": 1000,
+    "height": 750
+  },
+  "eclipse-viewers": {
+    "alt": "Black card eclipse viewers",
+    "width": 1000,
+    "height": 750
+  },
+  "binoculars": {
+    "alt": "Black binoculars",
+    "width": 1000,
+    "height": 750
+  },
+  "solar-telescope": {
+    "alt": "Small white and red solar telescope on a mount against a blue sky",
+    "width": 1000,
+    "height": 750
+  },
+  "solar-telescope-large": {
+    "alt": "White and red solar telescope on a tripod in daylight",
+    "width": 1000,
+    "height": 750
+  },
+  "filters-mounted": {
+    "alt": "Five small mounted filters standing in a row",
+    "width": 1000,
+    "height": 750
+  },
+  "filters-set": {
+    "alt": "Five threaded glass filters laid out in a row",
+    "width": 1000,
+    "height": 750
+  },
+  "filter-dark": {
+    "alt": "Dark 2-inch threaded filter on its case",
+    "width": 1000,
+    "height": 750
+  },
+  "filter-blue": {
+    "alt": "Round blue filter in a black threaded cell",
+    "width": 1000,
+    "height": 750
+  },
+  "filter-dichroic": {
+    "alt": "Coated glass reflecting pink and green",
+    "width": 716,
+    "height": 537
+  },
+  "filter-coated": {
+    "alt": "Round coated glass reflecting green and pink",
+    "width": 1000,
+    "height": 750
+  },
+  "spacers": {
+    "alt": "Black threaded spacer rings, stacked",
+    "width": 1000,
+    "height": 750
+  },
+  "spacers-three": {
+    "alt": "Three black threaded rings of different lengths",
+    "width": 1000,
+    "height": 750
+  },
+  "spacers-loose": {
+    "alt": "Three black threaded tubes on white",
+    "width": 1000,
+    "height": 750
+  },
+  "adapter-ring": {
+    "alt": "Thin black threaded adapter ring",
+    "width": 640,
+    "height": 480
+  },
+  "t-ring-steel": {
+    "alt": "Steel camera mount ring",
+    "width": 1000,
+    "height": 750
+  },
+  "t-ring-f": {
+    "alt": "Black and steel camera mount adapter",
+    "width": 1000,
+    "height": 750
+  },
+  "t-ring-black": {
+    "alt": "Black camera mount adapter with a steel face",
+    "width": 1000,
+    "height": 750
+  },
+  "eyepiece-plossl": {
+    "alt": "Black eyepiece with a rubber eyecup lying on its side",
+    "width": 1000,
+    "height": 750
+  },
+  "eyepiece-wide": {
+    "alt": "Black wide-field eyepiece with a chrome barrel",
+    "width": 1000,
+    "height": 750
+  },
+  "eyepiece-case": {
+    "alt": "Two eyepieces with chrome barrels standing side by side",
+    "width": 1000,
+    "height": 750
+  },
+  "barlow": {
+    "alt": "Black and chrome Barlow lens with a thumbscrew",
+    "width": 1000,
+    "height": 750
+  },
+  "diagonal": {
+    "alt": "Star diagonal with an eyepiece in the back of a refractor",
+    "width": 672,
+    "height": 504
+  },
+  "power-supply": {
+    "alt": "Black 12-volt bench power supply with red and black terminals",
+    "width": 1000,
+    "height": 750
+  },
+  "power-station": {
+    "alt": "Green portable power station with USB, DC and AC outlets",
+    "width": 1000,
+    "height": 750
+  },
+  "rig-city": {
+    "alt": "Imaging telescope pointed at the sky from a tennis court in a lit-up town",
+    "width": 1000,
+    "height": 750
+  },
+  "rig-first": {
+    "alt": "Compact imaging rig with a camera, filter wheel, guide scope and cables",
+    "width": 1000,
+    "height": 750
+  },
+  "rig-travel": {
+    "alt": "Small lens-based imaging rig with a red camera on a portable mount",
+    "width": 1000,
+    "height": 750
+  },
+  "rig-mono": {
+    "alt": "Telescope and cooled camera lit red, green and blue in front of the stars",
+    "width": 1000,
+    "height": 750
+  },
+  "sky-andromeda": {
+    "alt": "The Andromeda Galaxy among foreground stars",
+    "width": 1600,
+    "height": 636
+  }
+}

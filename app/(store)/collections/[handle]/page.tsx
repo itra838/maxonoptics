@@ -4,8 +4,10 @@ import { Suspense } from 'react'
 import { Crumbs } from '@/components/store/bits'
 import { CollectionLive, CollectionStatic } from '@/components/store/Collection'
 import { getItems, slim } from '@/components/store/data'
+import { Photo } from '@/components/store/Photo'
 import { getCommerce } from '@/lib/commerce'
 import { sortItems } from '@/lib/store/facets'
+import { photo, PILLAR_PHOTO } from '@/lib/store/photos'
 import { getSampleRatings } from '@/lib/store/reviews'
 
 const ALL = { title: 'All products', description: 'Every telescope, mount, camera and part we list, filtered by the specs that decide the fit.' }
@@ -29,8 +31,10 @@ async function CollectionPage({ handle }: { handle: string }) {
   return (
     <div className="wrap">
       <Crumbs trail={[{ href: '/', label: 'Home' }, { label: c.title }]} />
-      <h1 className="h-page">{c.title}</h1>
-      <p className="dim prose mb-6 mt-1">{c.description}</p>
+      <div className="night mb-6 grid overflow-hidden rounded-lg bg-[var(--night)] text-white sm:grid-cols-[1fr_minmax(0,42%)]">
+        <div className="self-center p-5 sm:p-7"><h1 className="h-page">{c.title}</h1><p className="prose mt-1.5 text-[var(--night-ink)]">{c.description}</p></div>
+        <div className="h-[170px] sm:h-[230px]"><Photo photo={photo(PILLAR_PHOTO[handle] ?? 'hero')} eager decorative className={handle === 'telescopes' ? 'object-top' : ''} sizes="(min-width: 640px) 42vw, 100vw" /></div>
+      </div>
       <Suspense fallback={<CollectionStatic collection={handle} items={items} ratings={ratings} />}><CollectionLive collection={handle} items={items} ratings={ratings} /></Suspense>
     </div>
   )

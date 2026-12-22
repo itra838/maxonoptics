@@ -1,6 +1,7 @@
 // One flat, serialisable view of a store product: everything the storefront and the fit engine read.
 // Facts come from the optics metafields first, then from the "Specifications" list in the description,
 // so the same rules work for the local catalog and for Shopify.
+import { photoFor } from './photos'
 import { getComplianceFlags, getInventoryStatus, type OpticsSpecs, type Product, type ProductVariant } from '@/lib/commerce'
 
 export type Kind =
@@ -43,7 +44,8 @@ export interface StoreItem {
   pillar: string
   tags: string[]
   placeholder: boolean
-  image: { url: string; alt: string } | null
+  /** A photo of the product, or on a placeholder a photo of the same kind of thing (it has `small`). */
+  image: { url: string; alt: string; small?: string; width?: number; height?: number } | null
   price: number
   priceMax: number
   was: number | null
@@ -239,6 +241,7 @@ export function toItem(p: Product): StoreItem {
   }))
   const cheapest = variants.reduce((a, b) => (b.price < a.price ? b : a))
   const best = [...variants].sort((a, b) => STOCK_ORDER.indexOf(a.stock.mode) - STOCK_ORDER.indexOf(b.stock.mode))[0]
+  const tags = p.tags.filter((t) => !/^(pillar|sku|shipping):|^placeholder$/.test(t))
   return {
     handle: p.handle,
     title: p.title,
@@ -246,9 +249,9 @@ export function toItem(p: Product): StoreItem {
     type: p.productType,
     kind,
     pillar: p.collections.nodes[0]?.handle ?? '',
-    tags: p.tags.filter((t) => !/^(pillar|sku|shipping):|^placeholder$/.test(t)),
+    tags,
     placeholder,
-    image: p.featuredImage ? { url: p.featuredImage.url, alt: p.featuredImage.altText ?? p.title } : null,
+    image: p.featuredImage ? { url: p.featuredImage.url, alt: p.featuredImage.altText ?? p.title } : photoFor({ handle: p.handle, kind, tags, placeholder }),
     price: cheapest.price,
     priceMax: Math.max(...variants.map((v) => v.price)),
     was: cheapest.was,

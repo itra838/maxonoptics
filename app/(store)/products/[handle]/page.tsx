@@ -71,6 +71,7 @@ async function ProductPage({ handle }: { handle: string }) {
   const pillar = PILLARS.find((p) => p.handle === item.pillar)
   const first = item.variants.find((v) => v.stock.canBuy) ?? item.variants[0]
   const note = drawingNote(item)
+  const stand = Boolean(item.image?.small)
   const policies = POLICIES.filter((p) => p.short)
   const finalSale = item.o.final_sale === true
 
@@ -82,8 +83,14 @@ async function ProductPage({ handle }: { handle: string }) {
         <div className="min-w-0 self-start min-[960px]:sticky min-[960px]:top-[124px]">
           <figure>
             <div className="plate aspect-[4/3] rounded-lg"><Drawing item={item} detail /></div>
-            {note && <figcaption className="small dim mt-2">{note}</figcaption>}
+            {stand ? <figcaption className="small dim mt-2">Representative photo of this type of product, not this exact model. <Link href="/help/photos" className="link">Photo credits</Link></figcaption> : note && <figcaption className="small dim mt-2">{note}</figcaption>}
           </figure>
+          {stand && note && (
+            <figure className="mt-4 grid grid-cols-[minmax(0,220px)_1fr] items-center gap-4">
+              <div className="plate aspect-[4/3] rounded-lg"><Drawing item={item} detail plain /></div>
+              <figcaption className="small dim">{note}</figcaption>
+            </figure>
+          )}
           <dl className="mt-4 grid grid-cols-2 border-t border-[var(--line)] sm:grid-cols-4">
             {keySpecs(item).map(([k, v]) => <div key={k} className="border-b border-[var(--line)] py-3 pr-3"><dt className="small dim">{k}</dt><dd className="text-[16px] font-[650] leading-snug">{v}</dd></div>)}
           </dl>

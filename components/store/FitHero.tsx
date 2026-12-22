@@ -33,7 +33,7 @@ export function FitHero({ scopes, mounts, cameras, start }: { scopes: StoreItem[
   const fit = worst(facts.filter((f) => f.label !== 'Power').map((f) => ({ verdict: { fit: f.fit, why: f.why } }))) ?? 'unknown'
   return (
     <div className="min-w-0">
-      <div className="aspect-[400/176] w-full"><Drawing item={scope} camera={camera} detail wide /></div>
+      <div className="aspect-[400/176] w-full"><Drawing item={scope} camera={camera} detail wide plain /></div>
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
         <Pick label="Telescope" items={scopes} value={scope.handle} onChange={(v) => set([v, m, c])} />
         <Pick label="Mount" items={mounts} value={mount.handle} onChange={(v) => set([s, v, c])} />

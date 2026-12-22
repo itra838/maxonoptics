@@ -21,7 +21,7 @@ const FOOT = [
   { title: 'Shop', links: PILLARS.map((p) => [`/collections/${p.handle}`, p.title]) },
   { title: 'Build a rig', links: [['/rig', 'My rig'], ['/setups', 'Complete setups'], ['/setup-check', 'Ask for a setup check'], ['/compare', 'Compare products']] },
   { title: 'Free tools', links: TOOLS.map((t) => [t.href, t.title]) },
-  { title: 'Help', links: [['/help#shipping', 'Shipping'], ['/help#returns', 'Returns'], ['/help#warranty', 'Warranty'], ['/help#fit', 'How fit checks work'], ['/help#about', 'About and contact'], ['/help#privacy', 'Privacy']] },
+  { title: 'Help', links: [['/help#shipping', 'Shipping'], ['/help#returns', 'Returns'], ['/help#warranty', 'Warranty'], ['/help#fit', 'How fit checks work'], ['/help#about', 'About and contact'], ['/help#privacy', 'Privacy'], ['/help/photos', 'Photo credits']] },
 ]
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {

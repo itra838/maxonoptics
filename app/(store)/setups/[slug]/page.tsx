@@ -6,9 +6,11 @@ import { LoadRig } from '@/components/store/actions'
 import { Crumbs, FitLabel } from '@/components/store/bits'
 import { getItems } from '@/components/store/data'
 import { Drawing } from '@/components/store/Drawing'
+import { Photo } from '@/components/store/Photo'
 import { SetupParts } from '@/components/store/SetupParts'
 import { SpacingTrain } from '@/components/store/SpacingTrain'
 import { RIG_RETURN_DAYS } from '@/lib/store/shipping'
+import { photo, SETUP_PHOTO } from '@/lib/store/photos'
 import { buildSetups } from '@/lib/store/setups'
 
 const setups = async () => buildSetups(await getItems())
@@ -40,7 +42,9 @@ async function SetupPage({ slug }: { slug: string }) {
             {s.facts.map((f) => <div key={f.label} className="grid gap-x-4 border-b border-[var(--line)] py-2.5 sm:grid-cols-[210px_1fr]"><dt><FitLabel fit={f.fit}>{f.label}: {f.value}</FitLabel></dt><dd className="small">{f.why}</dd></div>)}
           </dl>
         </div>
-        <div className="plate aspect-[4/3] self-start rounded-lg"><Drawing item={items[0]} camera={items.find((i) => i.kind === 'camera')} detail /></div>
+        {SETUP_PHOTO[slug] ? (
+          <figure className="self-start"><div className="plate aspect-[4/3] rounded-lg"><Photo photo={photo(SETUP_PHOTO[slug])} eager sizes="(min-width: 1024px) 48vw, 100vw" /></div><figcaption className="small dim mt-2">A rig of this type. The parts we list are below. <Link href="/help/photos" className="link">Photo credits</Link></figcaption></figure>
+        ) : <div className="plate aspect-[4/3] self-start rounded-lg"><Drawing item={items[0]} camera={items.find((i) => i.kind === 'camera')} detail /></div>}
       </div>
       {s.spacing?.target != null && <section className="mt-10" aria-labelledby="train-h"><h2 id="train-h" className="h-sec mb-4">From flattener to sensor</h2><SpacingTrain spacing={s.spacing} /></section>}
       <section className="mt-10" aria-labelledby="parts-h">

@@ -1,6 +1,7 @@
 // Technical drawings made from a product's own published dimensions. Each shape is drawn in millimetres and scaled
 // to fit, so proportions are right even though styling is schematic. A real photo replaces it when there is one.
 import type { ReactNode } from 'react'
+import { Photo } from './Photo'
 import { diagonal, isCooled, n, type StoreItem } from '@/lib/store/item'
 
 type Pt = [number, number]
@@ -380,8 +381,10 @@ function niceLength(max: number) {
   return ([5, 2, 1].find((k) => k * p <= max) ?? 1) * p
 }
 
-export function Drawing({ item, camera: cam, detail = false, wide = false, className }: { item: StoreItem; camera?: StoreItem; detail?: boolean; wide?: boolean; className?: string }) {
-  if (item.image) {
+export function Drawing({ item, camera: cam, detail = false, wide = false, plain = false, className }: { item: StoreItem; camera?: StoreItem; detail?: boolean; wide?: boolean; plain?: boolean; className?: string }) {
+  const { small, width = 1000, height = 750 } = item.image ?? {}
+  if (item.image && small && !plain) return <Photo photo={{ ...item.image, small, width, height }} eager={detail} sizes={detail ? '(min-width: 960px) 48vw, 100vw' : undefined} className={className} />
+  if (item.image && !small) {
     // eslint-disable-next-line @next/next/no-img-element -- remote product photos come sized from the store's CDN
     return <img src={item.image.url} alt={item.image.alt} width={800} height={600} loading={detail ? 'eager' : 'lazy'} className={`size-full object-contain ${className ?? ''}`} />
   }
@@ -406,4 +409,4 @@ export function Drawing({ item, camera: cam, detail = false, wide = false, class
 }
 
 /** Honest label for what the picture is. */
-export const drawingNote = (i: StoreItem) => (i.image ? null : shapeFor(i).schematic ? 'Schematic drawing, not to scale' : 'Drawn from the listed dimensions. Styling is schematic.')
+export const drawingNote = (i: StoreItem) => (i.image && !i.image.small ? null : shapeFor(i).schematic ? 'Schematic drawing, not to scale' : 'Drawn from the listed dimensions. Styling is schematic.')

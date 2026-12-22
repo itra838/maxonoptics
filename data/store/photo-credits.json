@@ -1,0 +1,490 @@
+{
+  "hero": {
+    "title": "Ritchey–Chrétien at Kickapoo Valley Reserve 2",
+    "author": "Brainandforce",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ritchey%E2%80%93Chr%C3%A9tien_at_Kickapoo_Valley_Reserve_2.jpg",
+    "changes": "resized"
+  },
+  "dob-tabletop": {
+    "title": "Celestron FirstScope 76",
+    "author": "Wutthichai Charoenburi",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Celestron_FirstScope_76.jpg",
+    "changes": "background extended, resized, lettering blurred"
+  },
+  "dob-classic": {
+    "title": "Newtonian telescope Sofia Bulv Vitosha 2012 PD 2",
+    "author": "Bin im Garten",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Newtonian_telescope_Sofia_Bulv_Vitosha_2012_PD_2.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "dob-truss": {
+    "title": "Dobsonian telescope Truss tube design",
+    "author": "JamesStewart669",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Dobsonian_telescope_Truss_tube_design.jpg",
+    "changes": "cropped, resized"
+  },
+  "dob-truss-large": {
+    "title": "20\" Obsession",
+    "author": "NathanScientific",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:20%22_Obsession.jpg",
+    "changes": "cropped, resized"
+  },
+  "newtonian": {
+    "title": "Perl Bellatrix 200-1000 telescope (2)",
+    "author": "Cjp24",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Perl_Bellatrix_200-1000_telescope_(2).jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "newtonian-black": {
+    "title": "Telescope and Venus. Amateur astronomers (Astrofili Frentani group) in Lanciano, Italy",
+    "author": "Cats' photos",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Telescope_and_Venus._Amateur_astronomers_(Astrofili_Frentani_group)_in_Lanciano,_Italy.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "refractor-starter": {
+    "title": "Refraktor-AZ-Gabel",
+    "author": "Bashir001",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Refraktor-AZ-Gabel.jpg",
+    "changes": "cropped, resized"
+  },
+  "refractor-black": {
+    "title": "Celestron Powerseeker 80eq telescope",
+    "author": "Peterye2005",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Celestron_Powerseeker_80eq_telescope.JPG",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "refractor-travel": {
+    "title": "SmallAltAzMount",
+    "author": "Kosebamse",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:SmallAltAzMount.jpg",
+    "changes": "cropped, resized"
+  },
+  "refractor-tube": {
+    "title": "Backfokus on Refraktor1",
+    "author": "Kapege.de",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Backfokus_on_Refraktor1.jpg",
+    "changes": "background extended, resized"
+  },
+  "refractor-tube-out": {
+    "title": "Backfokus on Refraktor2",
+    "author": "Kapege.de",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Backfokus_on_Refraktor2.jpg",
+    "changes": "background extended, resized"
+  },
+  "refractor-triplet": {
+    "title": "Takahashi TSA-102S refractor",
+    "author": "Marie-Lan Nguyen (Jastrow)",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Takahashi_TSA-102S_refractor.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "refractor-pier": {
+    "title": "AP german equatorial mount with scope",
+    "author": "Gn842",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:AP_german_equatorial_mount_with_scope.JPG",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "maksutov": {
+    "title": "BAM-5A-teleskop-2",
+    "author": "Ivtorov",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:BAM-5A-teleskop-2.jpg",
+    "changes": "background extended, resized, lettering blurred"
+  },
+  "maksutov-large": {
+    "title": "Maksutov-Cassegrain Intes M703 mounted",
+    "author": "Marie-Lan Nguyen (Jastrow)",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Maksutov-Cassegrain_Intes_M703_mounted.jpg",
+    "changes": "cropped, resized"
+  },
+  "sct": {
+    "title": "Telrad sucher",
+    "author": "Kapege.de",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Telrad_sucher.jpg",
+    "changes": "background extended, resized"
+  },
+  "sct-night": {
+    "title": "Celestron EdgeHD telescope",
+    "author": "Cjp24",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Celestron_EdgeHD_telescope.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "ritchey-chretien": {
+    "title": "Ritchey–Chrétien spider and baffles",
+    "author": "Brainandforce",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ritchey%E2%80%93Chr%C3%A9tien_spider_and_baffles.jpg",
+    "changes": "cropped, resized"
+  },
+  "camera-cooled": {
+    "title": "Samyang 135 f2 bracket (50881770416)",
+    "author": "Carsten Frenzl from Deutschland",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Samyang_135_f2_bracket_(50881770416).jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "filter-wheel": {
+    "title": "Samyang 135 f2 all-in-one setup (50881049708)",
+    "author": "Carsten Frenzl from Deutschland",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Samyang_135_f2_all-in-one_setup_(50881049708).jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "guide-scope": {
+    "title": "Samyang 135 f2 all-in-one setup (50881049708)",
+    "author": "Carsten Frenzl from Deutschland",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Samyang_135_f2_all-in-one_setup_(50881049708).jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "mount-altaz": {
+    "title": "SmallAltAzMount",
+    "author": "Kosebamse",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:SmallAltAzMount.jpg",
+    "changes": "cropped, resized"
+  },
+  "mount-goto": {
+    "title": "NexStar2 pl2",
+    "author": "Kapege.de",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:NexStar2_pl2.jpg",
+    "changes": "cropped, resized"
+  },
+  "mount-eq-manual": {
+    "title": "Celestron Powerseeker 80eq telescope",
+    "author": "Peterye2005",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Celestron_Powerseeker_80eq_telescope.JPG",
+    "changes": "cropped, resized"
+  },
+  "mount-eq-silver": {
+    "title": "Maksutov-Cassegrain Intes M703 mounted",
+    "author": "Marie-Lan Nguyen (Jastrow)",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Maksutov-Cassegrain_Intes_M703_mounted.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "mount-eq-heavy": {
+    "title": "Telescope LERF Timisoara RO 1",
+    "author": "Mihai-Cosmin Pascariu",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Telescope_LERF_Timisoara_RO_1.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "mount-observatory": {
+    "title": "AP german equatorial mount with scope",
+    "author": "Gn842",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:AP_german_equatorial_mount_with_scope.JPG",
+    "changes": "cropped, resized"
+  },
+  "tripod": {
+    "title": "Assignment- Shadows 2 (15467050468)",
+    "author": "Bob Adams from Amanzimtoti, South Africa",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Assignment-_Shadows_2_(15467050468).jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "tripod-steel": {
+    "title": "NexStar2 az",
+    "author": "Kapege.de",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:NexStar2_az.jpg",
+    "changes": "cropped, resized"
+  },
+  "counterweight": {
+    "title": "Telrad sucher",
+    "author": "Kapege.de",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Telrad_sucher.jpg",
+    "changes": "cropped, resized"
+  },
+  "solar-filter": {
+    "title": "Czech WIKI - Merkur observation 2016-05-11 03",
+    "author": "Postrach",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Czech_WIKI_-_Merkur_observation_2016-05-11_03.jpg",
+    "changes": "cropped, resized"
+  },
+  "eclipse-viewers": {
+    "title": "Eclipsbril",
+    "author": "Bree",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Eclipsbril.JPG",
+    "changes": "cropped, resized"
+  },
+  "binoculars": {
+    "title": "Binocular 20101111 b",
+    "author": "Batholith",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Binocular_20101111_b.jpg",
+    "changes": "cropped, resized"
+  },
+  "solar-telescope": {
+    "title": "A park ranger looks through a solar telescope viewfinder to see the sun. (b91541cd-2b93-4736-be82-a2166dd59adc)",
+    "author": "NPS Photo",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:A_park_ranger_looks_through_a_solar_telescope_viewfinder_to_see_the_sun._(b91541cd-2b93-4736-be82-a2166dd59adc).JPG",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "solar-telescope-large": {
+    "title": "A park ranger looks through a solar telescope viewfinder to see the sun. (fcb668f1-0eae-423d-afa0-92d671f2d038)",
+    "author": "NPS Photo",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:A_park_ranger_looks_through_a_solar_telescope_viewfinder_to_see_the_sun._(fcb668f1-0eae-423d-afa0-92d671f2d038).JPG",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "filters-mounted": {
+    "title": "DichroicMirrors",
+    "author": "Eric Magnan",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:DichroicMirrors.JPG",
+    "changes": "background extended, resized, lettering blurred"
+  },
+  "filters-set": {
+    "title": "Optical filter",
+    "author": "Dmitry Makeev",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Optical_filter.jpg",
+    "changes": "background extended, resized"
+  },
+  "filter-dark": {
+    "title": "2 inch variable polarizer",
+    "author": "Wolfgang Ellsässer (Geryones)",
+    "license": "CC BY-SA 3.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:2_inch_variable_polarizer.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "filter-blue": {
+    "title": "Filter-kb20 hg",
+    "author": "Hannes Grobe",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Filter-kb20_hg.jpg",
+    "changes": "background extended, resized, lettering blurred"
+  },
+  "filter-dichroic": {
+    "title": "Dielectric-mirror780 3",
+    "author": "Geek3",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dielectric-mirror780_3.jpg",
+    "changes": "cropped, resized"
+  },
+  "filter-coated": {
+    "title": "MiroirDielectrique",
+    "author": "Eric Magnan",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:MiroirDielectrique.JPG",
+    "changes": "cropped, resized"
+  },
+  "spacers": {
+    "title": "Extension tubes M39 mount",
+    "author": "Swift.Hg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Extension_tubes_M39_mount.jpg",
+    "changes": "cropped, resized"
+  },
+  "spacers-three": {
+    "title": "Макро-кольца",
+    "author": "Serzh13",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B0%D0%BA%D1%80%D0%BE-%D0%BA%D0%BE%D0%BB%D1%8C%D1%86%D0%B0.JPG",
+    "changes": "cropped, resized"
+  },
+  "spacers-loose": {
+    "title": "2020020201 Stoesselzwingenringe m42 2020",
+    "author": "VSchagow",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:2020020201_Stoesselzwingenringe_m42_2020.jpg",
+    "changes": "cropped, resized"
+  },
+  "adapter-ring": {
+    "title": "Set of extension tubes Canon",
+    "author": "Marie-Lan Nguyen",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Set_of_extension_tubes_Canon.jpg",
+    "changes": "cropped, resized"
+  },
+  "t-ring-steel": {
+    "title": "Nikon Canon adapter ring",
+    "author": "Jastrow",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Nikon_Canon_adapter_ring.jpg",
+    "changes": "cropped, resized"
+  },
+  "t-ring-f": {
+    "title": "Nikon PK-12 14mm extention tube for F mount",
+    "author": "Jud McCranie",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Nikon_PK-12_14mm_extention_tube_for_F_mount.jpg",
+    "changes": "cropped, resized"
+  },
+  "t-ring-black": {
+    "title": "AI NX Adapter",
+    "author": "Runner1616",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:AI_NX_Adapter.jpg",
+    "changes": "background extended, resized, lettering blurred"
+  },
+  "eyepiece-plossl": {
+    "title": "Plössl Okular",
+    "author": "Fotografeur",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pl%C3%B6ssl_Okular.jpg",
+    "changes": "cropped, resized"
+  },
+  "eyepiece-wide": {
+    "title": "TSWA15 15mm eyepiece",
+    "author": "Wolfgang Ellsässer (Geryones)",
+    "license": "CC BY-SA 3.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:TSWA15_15mm_eyepiece.jpg",
+    "changes": "background extended, resized"
+  },
+  "eyepiece-case": {
+    "title": "Telescope Lenses",
+    "author": "DrCruse",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Telescope_Lenses.JPG",
+    "changes": "background extended, resized, lettering blurred"
+  },
+  "barlow": {
+    "title": "Barlow-lens",
+    "author": "Kapege.de",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Barlow-lens.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "diagonal": {
+    "title": "SmallAltAzMount",
+    "author": "Kosebamse",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:SmallAltAzMount.jpg",
+    "changes": "cropped, resized"
+  },
+  "power-supply": {
+    "title": "Astron ss-12 power supply (6249398169)",
+    "author": "Iouri Goussev",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Astron_ss-12_power_supply_(6249398169).jpg",
+    "changes": "cropped, resized"
+  },
+  "power-station": {
+    "title": "Yoshino B330 SST Power Station",
+    "author": "TaurusEmerald",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Yoshino_B330_SST_Power_Station.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "rig-city": {
+    "title": "Ritchey–Chrétien imaging in a tennis court",
+    "author": "Brainandforce",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ritchey%E2%80%93Chr%C3%A9tien_imaging_in_a_tennis_court.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "rig-first": {
+    "title": "Samyang 135 f2 all-in-one setup (50881049708)",
+    "author": "Carsten Frenzl from Deutschland",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Samyang_135_f2_all-in-one_setup_(50881049708).jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "rig-travel": {
+    "title": "Samyang 135 f2 bracket (50881770416)",
+    "author": "Carsten Frenzl from Deutschland",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Samyang_135_f2_bracket_(50881770416).jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "rig-mono": {
+    "title": "Glorious Ritchey–Chrétien under the stars",
+    "author": "Brainandforce",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Glorious_Ritchey%E2%80%93Chr%C3%A9tien_under_the_stars.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "sky-andromeda": {
+    "title": "Andromeda (M31) and its halo structures (53233796662)",
+    "author": "gjdonatiello",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Andromeda_(M31)_and_its_halo_structures_(53233796662).jpg",
+    "changes": "cropped, resized"
+  }
+}

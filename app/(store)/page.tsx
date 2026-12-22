@@ -4,7 +4,9 @@ import { ProductCard } from '@/components/store/bits'
 import { getItems, getMenu, slim } from '@/components/store/data'
 import { Drawing } from '@/components/store/Drawing'
 import { FitHero } from '@/components/store/FitHero'
+import { Photo } from '@/components/store/Photo'
 import { isCooled, n, payload, usd, type StoreItem } from '@/lib/store/item'
+import { photo, PILLAR_PHOTO, SETUP_PHOTO } from '@/lib/store/photos'
 import { getSampleRatings } from '@/lib/store/reviews'
 import { buildSetups } from '@/lib/store/setups'
 import { RIG_MIN, RIG_PARTS, RIG_RETURN_DAYS } from '@/lib/store/shipping'
@@ -36,16 +38,23 @@ export default async function Home() {
 
   return (
     <>
-      <section className="night bg-[var(--night)] text-white">
-        <div className="wrap grid items-center gap-x-14 gap-y-8 pb-12 pt-8 lg:grid-cols-[0.8fr_1.2fr] lg:pb-14">
+      <section className="night hero bg-[var(--night)] text-white">
+        <div className="hero-photo"><Photo photo={photo('hero')} eager sizes="(min-width: 900px) 68vw, 100vw" /></div>
+        <div className="wrap hero-text">
           <div>
             <h1 className="h-hero">Know it fits before you buy it.</h1>
-            <p className="mt-5 max-w-[44ch] text-[17px] text-[var(--night-ink)]">Telescopes, mounts and cameras, checked against each other for load, thread, spacing and sensor size. Try it with any three parts.</p>
+            <p className="mt-5 max-w-[44ch] text-[17px] text-[var(--night-ink)]">Telescopes, mounts and cameras, checked against each other for load, thread, spacing and sensor size.</p>
             <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row">
               <Link href="/setups" className="btn btn-act">See complete setups</Link>
               <Link href="/rig" className="btn btn-night">Check gear I own</Link>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="night bg-[var(--night-2)] text-white" aria-labelledby="try-h">
+        <div className="wrap sec grid items-start gap-x-14 gap-y-6 lg:grid-cols-[0.62fr_1fr]">
+          <div><h2 id="try-h" className="h-sec">Try it with three parts</h2><p className="mt-2 max-w-[44ch] text-[var(--night-ink)]">Change the telescope, the mount or the camera. The drawing is to scale, and each answer shows the numbers behind it.</p></div>
           <FitHero scopes={scopes.map(slim)} mounts={mounts.map(slim)} cameras={cameras.map(slim)} start={start} />
         </div>
       </section>
@@ -56,8 +65,8 @@ export default async function Home() {
           {menu.map((p) => {
             const face = pickOne(all, FACE[p.handle] ?? [])
             return (
-              <li key={p.handle} className="grid grid-cols-[104px_1fr] items-center gap-x-5 gap-y-2 border-b border-[var(--line)] py-4 md:grid-cols-[150px_220px_1fr]">
-                <Link href={`/collections/${p.handle}`} tabIndex={-1} aria-hidden className="plate aspect-[4/3] rounded">{face && <Drawing item={face} />}</Link>
+              <li key={p.handle} className="grid grid-cols-[104px_1fr] items-center gap-x-5 gap-y-2 border-b border-[var(--line)] py-4 md:grid-cols-[200px_220px_1fr]">
+                <Link href={`/collections/${p.handle}`} tabIndex={-1} aria-hidden className="plate aspect-[4/3] rounded">{all[0]?.placeholder ? <Photo photo={photo(PILLAR_PHOTO[p.handle])} decorative /> : face && <Drawing item={face} />}</Link>
                 <div><h3 className="h-sub !text-[1.2rem]"><Link href={`/collections/${p.handle}`} className="tlink">{p.title}</Link></h3><p className="small dim">{p.line}. {p.count} products.</p></div>
                 <ul className="col-span-2 flex flex-wrap gap-2 md:col-span-1">
                   {p.groups.flatMap((g) => g.links).slice(0, 9).map((l) => <li key={l.label}><Link href={`/collections/${p.handle}?${l.params}`} className="btn btn-quiet btn-sm !font-[550]">{l.label}</Link></li>)}
@@ -77,7 +86,8 @@ export default async function Home() {
           <ul className="mt-5 grid gap-x-8 md:grid-cols-2">
             {setups.map((s) => (
               <li key={s.slug} className="border-t border-[var(--line-2)]">
-                <Link href={`/setups/${s.slug}`} className="group grid grid-cols-[1fr_auto] items-center gap-4 py-4">
+                <Link href={`/setups/${s.slug}`} className="group grid grid-cols-[88px_1fr_auto] items-center gap-4 py-4 sm:grid-cols-[120px_1fr_auto]">
+                  <span className="plate aspect-[4/3] rounded">{SETUP_PHOTO[s.slug] ? <Photo photo={photo(SETUP_PHOTO[s.slug])} decorative /> : <Drawing item={s.parts[0].item} />}</span>
                   <span><span className="block text-[16.5px] font-[650] leading-snug group-hover:underline">{s.goal}</span><span className="small dim">{s.parts.filter((p) => ['Telescope', 'Mount', 'Camera', 'Solar telescope', 'Solar telescope and mount', 'Eyepiece'].includes(p.role)).map((p) => p.item.title).join(', ')}</span></span>
                   <span className="flex items-center gap-2 text-[17px] font-[650]">{usd(s.total)}<ArrowRight className="size-4 text-[var(--act)]" strokeWidth={2} aria-hidden /></span>
                 </Link>
@@ -114,7 +124,8 @@ export default async function Home() {
         <div className="grid-cards">{ready.map((i) => <ProductCard key={i.handle} item={i} rating={ratings[i.handle]} />)}</div>
       </section>
 
-      <section className="night bg-[var(--night-2)] text-white" aria-labelledby="tools-h">
+      <section className="night relative isolate overflow-hidden bg-[var(--night-2)] text-white" aria-labelledby="tools-h">
+        <div className="sky-photo"><Photo photo={photo('sky-andromeda')} decorative sizes="100vw" /></div>
         <div className="wrap sec grid gap-x-14 gap-y-6 lg:grid-cols-[0.62fr_1fr]">
           <div><h2 id="tools-h" className="h-sec">Plan the night, not just the purchase</h2><p className="mt-2 max-w-[44ch] text-[var(--night-ink)]">Both tools are free, with no account.</p></div>
           <ul>
