@@ -1,5 +1,4 @@
-import { compareHolder, type OpticalTrain, type RingStack, type TrainAnalysis } from '@/lib/astronomy/backfocus'
-import { CATALOG } from '@/lib/backfocus/catalog'
+import { type OpticalTrain, type RingStack, type TrainAnalysis } from '@/lib/astronomy/backfocus'
 import { fixed, signed } from '@/lib/backfocus/records'
 
 export function ringText(stack: RingStack): string {
@@ -83,39 +82,6 @@ export function NowBar({ analysis: a }: { analysis: TrainAnalysis }) {
   )
 }
 
-/** Wheels and drawers in the catalog, one row per distinct length and source */
-const HOLDERS = CATALOG.parts
-  .filter((p) => p.kind === 'wheel' || p.kind === 'drawer')
-  .filter((p, i, all) => all.findIndex((x) => x.kind === p.kind && x.url === p.url && x.optical_path_length_mm === p.optical_path_length_mm) === i)
-
-function HolderVariance({ train }: { train: OpticalTrain }) {
-  const holder = train.parts.find((p) => p.kind === 'wheel' || p.kind === 'drawer')
-  if (!holder) return null
-  return (
-    <div className="bf-block">
-      <h3>Wheel or drawer</h3>
-      <table className="bf-table">
-        <caption className="sr-only">What happens if {holder.name} is replaced</caption>
-        <thead>
-          <tr><th scope="col">In place of yours</th><th scope="col">Length</th><th scope="col">Difference</th></tr>
-        </thead>
-        <tbody>
-          {HOLDERS.filter((o) => !holder.name.startsWith(o.name)).map((o) => {
-            const r = compareHolder(train, holder.uid, o.optical_path_length_mm)
-            return (
-              <tr key={o.id}>
-                <th scope="row">{o.name}</th>
-                <td>{r.changeMm === null ? 'unknown' : signed(r.changeMm)}</td>
-                <td>{r.deltaMm === null ? 'unknown' : signed(r.deltaMm)}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
 export function Readout({ train, analysis: a }: { train: OpticalTrain; analysis: TrainAnalysis }) {
   const val = (x: number | null) => (x === null ? 'unknown' : fixed(x))
   const tolerance = train.corrector.toleranceMm
@@ -131,7 +97,7 @@ export function Readout({ train, analysis: a }: { train: OpticalTrain; analysis:
       <dl className="bf-sum">
         <div><dt>Nominal working distance</dt><dd>{val(a.nominalMm)}</dd></div>
         {a.seatOffsetMm !== 0 && <div><dt>Seat offset</dt><dd>{signed(-a.seatOffsetMm)}</dd></div>}
-        <div><dt>Glass shift, {train.method === 'exact' ? <><i>t</i>(<i>n</i> − 1)/<i>n</i></> : <><i>t</i>/3</>}</dt><dd>{signed(a.glassShiftMm)}</dd></div>
+        <div><dt>Glass shift, <i>t</i>(<i>n</i> − 1)/<i>n</i></dt><dd>{signed(a.glassShiftMm)}</dd></div>
         <div data-total><dt>Required length</dt><dd>{val(a.requiredMm)}</dd></div>
         <div data-total><dt>Assembled length</dt><dd>{val(a.assembledMm)}</dd></div>
         {a.assembledMm === null && <div><dt>Known parts only</dt><dd>{fixed(a.knownLengthMm)}</dd></div>}
@@ -154,7 +120,6 @@ export function Readout({ train, analysis: a }: { train: OpticalTrain; analysis:
           </ul>
         )}
       </div>
-      <HolderVariance train={train} />
     </section>
   )
 }

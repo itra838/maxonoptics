@@ -1,7 +1,7 @@
 // Typed access to the spacing reference data, the editable train state, and the step that turns
 // that state into the plain numbers the math module works on.
 import raw from '@/data/astronomy/backfocus-catalog.json'
-import { BK7_INDEX, type Evidence, type GlassMethod, type LengthBasis, type OpticalTrain, type PartKind, type Port } from '@/lib/astronomy/backfocus'
+import { BK7_INDEX, type Evidence, type LengthBasis, type OpticalTrain, type PartKind, type Port } from '@/lib/astronomy/backfocus'
 
 interface Sourced {
   evidence: Exclude<Evidence, 'user'>
@@ -89,7 +89,6 @@ export interface TrainState {
   corrector: SlotState
   slots: SlotState[]
   glass: GlassState[]
-  method: GlassMethod
   basis: LengthBasis
 }
 
@@ -133,7 +132,6 @@ export function resolveTrain(s: TrainState): OpticalTrain {
         evidence: !f || g.thicknessMm !== undefined ? 'user' : f.evidence,
       }
     }),
-    method: s.method,
     basis: s.basis,
   }
 }
@@ -189,7 +187,6 @@ export function starterState(id: StarterId): TrainState {
     corrector: { uid: 'corrector', kind: 'corrector', item: t.corrector },
     slots,
     glass: [{ uid: `${id}-g`, item: t.filter, host: t.host === 'ahead' ? 'ahead' : slots[t.host].uid, on: true }],
-    method: 'exact',
     basis: 'measured',
   }
 }

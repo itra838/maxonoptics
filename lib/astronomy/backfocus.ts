@@ -26,7 +26,6 @@ export interface Port {
 export type PartKind = 'spacer' | 'adapter' | 'shim' | 'tilt' | 'oag' | 'rotator' | 'wheel' | 'drawer' | 'camera'
 /** Where a figure comes from. Only 'manufacturer' counts as verified without a caliper. */
 export type Evidence = 'manufacturer' | 'retailer' | 'convention' | 'user'
-export type GlassMethod = 'exact' | 'third'
 /** 'measured' uses a caliper reading where there is one; 'spec' always uses the published figure. */
 export type LengthBasis = 'measured' | 'spec'
 
@@ -73,7 +72,6 @@ export interface OpticalTrain {
   corrector: Corrector
   parts: TrainPart[]
   glass: Glass[]
-  method: GlassMethod
   basis: LengthBasis
 }
 
@@ -161,9 +159,8 @@ export function roundMm(x: number): number {
 const known = (x: number | null): x is number => x !== null && Number.isFinite(x)
 
 /** Outward shift of focus caused by a plane-parallel plate in a converging beam (paraxial). */
-export function glassShift(thicknessMm: number, refractiveIndex: number, method: GlassMethod): number {
+export function glassShift(thicknessMm: number, refractiveIndex: number): number {
   if (!(thicknessMm > 0)) return 0
-  if (method === 'third') return thicknessMm / 3
   if (!(refractiveIndex >= 1)) return 0
   return (thicknessMm * (refractiveIndex - 1)) / refractiveIndex
 }
@@ -249,16 +246,16 @@ function jointsOf(train: OpticalTrain): Joint[] {
 const mm = (x: number) => `${x.toFixed(2)} mm`
 
 export function analyzeTrain(train: OpticalTrain): TrainAnalysis {
-  const { corrector, parts, glass, method, basis } = train
+  const { corrector, parts, glass, basis } = train
   const findings: Finding[] = []
 
   // Reference side
   const active = glass.filter((g) => g.enabled)
   const inBeam = active.filter((g) => g.host !== 'ahead')
   const glassShifts = inBeam.map((g) => ({
-    uid: g.uid, name: g.name, host: g.host, shiftMm: roundMm(glassShift(g.thicknessMm ?? 0, g.refractiveIndex, method)),
+    uid: g.uid, name: g.name, host: g.host, shiftMm: roundMm(glassShift(g.thicknessMm ?? 0, g.refractiveIndex)),
   }))
-  const rawShift = inBeam.reduce((sum, g) => sum + glassShift(g.thicknessMm ?? 0, g.refractiveIndex, method), 0)
+  const rawShift = inBeam.reduce((sum, g) => sum + glassShift(g.thicknessMm ?? 0, g.refractiveIndex), 0)
   const glassUnknown = inBeam.some((g) => !known(g.thicknessMm))
   const requiredMm = known(corrector.nominalMm) && !glassUnknown ? roundMm(corrector.nominalMm - corrector.seatOffsetMm + rawShift) : null
 
@@ -350,14 +347,4 @@ export function bracketMatrix(requiredMm: number, assembledMm: number | null): B
     const targetMm = roundMm(requiredMm + offsetMm)
     return { offsetMm, targetMm, changeMm: assembledMm === null ? null : roundMm(targetMm - assembledMm) }
   })
-}
-
-/** Effect of replacing one filter holder with another of a different length. */
-export function compareHolder(train: OpticalTrain, uid: string, alternativeMm: number | null): { changeMm: number | null; deltaMm: number | null } {
-  const part = train.parts.find((p) => p.uid === uid)
-  const now = part ? effectiveLength(part, train.basis) : null
-  const { deltaMm } = analyzeTrain(train)
-  if (now === null || alternativeMm === null) return { changeMm: null, deltaMm: null }
-  const changeMm = roundMm(alternativeMm - now)
-  return { changeMm, deltaMm: deltaMm === null ? null : roundMm(deltaMm + changeMm) }
 }

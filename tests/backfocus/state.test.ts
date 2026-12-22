@@ -85,7 +85,7 @@ const shape = (s: TrainState) => {
   const at = new Map(s.slots.map((x, i) => [x.uid, i]))
   return {
     corrector: { ...s.corrector, uid: 0 }, slots: s.slots.map((x) => ({ ...x, uid: 0 })),
-    glass: s.glass.map((g) => ({ ...g, uid: 0, host: g.host === 'ahead' ? 'ahead' : at.get(g.host) })), method: s.method, basis: s.basis,
+    glass: s.glass.map((g) => ({ ...g, uid: 0, host: g.host === 'ahead' ? 'ahead' : at.get(g.host) })), basis: s.basis,
   }
 }
 const roundTrip = (s: TrainState) => decodeTrain(`?${encodeTrain(s)}`)
@@ -99,7 +99,6 @@ describe('permalink', () => {
   })
   it('round-trips overrides, caliper readings, glass, notes and toggles', () => {
     const s = starterState('color')
-    s.method = 'third'
     s.basis = 'spec'
     s.corrector = { ...s.corrector, item: 'custom', name: 'My 0.8× (old) & "odd"_reducer', specMm: 62.35, seatOffsetMm: -0.15, rear: { thread: 'M63', gender: 'female' } }
     s.slots[0] = { ...s.slots[0], item: 'custom', name: 'a_b%5Fc.d~e+f', specMm: 7.25, measuredMm: 7.19, front: { thread: null, gender: null }, rear: { thread: 'SCT', gender: 'male' }, notes: "l'été 100% #1 [x](y)" }
@@ -116,6 +115,11 @@ describe('permalink', () => {
     const q = encodeTrain(s)
     expect(encodeTrain(roundTrip(s)!.state)).toBe(q)
     expect(q).not.toMatch(/[()\s*<>"'[\]]/)
+  })
+  it('opens older links that chose the rule of thumb', () => {
+    const back = decodeTrain(`${encodeTrain(starterState('color'))}&g=third`)!
+    expect(back.issues).toEqual([])
+    expect(delta(back.state)).toBe(-0.681)
   })
   it('returns null when the address carries no train', () => {
     expect(decodeTrain('')).toBeNull()

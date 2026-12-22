@@ -1,14 +1,14 @@
 'use client'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { BK7_INDEX, analyzeTrain, glassShift } from '@/lib/astronomy/backfocus'
-import { CATALOG, resolveTrain, type TrainState } from '@/lib/backfocus/catalog'
+import { CATALOG, resolveTrain } from '@/lib/backfocus/catalog'
 import { encodeTrain } from '@/lib/backfocus/permalink'
 import { REFERENCE_SHELF } from '@/lib/backfocus/reference-shelf'
-import { handlesInTrain, loadStoreSpecs } from '@/lib/backfocus/store-specs'
 import { dismissIssues, setRed, usePageUrl, useRed, useToday, useTrain } from '@/lib/backfocus/train-store'
 import { BenchSchematic } from './BenchSchematic'
 import { Drawer } from './fields'
+import { SpecDrawer } from './SpecDrawer'
 import { NowBar, Readout } from './Readout'
 import { FieldSheet, FieldTuning } from './FieldTuning'
 import { TrainBuilder } from './TrainBuilder'
@@ -20,18 +20,16 @@ function MathDrawer() {
         <div>
           <h3>Equations</h3>
           <dl>
-            <dt>Glass shift, from index</dt>
+            <dt>Glass shift</dt>
             <dd className="bf-eq">Δ = t · (n − 1) / n</dd>
-            <dt>Glass shift, rule of thumb</dt>
-            <dd className="bf-eq">Δ ≈ t / 3</dd>
             <dt>Required length</dt>
             <dd className="bf-eq">R = nominal − seat offset + ΣΔ</dd>
             <dt>Difference</dt>
             <dd className="bf-eq">d = Σ part lengths − R</dd>
           </dl>
           <p>
-            For N-BK7, n = {BK7_INDEX}, so a 3 mm filter shifts focus {glassShift(3, BK7_INDEX, 'exact').toFixed(3)} mm by the index and {glassShift(3, BK7_INDEX, 'third').toFixed(3)} mm by the rule.
-            The two only part ways with thick or high-index glass.
+            For N-BK7, n = {BK7_INDEX}, so a 3 mm filter shifts focus {glassShift(3, BK7_INDEX).toFixed(3)} mm. The common shortcut,
+            a third of the thickness, gives 1.000 mm.
           </p>
         </div>
         <div>
@@ -55,42 +53,6 @@ function MathDrawer() {
           </ul>
         </div>
       </div>
-    </Drawer>
-  )
-}
-
-type Specs = Awaited<ReturnType<typeof loadStoreSpecs>>
-
-function SpecDrawer({ state }: { state: TrainState }) {
-  const [specs, setSpecs] = useState<Specs | 'idle' | 'loading' | 'failed'>('idle')
-  const load = () => {
-    if (specs !== 'idle' && specs !== 'failed') return
-    setSpecs('loading')
-    loadStoreSpecs().then(setSpecs, () => setSpecs('failed'))
-  }
-  const used = handlesInTrain(state)
-  return (
-    <Drawer title="Compatible specifications" hint="From the MaxonOptics catalog" onOpen={load}>
-      {(specs === 'loading' || specs === 'idle') && <p>Reading the catalog.</p>}
-      {specs === 'failed' && <p>The catalog did not load. <button type="button" className="bf-link" onClick={load}>Try again</button></p>}
-      {Array.isArray(specs) && (
-        specs.length === 0 ? <p>No listed product publishes spacing figures yet.</p> : (
-          <div className="bf-scroll">
-            <table className="bf-table bf-specs">
-              <thead><tr><th scope="col">Product</th><th scope="col">Type</th><th scope="col">Thread</th><th scope="col">Spacing</th><th scope="col">In this train</th></tr></thead>
-              <tbody>
-                {specs.map((p) => (
-                  <tr key={p.handle}>
-                    <th scope="row">{p.title}</th><td>{p.type}</td><td>{p.thread ?? 'not listed'}</td>
-                    <td>{p.backfocus === 'Built-In' ? 'flattener built in' : p.backfocus ?? p.flange ?? p.filter ?? 'not listed'}</td>
-                    <td>{used.has(p.handle) ? 'yes' : ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
-      )}
     </Drawer>
   )
 }
@@ -138,8 +100,8 @@ export function BackfocusApp() {
             </div>
             <BenchSchematic train={train} analysis={analysis} />
             <FieldTuning train={train} analysis={analysis} url={url} />
+            <SpecDrawer state={state} analysis={analysis} />
             <MathDrawer />
-            <SpecDrawer state={state} />
             <section className="bf-shelf" aria-labelledby="shelf-h">
               <h2 id="shelf-h">Reference shelf</h2>
               <p className="bf-help">Companion articles for this tool. Each title becomes a link when its article is published.</p>

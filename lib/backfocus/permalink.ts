@@ -1,5 +1,5 @@
 // Train state to URL query and back. Links stay readable:
-//   ?v=1&r=2026-12-21&c=askar-103apo-08x&p=zwo-fd-m42_m.20.96&p=zwo-asi2600&f=antlia-2in-mounted_h.1&g=exact&b=measured
+//   ?v=1&r=2026-12-21&c=askar-103apo-08x&p=zwo-fd-m42_m.20.96&p=zwo-asi2600&f=antlia-2in-mounted_h.1&b=measured
 // Each part is an item id followed by "_key.value" fields. Everything read back is validated and
 // clamped, because anyone can write a link.
 import type { Gender, PartKind, Port, ThreadName } from '@/lib/astronomy/backfocus'
@@ -44,7 +44,7 @@ export function encodeTrain(s: TrainState): string {
     ...s.glass.map((g) => `f=${join(g.item, [
       ['h', g.host === 'ahead' ? 'ahead' : at.get(g.host)], ['n', g.name], ['t', g.thicknessMm], ['i', g.index], ['x', g.on ? undefined : 'off'],
     ])}`),
-    `g=${s.method}`, `b=${s.basis}`,
+    `b=${s.basis}`,
   ].join('&')
 }
 
@@ -149,7 +149,7 @@ export function decodeTrain(search: string): DecodedTrain | null {
   })
 
   return {
-    state: { corrector, slots, glass, method: q.get('g') === 'third' ? 'third' : 'exact', basis: q.get('b') === 'spec' ? 'spec' : 'measured' },
+    state: { corrector, slots, glass, basis: q.get('b') === 'spec' ? 'spec' : 'measured' },
     issues,
   }
 }

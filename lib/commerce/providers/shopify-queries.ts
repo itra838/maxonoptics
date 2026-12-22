@@ -88,12 +88,12 @@ export const PRODUCT_QUERY = `query ProductByHandle($handle: String!) {
   product(handle: $handle) { ...ProductFields }
 }${PRODUCT_FRAGMENT}`
 
-export const PRODUCTS_QUERY = `query Products($first: Int!) {
-  products(first: $first) { nodes { ...ProductFields } }
+export const PRODUCTS_QUERY = `query Products($first: Int!, $after: String) {
+  products(first: $first, after: $after) { nodes { ...ProductFields } pageInfo { hasNextPage endCursor } }
 }${PRODUCT_FRAGMENT}`
 
-export const PRODUCTS_SEARCH_QUERY = `query ProductsSearch($query: String!, $first: Int!) {
-  products(first: $first, query: $query) { nodes { ...ProductFields } }
+export const PRODUCTS_SEARCH_QUERY = `query ProductsSearch($query: String!, $first: Int!, $after: String) {
+  products(first: $first, after: $after, query: $query) { nodes { ...ProductFields } pageInfo { hasNextPage endCursor } }
 }${PRODUCT_FRAGMENT}`
 
 export const VARIANT_NODES_QUERY = `query VariantNodes($ids: [ID!]!) {

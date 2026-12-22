@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BK7_INDEX, BRACKET_OFFSETS, analyzeTrain, bracketMatrix, checkJoint, compareHolder, decomposeSpacing, glassShift, spacingChange,
+  BK7_INDEX, BRACKET_OFFSETS, analyzeTrain, bracketMatrix, checkJoint, decomposeSpacing, glassShift, spacingChange,
   type Glass, type OpticalTrain, type Port, type TrainPart,
 } from '@/lib/astronomy/backfocus'
 
@@ -18,22 +18,19 @@ const train = (o: Partial<OpticalTrain> = {}): OpticalTrain => ({
     part({ uid: 'drawer', kind: 'drawer', specMm: 21, rear: port('M42', 'male') }),
     part({ uid: 'cam', kind: 'camera', specMm: 17.5, front: port('M42', 'female') }),
   ],
-  glass: [], method: 'exact', basis: 'measured', ...o,
+  glass: [], basis: 'measured', ...o,
 })
 const codes = (t: OpticalTrain) => analyzeTrain(t).findings.map((f) => f.code)
 
 describe('glassShift', () => {
-  it('uses t(n-1)/n for the exact method', () => {
-    expect(glassShift(3, 1.5, 'exact')).toBeCloseTo(1, 10)
-    expect(glassShift(2, BK7_INDEX, 'exact')).toBeCloseTo(0.6814, 4)
-  })
-  it('uses t/3 for the approximation, whatever the index', () => {
-    expect(glassShift(2, 1.9, 'third')).toBeCloseTo(0.6667, 4)
+  it('uses t(n-1)/n', () => {
+    expect(glassShift(3, 1.5)).toBeCloseTo(1, 10)
+    expect(glassShift(2, BK7_INDEX)).toBeCloseTo(0.6814, 4)
   })
   it('is zero for invalid glass', () => {
-    expect(glassShift(-1, 1.5, 'exact')).toBe(0)
-    expect(glassShift(2, 0.9, 'exact')).toBe(0)
-    expect(glassShift(Number.NaN, 1.5, 'third')).toBe(0)
+    expect(glassShift(-1, 1.5)).toBe(0)
+    expect(glassShift(2, 0.9)).toBe(0)
+    expect(glassShift(Number.NaN, 1.5)).toBe(0)
   })
 })
 
@@ -238,14 +235,5 @@ describe('unverified figures', () => {
   })
   it('trusts a working distance the user typed in', () => {
     expect(analyzeTrain(train({ corrector: { ...train().corrector, evidence: 'user' } })).unverified).not.toContain('corrector')
-  })
-})
-
-describe('compareHolder', () => {
-  it('shows what swapping a wheel for a drawer does to the difference', () => {
-    expect(compareHolder(train(), 'drawer', 20)).toEqual({ changeMm: -1, deltaMm: -1 })
-  })
-  it('is unknown when the alternative has no length', () => {
-    expect(compareHolder(train(), 'drawer', null)).toEqual({ changeMm: null, deltaMm: null })
   })
 })

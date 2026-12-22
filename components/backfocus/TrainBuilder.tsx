@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, GripVertical, Plus, SlidersHorizontal, X } from 'lucide-react'
 import {
-  describePort, roundMm, type Finding, type FindingCode, type Gender, type GlassMethod, type Joint, type LengthBasis, type OpticalTrain, type PartKind, type Port,
+  describePort, roundMm, type Finding, type FindingCode, type Gender, type Joint, type LengthBasis, type OpticalTrain, type PartKind, type Port,
   type ThreadName, type TrainAnalysis,
 } from '@/lib/astronomy/backfocus'
 import {
@@ -162,7 +162,7 @@ function PartRow({ slot, index, name, specMm, measuredMm, front, rear, unverifie
                   {'datum' in source && <>Measured from: {source.datum}. </>}
                   Source: {source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.source}</a> : source.source}.{source.note ? ` ${source.note}` : ''}
                 </>
-              ) : 'Entered by hand. A caliper reading settles the length.'}
+              ) : 'Not in the reference list. The length is the one you entered or the store lists. A caliper reading settles it.'}
             </p>
           </div>
         </div>
@@ -256,7 +256,7 @@ function GlassEditor({ state, train, analysis }: { state: TrainState; train: Opt
               <p className="bf-glass-note">
                 {!g.on && 'Not counted.'}
                 {g.on && shift && r.thicknessMm !== null && <>Moves focus back by <span className="bf-n">{shift.shiftMm.toFixed(3)} mm</span>. </>}
-                {g.on && r.evidence !== 'manufacturer' && <><Unverified /> {source && g.thicknessMm === undefined ? `${source.source}.` : 'Thickness entered by hand.'}</>}
+                {g.on && r.evidence !== 'manufacturer' && r.evidence !== 'user' && <><Unverified /> {source?.source}.</>}
               </p>
               {finding && <p className="bf-row-finding" data-severity={finding.severity}>{finding.text}</p>}
             </li>
@@ -270,10 +270,6 @@ function GlassEditor({ state, train, analysis }: { state: TrainState; train: Opt
         >
           <Plus size={14} strokeWidth={1.5} aria-hidden /> Add glass
         </button>
-        <Choice<GlassMethod>
-          legend="Glass shift" value={state.method} onChange={(method) => updateTrain((s) => ({ ...s, method }))}
-          options={[{ value: 'exact', label: <>From index, <i>t</i>(<i>n</i> − 1)/<i>n</i></> }, { value: 'third', label: <>Rule of thumb, <i>t</i>/3</> }]}
-        />
       </div>
     </section>
   )

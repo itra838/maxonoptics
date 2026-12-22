@@ -147,6 +147,15 @@ describe('catalog reads', () => {
     expect(calls[3].body.query).not.toContain('$query')
   })
 
+  it('getProducts pages past the 250-product limit and stops at the count asked for', async () => {
+    const page = (n: number, endCursor: string | null) => ok({ products: { nodes: Array.from({ length: n }, () => productFx), pageInfo: { hasNextPage: endCursor !== null, endCursor } } })
+    const { provider, calls } = make([page(250, 'a'), page(50, 'b')])
+    expect(await provider.getProducts({ first: 300 })).toHaveLength(300)
+    expect(calls.map((c) => c.body.variables)).toEqual([{ first: 250 }, { first: 50, after: 'a' }])
+    const short = make([page(250, 'a'), page(10, null)])
+    expect(await short.provider.getProducts({ first: 5000 })).toHaveLength(260)
+  })
+
   it('getProducts with collection and query filters the collection client-side', async () => {
     const other = { ...productFx, handle: 'other', title: 'Zed Widget', vendor: 'Zed', tags: [], variants: { nodes: [{ ...productFx.variants.nodes[0], sku: 'ZED-1' }] } }
     const { provider } = make([ok({ collection: { products: { nodes: [productFx, other] } } }), ok({ collection: { products: { nodes: [productFx, other] } } }), ok({ collection: { products: { nodes: [productFx, other] } } })])

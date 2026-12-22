@@ -262,8 +262,16 @@
 .bf-math dt { color: var(--ink-3); font-size: 13.5px; }
 .bf-eq { font-family: var(--mono); color: var(--ink); padding-bottom: 12px; }
 .bf-math li { padding-block: 7px; border-top: 1px solid var(--hair); }
-.bf-specs td { font-family: inherit; }
-.bf-specs :is(th, td) { text-align: left; }
+.bf-find { display: grid; grid-template-columns: minmax(0, 1fr) 200px auto; align-items: end; gap: 16px 24px; }
+.bf-find .bf-check { min-height: 36px; }
+/* The browser draws this icon white, which would break red light. */
+.bf-find ::-webkit-search-cancel-button { display: none; }
+.bf-found { margin-block: 12px 20px; }
+.bf-found li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 130px 150px 104px; align-items: center; gap: 4px 20px; min-height: 52px; padding-block: 7px; border-top: 1px solid var(--hair); font-size: 14px; color: var(--ink-2); }
+.bf-found-name { color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+.bf-found [data-fit="mismatch"] { color: var(--warn); }
+.bf-found .bf-btn { justify-content: center; }
+.bf-found .bf-btn[aria-disabled] { border-color: transparent; background: none; color: var(--ink-3); cursor: default; }
 .bf-shelf { border-top: 1px solid var(--hair); padding-top: 72px; }
 .bf-shelf h2 { scroll-margin-top: 32px; }
 .bf-shelf ul { margin-top: 16px; }
@@ -291,6 +299,10 @@
   .bf-title { grid-template-columns: minmax(0, 1fr); padding-block: 20px 24px; }
   .bf-row-head, .bf-cell-none { display: none; }
   .bf-shelf li { flex-direction: column; }
+  .bf-find { grid-template-columns: minmax(0, 1fr); }
+  .bf-found li { grid-template-columns: minmax(0, 1fr) auto; padding-block: 12px; }
+  .bf-found li > :not(.bf-btn) { grid-column: 1; }
+  .bf-found .bf-btn { grid-column: 2; grid-row: 1 / span 4; }
   .bf-row-main { grid-template-columns: 40px repeat(2, minmax(0, 1fr)) 56px; gap: 10px 16px; }
   .bf-row-part { grid-column: 2 / -1; }
   .bf-row-key { align-self: end; }

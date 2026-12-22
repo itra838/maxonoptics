@@ -17,6 +17,13 @@ export const SHOPIFY_API_VERSION = '2026-10'
 const STORAGE_KEY = 'maxonoptics.shopifyCartId.v1'
 const INVENTORY_KEY = '_inventory_status'
 const DEFAULT_FIRST = 50
+/** The most Shopify returns for one request */
+const MAX_PAGE = 250
+
+interface ProductPage {
+  nodes: RawProduct[]
+  pageInfo?: { hasNextPage: boolean; endCursor: string | null }
+}
 const DOMAIN_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/
 
 export interface ShopifyConfig {
@@ -260,10 +267,15 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
         const query = o.query
         return query ? nodes.filter((p) => matchesQuery(p, query)) : nodes
       }
-      const data = o.query
-        ? await request<{ products: { nodes: RawProduct[] } }>(PRODUCTS_SEARCH_QUERY, { query: o.query, first })
-        : await request<{ products: { nodes: RawProduct[] } }>(PRODUCTS_QUERY, { first })
-      return data.products.nodes.map(mapProduct)
+      const nodes: RawProduct[] = []
+      let after: string | null | undefined
+      do {
+        const variables = { ...(o.query ? { query: o.query } : {}), first: Math.min(MAX_PAGE, first - nodes.length), ...(after ? { after } : {}) }
+        const { products }: { products: ProductPage } = await request(o.query ? PRODUCTS_SEARCH_QUERY : PRODUCTS_QUERY, variables)
+        nodes.push(...products.nodes)
+        after = products.nodes.length > 0 && products.pageInfo?.hasNextPage ? products.pageInfo.endCursor : null
+      } while (after && nodes.length < first)
+      return nodes.map(mapProduct)
     },
     async getProduct(handle) {
       const data = await request<{ product: RawProduct | null }>(PRODUCT_QUERY, { handle })
