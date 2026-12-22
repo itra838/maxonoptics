@@ -5,7 +5,7 @@
     "vendor": "ZWO",
     "productType": "Telescope",
     "pillar": "telescopes",
-    "descriptionHtml": "<p>An entry smart telescope for automated, live-stacked electronically assisted astronomy from light-polluted yards and while traveling.</p>",
+    "descriptionHtml": "<p>An entry smart telescope for automated, live-stacked electronically assisted astronomy from light-polluted yards and while traveling.</p><h3>Key features</h3><ul><li>Telescope, camera, focuser, filter wheel, alt-az mount and controller in one unit</li><li>Telephoto and wide-angle cameras, both 4K</li><li>Built-in UV/IR cut, light pollution (OIII 30 nm, Hα 20 nm) and dark field filters</li><li>Saves FITS and JPEG images</li></ul><h3>Specifications</h3><ul><li>Field of view: 4.6° telephoto, 63° wide</li><li>Storage: 128 GB</li><li>Battery: 6,000 mAh, 6 hours in ZWO lab tests</li><li>Power input: USB-C, 5 V 3 A</li><li>Wireless: Wi-Fi and Bluetooth</li></ul>",
     "tags": [
       "smart-telescope",
       "eaa",
@@ -23,12 +23,18 @@
     ],
     "optics": {
       "optical_design": "Smart Telescope",
+      "aperture_mm": 30,
+      "focal_length_mm": 160,
+      "focal_ratio": 5.3,
+      "ota_weight_lbs": 3.6,
+      "sensor_model": "IMX585",
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://us.zwoastro.com/products/seestar-s30-pro"
     ]
   },
   {
@@ -37,7 +43,7 @@
     "vendor": "ZWO",
     "productType": "Telescope",
     "pillar": "telescopes",
-    "descriptionHtml": "<p>An entry smart telescope for automated, live-stacked electronically assisted astronomy from light-polluted yards and while traveling.</p>",
+    "descriptionHtml": "<p>An entry smart telescope for automated, live-stacked electronically assisted astronomy from light-polluted yards and while traveling.</p><h3>Key features</h3><ul><li>Telephoto and wide-angle cameras, both 4K</li><li>Four-element apochromatic lens with ED glass</li><li>Built-in UV/IR cut, dual-band (OIII 30 nm, Hα 20 nm) and dark frame filters</li><li>Tracks in alt-az, with equatorial mode supported</li></ul><h3>Specifications</h3><ul><li>Sensor format: 1/1.2 in</li><li>Storage: 128 GB, about 100 GB usable</li><li>Battery: 10,000 mAh, up to 9 hours in ZWO lab tests</li><li>Power input: USB-C, 5 V 3 A or 12 V 3 A</li><li>Tripod thread: 3/8\"-16</li><li>Operating temperature: 14 to 104 °F</li></ul>",
     "tags": [
       "smart-telescope",
       "eaa",
@@ -54,12 +60,17 @@
     ],
     "optics": {
       "optical_design": "Smart Telescope",
+      "aperture_mm": 50,
+      "focal_length_mm": 260,
+      "focal_ratio": 5.2,
+      "ota_weight_lbs": 6.2,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://us.zwoastro.com/products/seestar-s50-pro"
     ]
   },
   {
@@ -68,7 +79,7 @@
     "vendor": "Apertura",
     "productType": "Telescope",
     "pillar": "telescopes",
-    "descriptionHtml": "<p>A visual Dobsonian for backyard beginners who want maximum aperture per dollar.</p>",
+    "descriptionHtml": "<p>A visual Dobsonian for backyard beginners who want maximum aperture per dollar.</p><h3>Specifications</h3><ul><li>Focuser: 2\" Crayford, dual speed</li></ul>",
     "tags": [
       "dobsonian",
       "visual",
@@ -86,12 +97,16 @@
     ],
     "optics": {
       "optical_design": "Newtonian/Dobsonian",
+      "aperture_mm": 203,
+      "focal_length_mm": 1200,
+      "focal_ratio": 5.9,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://www.highpointscientific.com/apertura-ad8-8-inch-dobsonian-telescope"
     ]
   },
   {
@@ -100,7 +115,7 @@
     "vendor": "Sky-Watcher",
     "productType": "Telescope",
     "pillar": "telescopes",
-    "descriptionHtml": "<p>A tabletop Dobsonian for backyard beginners who want maximum aperture per dollar.</p>",
+    "descriptionHtml": "<p>A tabletop Dobsonian for backyard beginners who want maximum aperture per dollar.</p><h3>Key features</h3><ul><li>Tube collapses for storage and keeps its collimation</li><li>Parabolic borosilicate primary mirror</li><li>Altitude lock and PTFE bearings on the tabletop base</li></ul><h3>Specifications</h3><ul><li>Base: Tabletop, manual</li></ul>",
     "tags": [
       "dobsonian",
       "tabletop",
@@ -120,11 +135,14 @@
     "optics": {
       "optical_design": "Newtonian/Dobsonian",
       "focal_ratio": 5,
+      "aperture_mm": 150,
+      "focal_length_mm": 750,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "https://www.skywatcherusa.com/products/heritage-150-tabletop-dobsonian"
     ]
   },
   {
@@ -133,7 +151,7 @@
     "vendor": "Askar",
     "productType": "Telescope",
     "pillar": "telescopes",
-    "descriptionHtml": "<p>A flat-field imaging refractor with built-in flattening, for wide-field deep-sky astrophotography without external backfocus math.</p>",
+    "descriptionHtml": "<p>A flat-field imaging refractor with built-in flattening, for wide-field deep-sky astrophotography without external backfocus math.</p><h3>Specifications</h3><ul><li>Image circle: 44 mm</li><li>Weight basis: With rings and dovetail</li></ul>",
     "tags": [
       "refractor",
       "flat-field",
@@ -153,11 +171,16 @@
     "optics": {
       "optical_design": "Flat-Field Refractor",
       "backfocus_required_mm": "Built-In",
+      "aperture_mm": 71,
+      "focal_length_mm": 490,
+      "focal_ratio": 6.9,
+      "ota_weight_lbs": 6.6,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "https://agenaastro.com/askar-71f-quadruplet-flat-field-astrograph.html"
     ]
   },
   {
@@ -166,7 +189,7 @@
     "vendor": "Askar",
     "productType": "Telescope",
     "pillar": "telescopes",
-    "descriptionHtml": "<p>A flat-field imaging refractor with built-in flattening, for wide-field deep-sky astrophotography without external backfocus math.</p>",
+    "descriptionHtml": "<p>A flat-field imaging refractor with built-in flattening, for wide-field deep-sky astrophotography without external backfocus math.</p><h3>Specifications</h3><ul><li>Image circle: 44 mm</li><li>Weight basis: With rings and dovetail</li><li>Dovetail: Vixen, 230 mm</li><li>Rotator: 360°, graduated</li></ul>",
     "tags": [
       "refractor",
       "flat-field",
@@ -186,12 +209,22 @@
     "optics": {
       "optical_design": "Flat-Field Refractor",
       "backfocus_required_mm": "Built-In",
+      "aperture_mm": 91,
+      "focal_length_mm": 609,
+      "focal_ratio": 6.7,
+      "ota_weight_lbs": 10,
+      "thread_interface": [
+        "M54x0.75",
+        "M48x0.75"
+      ],
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://agenaastro.com/askar-telescope-91f-91mm-f-6-7-quadruplet-flat-field-refractor-91f.html",
+      "https://all-startelescope.com/products/askar-91f-flat-field-quadruplet-astrograph-askar-91f"
     ]
   },
   {
@@ -200,7 +233,7 @@
     "vendor": "William Optics",
     "productType": "Telescope",
     "pillar": "telescopes",
-    "descriptionHtml": "<p>A flat-field imaging refractor with built-in flattening, for wide-field deep-sky astrophotography without external backfocus math.</p>",
+    "descriptionHtml": "<p>A flat-field imaging refractor with built-in flattening, for wide-field deep-sky astrophotography without external backfocus math.</p><h3>Key features</h3><ul><li>Four-element Petzval optics with a naturally flat field</li><li>Internal focusing, so the camera never moves</li><li>Retractable dew shield</li></ul><h3>Specifications</h3><ul><li>Packed length: 9.1 in (23 cm)</li><li>Weight basis: Tube only</li></ul>",
     "tags": [
       "refractor",
       "flat-field",
@@ -220,12 +253,17 @@
     "optics": {
       "optical_design": "Flat-Field Refractor",
       "backfocus_required_mm": "Built-In",
+      "aperture_mm": 51,
+      "focal_length_mm": 250,
+      "focal_ratio": 4.9,
+      "ota_weight_lbs": 3.4,
       "inventory_status_mode": "more_on_way"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://williamoptics.com/products/cat-a-51-wifd"
     ]
   },
   {
@@ -234,7 +272,7 @@
     "vendor": "Askar",
     "productType": "Telescope",
     "pillar": "telescopes",
-    "descriptionHtml": "<p>A flat-field imaging refractor with built-in flattening, for wide-field deep-sky astrophotography without external backfocus math.</p>",
+    "descriptionHtml": "<p>A flat-field imaging refractor with built-in flattening, for wide-field deep-sky astrophotography without external backfocus math.</p><h3>Specifications</h3><ul><li>Image circle: 44 mm</li><li>Weight basis: With rings and dovetail</li><li>Optics: Five elements, two ED</li></ul>",
     "tags": [
       "refractor",
       "flat-field",
@@ -254,12 +292,22 @@
     "optics": {
       "optical_design": "Flat-Field Refractor",
       "backfocus_required_mm": "Built-In",
+      "aperture_mm": 70,
+      "focal_length_mm": 336,
+      "focal_ratio": 4.8,
+      "ota_weight_lbs": 7.7,
+      "thread_interface": [
+        "M54x0.75",
+        "M48x0.75",
+        "M42x0.75"
+      ],
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://agenaastro.com/askar-sqa70-quintuplet-petzval-refractor-telescope.html"
     ]
   },
   {
@@ -268,7 +316,7 @@
     "vendor": "ZWO",
     "productType": "Astrophotography Camera",
     "pillar": "astrophotography",
-    "descriptionHtml": "<p>A planetary and guide camera for high-frame-rate capture and autoguiding.</p>",
+    "descriptionHtml": "<p>A planetary and guide camera for high-frame-rate capture and autoguiding.</p><h3>Specifications</h3><ul><li>Sensor size: 7.7 × 4.3 mm</li><li>Resolution: 3840 × 2160</li><li>ADC: 12-bit</li><li>Interface: USB 3.0</li><li>Frame rate: 47.5 fps</li><li>Read noise: 0.6 e</li></ul>",
     "tags": [
       "planetary-camera",
       "color-camera",
@@ -287,11 +335,14 @@
     "optics": {
       "camera_type": "One-Shot Color (OSC)",
       "sensor_model": "IMX678",
+      "pixel_size_um": 2,
+      "cooling": "Uncooled",
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "https://us.zwoastro.com/products/zwo-asi678mc"
     ]
   },
   {
@@ -300,7 +351,7 @@
     "vendor": "ZWO",
     "productType": "Astrophotography Controller",
     "pillar": "astrophotography",
-    "descriptionHtml": "<p>A wireless imaging controller for rig control and automation.</p>",
+    "descriptionHtml": "<p>A wireless imaging controller for rig control and automation.</p><h3>Key features</h3><ul><li>Runs ZWO cameras and selected Canon, Nikon and Sony cameras</li><li>Works with GoTo mounts from several makers</li><li>Four 12 V outputs, 5 A in total</li></ul><h3>Specifications</h3><ul><li>Storage: 256 GB, no card slot</li><li>Power input: 12 V</li><li>Power supply: Not included</li></ul>",
     "tags": [
       "controller",
       "wireless-control",
@@ -321,7 +372,9 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "https://us.zwoastro.com/products/asiair-plus",
+      "https://agenaastro.com/zwo-asiair-plus-wi-fi-astrophotography-camera-controller-256gb-emmc.html"
     ]
   },
   {
@@ -330,7 +383,7 @@
     "vendor": "ZWO",
     "productType": "Astrophotography Camera",
     "pillar": "astrophotography",
-    "descriptionHtml": "<p>An entry cooled one-shot-color camera for deep-sky imaging with zero amp glow.</p>",
+    "descriptionHtml": "<p>An entry cooled one-shot-color camera for deep-sky imaging with zero amp glow.</p><h3>Specifications</h3><ul><li>Sensor size: 11.2 × 6.3 mm</li><li>Resolution: 3840 × 2160</li><li>ADC: 12-bit</li><li>Interface: USB 3.0</li><li>Cooling: 35 °C below ambient</li><li>Read noise: 0.7 e</li></ul>",
     "tags": [
       "cooled-camera",
       "color-camera",
@@ -350,11 +403,16 @@
       "camera_type": "One-Shot Color (OSC)",
       "cooling": "Cooled",
       "sensor_model": "IMX585",
+      "pixel_size_um": 2.9,
+      "thread_interface": [
+        "M42x0.75"
+      ],
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "https://us.zwoastro.com/products/asi585mc-mm-pro"
     ]
   },
   {
@@ -363,7 +421,7 @@
     "vendor": "ZWO",
     "productType": "Astrophotography Camera",
     "pillar": "astrophotography",
-    "descriptionHtml": "<p>An entry cooled one-shot-color camera for deep-sky imaging with zero amp glow.</p>",
+    "descriptionHtml": "<p>An entry cooled one-shot-color camera for deep-sky imaging with zero amp glow.</p><h3>Specifications</h3><ul><li>Sensor size: 11.31 × 11.31 mm</li><li>Resolution: 3008 × 3008</li><li>ADC: 14-bit</li><li>Interface: USB 3.0</li><li>Cooling: 35 °C below ambient</li><li>Power: 12 V, 3 A, supply not included</li></ul>",
     "tags": [
       "cooled-camera",
       "color-camera",
@@ -383,12 +441,19 @@
       "camera_type": "One-Shot Color (OSC)",
       "cooling": "Cooled",
       "sensor_model": "IMX533",
+      "pixel_size_um": 3.76,
+      "flange_distance_mm": 17.5,
+      "thread_interface": [
+        "M42x0.75"
+      ],
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://us.zwoastro.com/products/asi533-pro-series",
+      "https://us.zwoastro.com/products/zwo-new-filter-drawer"
     ]
   },
   {
@@ -397,7 +462,7 @@
     "vendor": "ZWO",
     "productType": "Astrophotography Camera",
     "pillar": "astrophotography",
-    "descriptionHtml": "<p>An APS-C cooled one-shot-color camera for amateur deep-sky imaging.</p>",
+    "descriptionHtml": "<p>An APS-C cooled one-shot-color camera for amateur deep-sky imaging.</p><h3>Key features</h3><ul><li>Zero amp glow</li><li>Tilt plate with three sets of adjustment screws</li><li>Heated sensor window against dew and frost</li></ul><h3>Specifications</h3><ul><li>Sensor size: 23.5 × 15.7 mm</li><li>Resolution: 6248 × 4176</li><li>ADC: 16-bit</li><li>Interface: USB 3.0</li><li>Cooling: 30 to 35 °C below ambient</li><li>Peak QE: 80%</li></ul>",
     "tags": [
       "cooled-camera",
       "color-camera",
@@ -416,14 +481,21 @@
     ],
     "optics": {
       "camera_type": "One-Shot Color (OSC)",
-      "cooling": "Cooled",
+      "cooling": "Cooled Two-Stage TEC",
       "sensor_model": "IMX571",
+      "pixel_size_um": 3.76,
+      "flange_distance_mm": 17.5,
+      "thread_interface": [
+        "M42x0.75"
+      ],
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://us.zwoastro.com/products/new-asi2600mc-mm-pro",
+      "https://us.zwoastro.com/products/zwo-new-filter-drawer"
     ]
   },
   {
@@ -432,7 +504,7 @@
     "vendor": "ZWO",
     "productType": "Astrophotography Camera",
     "pillar": "astrophotography",
-    "descriptionHtml": "<p>An APS-C cooled monochrome camera for amateur deep-sky imaging.</p>",
+    "descriptionHtml": "<p>An APS-C cooled monochrome camera for amateur deep-sky imaging.</p><h3>Key features</h3><ul><li>Zero amp glow</li><li>Tilt plate with three sets of adjustment screws</li><li>Heated sensor window against dew and frost</li></ul><h3>Specifications</h3><ul><li>Sensor size: 23.5 × 15.7 mm</li><li>Resolution: 6248 × 4176</li><li>ADC: 16-bit</li><li>Interface: USB 3.0</li><li>Cooling: 30 to 35 °C below ambient</li><li>Peak QE: 91%</li></ul>",
     "tags": [
       "cooled-camera",
       "mono-camera",
@@ -451,13 +523,20 @@
     ],
     "optics": {
       "camera_type": "Monochrome",
-      "cooling": "Cooled",
+      "cooling": "Cooled Two-Stage TEC",
       "sensor_model": "IMX571",
+      "pixel_size_um": 3.76,
+      "flange_distance_mm": 17.5,
+      "thread_interface": [
+        "M42x0.75"
+      ],
       "inventory_status_mode": "more_on_way"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "https://us.zwoastro.com/products/new-asi2600mc-mm-pro",
+      "https://us.zwoastro.com/products/zwo-new-filter-drawer"
     ]
   },
   {
@@ -466,7 +545,7 @@
     "vendor": "Sky-Watcher",
     "productType": "Mount",
     "pillar": "mounts",
-    "descriptionHtml": "<p>An entry alt-az GoTo mount for light visual and solar setups.</p>",
+    "descriptionHtml": "<p>An entry alt-az GoTo mount for light visual and solar setups.</p><h3>Key features</h3><ul><li>Move it by hand without losing alignment (Freedom Find dual encoders)</li><li>Triggers a DSLR shutter for time-lapse</li></ul><h3>Specifications</h3><ul><li>Tripod thread: 3/8\"-16, with 1/4\"-20 adapter</li><li>Listed weight: 8.6 lbs</li></ul><h3>In the box</h3><ul><li>AZ-GTi mount head</li><li>Pier extension</li><li>Aluminum tripod</li></ul>",
     "tags": [
       "goto-mount",
       "alt-az",
@@ -484,11 +563,13 @@
     ],
     "optics": {
       "mount_drive": "Alt-Az GoTo",
+      "payload_no_cw_lbs": 11,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "https://www.skywatcherusa.com/products/az-gti-mount"
     ]
   },
   {
@@ -497,7 +578,7 @@
     "vendor": "Sky-Watcher",
     "productType": "Mount",
     "pillar": "mounts",
-    "descriptionHtml": "<p>An entry star tracker and light GoTo mount for portable astrophotography.</p>",
+    "descriptionHtml": "<p>An entry star tracker and light GoTo mount for portable astrophotography.</p><h3>Key features</h3><ul><li>GoTo with lunar, solar and sidereal tracking rates</li><li>Built-in illuminated polar scope</li><li>Autoguider, USB and shutter ports</li></ul><h3>Specifications</h3><ul><li>Saddle: Vixen</li><li>Control: Smartphone over Wi-Fi</li></ul><h3>In the box</h3><ul><li>Star Adventurer GTi mount head</li><li>Counterweight</li><li>Tripod</li><li>Pier extension</li></ul>",
     "tags": [
       "star-tracker",
       "goto-mount",
@@ -516,11 +597,13 @@
     "optics": {
       "mount_drive": "Star Tracker",
       "head_weight_lbs": 5.6,
+      "payload_with_cw_lbs": 11,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "https://www.skywatcherusa.com/products/star-adventurer-gti-mount-kit"
     ]
   },
   {
@@ -529,7 +612,7 @@
     "vendor": "Sky-Watcher",
     "productType": "Mount",
     "pillar": "mounts",
-    "descriptionHtml": "<p>A classic workhorse German equatorial mount for mid-tier astrophotography rigs.</p>",
+    "descriptionHtml": "<p>A classic workhorse German equatorial mount for mid-tier astrophotography rigs.</p><h3>Key features</h3><ul><li>ST-4 autoguider port</li><li>Periodic error training stored in the hand controller</li><li>Illuminated polar scope</li></ul><h3>Specifications</h3><ul><li>Saddle: Dual Vixen/Losmandy</li><li>Counterweights: Two, 11 lbs each</li></ul><h3>In the box</h3><ul><li>EQ6-R Pro mount</li><li>SynScan hand controller</li><li>Two 11 lb counterweights</li><li>Retractable counterweight bar</li><li>Illuminated polar scope</li><li>USB-B cable</li></ul>",
     "tags": [
       "gem",
       "equatorial-mount",
@@ -547,12 +630,14 @@
     ],
     "optics": {
       "head_weight_lbs": 38,
+      "payload_with_cw_lbs": 44,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://www.skywatcherusa.com/products/eq6-r-pro"
     ]
   },
   {
@@ -561,7 +646,7 @@
     "vendor": "Sky-Watcher",
     "productType": "Mount",
     "pillar": "mounts",
-    "descriptionHtml": "<p>A heavy-duty strain-wave (harmonic) mount head for larger imaging rigs.</p>",
+    "descriptionHtml": "<p>A heavy-duty strain-wave (harmonic) mount head for larger imaging rigs.</p><h3>Key features</h3><ul><li>Equatorial and alt-az tracking with home positions</li><li>Through-mount cabling with a powered hub in the saddle</li><li>Works with SynScan, ASIAIR and other controllers</li></ul><h3>Specifications</h3><ul><li>Saddle: Dual Vixen/Losmandy</li><li>Tracking modes: Dual EQ / Alt-Az</li><li>Latitude range: 0 to 90°</li><li>Tripod: Sold separately</li><li>Counterweight kit: Sold separately</li></ul>",
     "tags": [
       "harmonic-mount",
       "strain-wave",
@@ -587,7 +672,8 @@
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://www.skywatcherusa.com/products/wave-150i-strainwave-mount"
     ]
   },
   {
@@ -596,7 +682,7 @@
     "vendor": "ZWO",
     "productType": "Mount",
     "pillar": "mounts",
-    "descriptionHtml": "<p>A heavy-duty strain-wave (harmonic) mount supplied with the TC40 tripod.</p>",
+    "descriptionHtml": "<p>A heavy-duty strain-wave (harmonic) mount supplied with the TC40 tripod.</p><h3>Specifications</h3><ul><li>Saddle: Dual Vixen/Losmandy</li><li>Power: 12 V, supply sold separately</li><li>Tripod: TC40 carbon fiber, included</li><li>Payload basis: ZWO reference figures. Lever arm changes the real limit.</li></ul>",
     "tags": [
       "harmonic-mount",
       "strain-wave",
@@ -615,12 +701,17 @@
     ],
     "optics": {
       "mount_drive": "Harmonic / Strain-Wave",
+      "payload_no_cw_lbs": 33,
+      "payload_with_cw_lbs": 44,
+      "head_weight_lbs": 12.1,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://us.zwoastro.com/products/zwo-am5n",
+      "https://agenaastro.com/zwo-am5n-strain-wave-drive-equatorial-mount-and-tripod-new.html"
     ]
   },
   {
@@ -629,7 +720,7 @@
     "vendor": "ToupTek",
     "productType": "Mount",
     "pillar": "mounts",
-    "descriptionHtml": "<p>A heavy-duty strain-wave (harmonic) mount. Pre-order pricing is subject to tariff and manufacturer price confirmation.</p>",
+    "descriptionHtml": "<p>A heavy-duty strain-wave (harmonic) mount. Pre-order pricing is subject to tariff and manufacturer price confirmation.</p><h3>Specifications</h3><ul><li>Saddle: Dual Vixen/Losmandy</li><li>Tracking modes: Dual EQ / Alt-Az</li><li>Counterweight thread: M12</li><li>Latitude range: 0 to 90°</li><li>Payload basis: ToupTek figures at 20 cm</li></ul>",
     "tags": [
       "harmonic-mount",
       "strain-wave",
@@ -648,11 +739,15 @@
     ],
     "optics": {
       "mount_drive": "Harmonic / Strain-Wave",
+      "payload_no_cw_lbs": 44,
+      "payload_with_cw_lbs": 66,
+      "head_weight_lbs": 11.2,
       "inventory_status_mode": "pre_order"
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "https://agenaastro.com/touptek-astro-atlas-series-sh20-equatorial-mount-eq-alt-az.html"
     ]
   },
   {
@@ -661,7 +756,7 @@
     "vendor": "Baader Planetarium",
     "productType": "Solar Filter",
     "pillar": "solar",
-    "descriptionHtml": "<p>A 2\" Herschel wedge for white-light solar viewing, rated for refractors up to 150mm aperture. Not for use on reflectors or SCTs.</p>",
+    "descriptionHtml": "<p>A 2\" Herschel wedge for white-light solar viewing, rated for refractors up to 150mm aperture. Not for use on reflectors or SCTs.</p><h3>Specifications</h3><ul><li>Barrel: 2\"</li><li>Solar continuum filter: 7.5 nm, included</li><li>ND filters: 0.6, 0.9, 1.8 and 3.0, included</li><li>Safety: For refractors only. Never use a wedge on a reflector, Newtonian, Maksutov or SCT.</li></ul>",
     "tags": [
       "herschel-wedge",
       "white-light",
@@ -686,7 +781,8 @@
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://agenaastro.com/baader-mark-ii-2-cool-ceramic-safety-herschel-prism-photographic-hersch-pii-2956510p.html"
     ]
   },
   {
@@ -695,7 +791,7 @@
     "vendor": "Lunt Solar Systems",
     "productType": "Solar Telescope",
     "pillar": "solar",
-    "descriptionHtml": "<p>A day/night modular H-alpha solar telescope that converts to a nighttime refractor. Lunt units are frequently built to order.</p>",
+    "descriptionHtml": "<p>A day/night modular H-alpha solar telescope that converts to a nighttime refractor. Lunt units are frequently built to order.</p><h3>Key features</h3><ul><li>Pressure-tuned etalon with uniform bandpass across the field</li><li>Remove the solar module for a 70 mm f/6 ED refractor at night</li><li>Accepts a second etalon for double stacking</li></ul><h3>Specifications</h3><ul><li>Bandpass: 0.45 Å, or under 0.28 Å on Premium DS</li><li>Blocking filter: 6 mm Standard, 12 mm Enhanced and Premium DS</li><li>Eyepiece: 16 mm Standard, 7.2–21.5 mm zoom Enhanced and Premium DS</li><li>Focuser: 2\" rack and pinion, dual speed</li><li>Dovetail: Vixen</li></ul><h3>In the box</h3><ul><li>LS60MT optical tube</li><li>Blocking filter in a 1.25\" diagonal</li><li>2\" dual-speed focuser with 1.25\" adapter</li><li>SunLock solar finder</li><li>Vixen dovetail plate</li><li>Eyepiece (16 mm or zoom, by version)</li><li>Second LS50FHa etalon (Premium DS only)</li><li>Hard case</li></ul>",
     "tags": [
       "h-alpha",
       "solar-telescope",
@@ -736,13 +832,20 @@
     "optics": {
       "solar_wavelength": "H-Alpha",
       "compatible_optics": "Dedicated Solar Scope",
+      "aperture_mm": 60,
+      "focal_length_mm": 420,
+      "focal_ratio": 7,
+      "ota_weight_lbs": 7,
       "inventory_status_mode": "built_to_order",
       "inventory_eta": "4–8 Weeks"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://luntsolarsystems.com/products/lunt-ls60mt-complete-kit",
+      "https://luntsolarsystems.com/products/lunt-ls60mt-enhanced-kit",
+      "https://luntsolarsystems.com/products/lunt-ls60mt-premium-kit"
     ]
   },
   {
@@ -751,7 +854,7 @@
     "vendor": "Sky-Watcher",
     "productType": "Solar Telescope",
     "pillar": "solar",
-    "descriptionHtml": "<p>An integrated H-alpha solar telescope, available as an OTA alone or with the SolarQuest auto-tracking mount.</p>",
+    "descriptionHtml": "<p>An integrated H-alpha solar telescope, available as an OTA alone or with the SolarQuest auto-tracking mount.</p><h3>Key features</h3><ul><li>Tuned to under 0.5 Å from a single etalon</li><li>Each unit tested on the Sun before it ships</li></ul><h3>Specifications</h3><ul><li>Blocking filter: 11.5 mm</li><li>Focuser: 2\" Crayford, dual speed</li><li>Dovetail: Vixen</li><li>Safety: Shows the Sun only. Never remove the blocking filter.</li></ul><h3>In the box</h3><ul><li>Heliostar 76Ha optical tube</li><li>Mounting rings and Vixen dovetail</li><li>Heliostar solar finder</li><li>11.5 mm blocking filter</li><li>Clip-on sunshade</li><li>20 mm 70° 1.25\" eyepiece</li><li>Phone adapter</li><li>Hard case</li><li>SolarQuest mount (kit only)</li></ul>",
     "tags": [
       "h-alpha",
       "solar-telescope",
@@ -784,12 +887,18 @@
     "optics": {
       "solar_wavelength": "H-Alpha",
       "compatible_optics": "Dedicated Solar Scope",
+      "aperture_mm": 76,
+      "focal_length_mm": 630,
+      "focal_ratio": 8.3,
+      "ota_weight_lbs": 8.4,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://www.skywatcherusa.com/products/heliostar-76mm-h-alpha-solar-telescope",
+      "https://agenaastro.com/sky-watcher-heliostar-76mm-h-alpha-solar-telescope-s11315.html"
     ]
   },
   {
@@ -798,7 +907,7 @@
     "vendor": "Optolong",
     "productType": "Filter",
     "pillar": "accessories",
-    "descriptionHtml": "<p>A 2\" dual-band narrowband filter for imaging nebulae from Bortle 6–9 light-polluted skies.</p>",
+    "descriptionHtml": "<p>A 2\" dual-band narrowband filter for imaging nebulae from Bortle 6–9 light-polluted skies.</p><h3>Specifications</h3><ul><li>Bands: Hα 656 nm, OIII 501 nm</li><li>Filter thread: M48x0.75</li></ul>",
     "tags": [
       "narrowband-filter",
       "dual-band",
@@ -819,12 +928,14 @@
       "thread_interface": [
         "2\""
       ],
+      "filter_thickness_mm": 1.85,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://agenaastro.com/optolong-filters-l2-dual-combo-filter-set-l-extreme-l-synergy-filters-2-mounted.html"
     ]
   },
   {
@@ -833,7 +944,7 @@
     "vendor": "Antlia",
     "productType": "Filter",
     "pillar": "accessories",
-    "descriptionHtml": "<p>A 2\" dual-band narrowband filter for imaging nebulae from Bortle 6–9 light-polluted skies.</p>",
+    "descriptionHtml": "<p>A 2\" dual-band narrowband filter for imaging nebulae from Bortle 6–9 light-polluted skies.</p><h3>Specifications</h3><ul><li>Bands: Hα 656.3 nm, OIII 500.7 nm</li><li>Peak transmission: 90% Hα, 82% OIII</li><li>Filter thread: M48x0.75</li><li>Best focal ratio: f/3.6 and slower</li></ul>",
     "tags": [
       "narrowband-filter",
       "dual-band",
@@ -853,12 +964,14 @@
       "thread_interface": [
         "2\""
       ],
+      "filter_thickness_mm": 2,
       "inventory_status_mode": "in_stock"
     },
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://agenaastro.com/antlia-alp-t-dual-narrow-band-oiii-ha-imaging-filter-2-mounted.html"
     ]
   },
   {
@@ -867,7 +980,7 @@
     "vendor": "Optolong",
     "productType": "Filter",
     "pillar": "accessories",
-    "descriptionHtml": "<p>A 2\" dual-band narrowband filter for imaging nebulae from Bortle 6–9 light-polluted skies.</p>",
+    "descriptionHtml": "<p>A 2\" dual-band narrowband filter for imaging nebulae from Bortle 6–9 light-polluted skies.</p><h3>Specifications</h3><ul><li>Bands: Hα 656.3 nm, OIII 500.7 nm</li><li>Filter thread: M48x0.75</li></ul>",
     "tags": [
       "narrowband-filter",
       "dual-band",
@@ -892,7 +1005,8 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "https://starizona.com/collections/all/products/optolong-l-ultimate-2-inch-3nm-dual-band-filter"
     ]
   },
   {
@@ -901,7 +1015,7 @@
     "vendor": "ZWO",
     "productType": "Adapter",
     "pillar": "accessories",
-    "descriptionHtml": "<p>A magnetic filter drawer that attaches to a camera in either an M42 or M54 thread.</p>",
+    "descriptionHtml": "<p>A magnetic filter drawer that attaches to a camera in either an M42 or M54 thread.</p><h3>Key features</h3><ul><li>Light-tight tray held by two magnets</li><li>Lock screw takes up any play in the tray</li></ul><h3>Specifications</h3><ul><li>Filter size: 2\" mounted</li><li>Thickness: 21 mm (M42), 20 mm (M54)</li><li>Diameter: 70 mm</li><li>Camera side: M42 or M54 male, by version</li><li>Telescope side: M48 female (M42 version), M54 female (M54 version)</li></ul><h3>In the box</h3><ul><li>Filter drawer</li><li>M48 to M42 adapter (M42 version) or 2 mm M54 to M48 adapter (M54 version)</li></ul>",
     "tags": [
       "filter-drawer",
       "magnetic",
@@ -941,7 +1055,8 @@
     },
     "images": [],
     "sources": [
-      "docs/research/market-research.md#3"
+      "docs/research/market-research.md#3",
+      "https://us.zwoastro.com/products/zwo-new-2-filter-drawer"
     ]
   },
   {
@@ -950,7 +1065,7 @@
     "vendor": "Apertura",
     "productType": "Power",
     "pillar": "accessories",
-    "descriptionHtml": "<p>A 12V 5A AC power supply for cooled cameras, which ship without an AC power brick.</p>",
+    "descriptionHtml": "<p>A 12V 5A AC power supply for cooled cameras, which ship without an AC power brick.</p><h3>Specifications</h3><ul><li>Output: 12 V DC, 5 A</li></ul>",
     "tags": [
       "power-supply",
       "12v",
@@ -979,7 +1094,7 @@
     "vendor": "Celestron",
     "productType": "Power",
     "pillar": "accessories",
-    "descriptionHtml": "<p>A portable lithium power tank for field use. At over 100 Wh it ships by US ground only under UN3480 hazmat rules.</p>",
+    "descriptionHtml": "<p>A portable lithium power tank for field use. At over 100 Wh it ships by US ground only under UN3480 hazmat rules.</p><h3>Key features</h3><ul><li>12 V, USB and lighter outputs can run at the same time</li></ul><h3>Specifications</h3><ul><li>12 V output: 5 A</li><li>Weight: 4.5 lbs</li><li>Charge time: About 6 hours</li></ul><h3>In the box</h3><ul><li>PowerTank Lithium Pro</li><li>Hook-and-loop strap</li><li>6.5 ft power cord</li></ul>",
     "tags": [
       "portable-power",
       "lithium",
@@ -1004,7 +1119,9 @@
     "images": [],
     "sources": [
       "docs/research/market-research.md#3",
-      "docs/research/market-research.md#top10"
+      "docs/research/market-research.md#top10",
+      "https://www.celestron.com/products/powertank-lithium-pro",
+      "https://www.adorama.com/CNPTLP.html"
     ]
   }
 ]

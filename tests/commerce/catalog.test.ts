@@ -142,12 +142,12 @@ describe('catalog seed', () => {
       expect(p.optics.final_sale).toBeUndefined()
     }
   })
-  it('does not infer aperture_mm for flat-field refractors or other name-derived values', () => {
+  it('takes optics that the research report lacks from a recorded web source, never from the name', () => {
     for (const h of ['askar-71f-quadruplet', 'askar-91f', 'william-optics-cat-a-51-wifd', 'askar-sqa70']) {
-      expect(bySlug(h).optics.aperture_mm).toBeUndefined()
+      expect(bySlug(h).optics.focal_length_mm).toBeDefined()
       expect(bySlug(h).optics.optical_design).toBe('Flat-Field Refractor')
     }
-    for (const p of products) expect(p.optics.aperture_mm).toBeUndefined()
+    for (const p of products) if (p.optics.aperture_mm !== undefined) expect(p.sources.some((x) => x.startsWith('https://')), p.handle).toBe(true)
     expect(bySlug('sky-watcher-heritage-150-f5').optics.focal_ratio).toBe(5)
   })
 })

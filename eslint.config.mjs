@@ -6,7 +6,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/astronomy/**/*.{ts,tsx}", "lib/sky-planner/**/*.{ts,tsx}", "lib/backfocus/**/*.{ts,tsx}"],
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/astronomy/**/*.{ts,tsx}", "lib/sky-planner/**/*.{ts,tsx}", "lib/backfocus/**/*.{ts,tsx}", "lib/store/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
         "error",
