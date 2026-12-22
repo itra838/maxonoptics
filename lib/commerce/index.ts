@@ -45,10 +45,23 @@ function lazy(load: () => Promise<CommerceProvider>): CommerceProvider {
   }
 }
 
+/** Placeholder products show under `next dev` only, unless NEXT_PUBLIC_PLACEHOLDER_PRODUCTS says "on" or "off". */
+function showPlaceholders(env: Record<string, string | undefined>): boolean {
+  const flag = (env.NEXT_PUBLIC_PLACEHOLDER_PRODUCTS ?? '').trim().toLowerCase()
+  return flag ? flag === 'on' : env.NODE_ENV === 'development'
+}
+
 export function createCommerce(env: Record<string, string | undefined>): CommerceProvider {
   const kind = (env.NEXT_PUBLIC_COMMERCE_PROVIDER ?? '').trim().toLowerCase() || 'local'
   if (kind === 'local') {
-    return lazy(async () => (await import('./providers/local')).createLocalProvider())
+    if (!showPlaceholders(env)) return lazy(async () => (await import('./providers/local')).createLocalProvider())
+    return lazy(async () => {
+      const [{ createLocalProvider }, { loadCatalogWithPlaceholders }] = await Promise.all([
+        import('./providers/local'),
+        import('./placeholder-catalog'),
+      ])
+      return createLocalProvider({ catalog: loadCatalogWithPlaceholders() })
+    })
   }
   if (kind === 'shopify') {
     const domain = (env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase()
@@ -67,7 +80,9 @@ let instance: CommerceProvider | undefined
 export function getCommerce(): CommerceProvider {
   // Literal reads only: Next inlines process.env.NEXT_PUBLIC_* statically, never dynamic lookups.
   instance ??= createCommerce({
+    NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_COMMERCE_PROVIDER: process.env.NEXT_PUBLIC_COMMERCE_PROVIDER,
+    NEXT_PUBLIC_PLACEHOLDER_PRODUCTS: process.env.NEXT_PUBLIC_PLACEHOLDER_PRODUCTS,
     NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN: process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN,
     NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN: process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN,
   })
