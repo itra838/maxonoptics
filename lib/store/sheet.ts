@@ -299,7 +299,7 @@ export function completeSetup(item: StoreItem, catalogue: StoreItem[]): Pick[] {
       add(find('finder'), false, 'Points the scope with both eyes open.')
     } else {
       add(find('mount', (c) => good(c) && (payload(c) ?? 0) >= (item.o.ota_weight_lbs ?? 0) + 6 && !c.x.manual && (!item.tags.includes('astrograph') || !/alt.?az/i.test(c.o.mount_drive ?? ''))), true, `Carries this ${item.o.ota_weight_lbs ? `${n(item.o.ota_weight_lbs)} lb ` : ''}tube with room for a camera.`)
-      if (d === 'refractor' || d === 'sct' || d === 'newtonian') add(find('corrector', good), item.tags.includes('astrograph'), 'Keeps stars round to the corners of the picture.')
+      if (d === 'refractor' || d === 'sct' || d === 'newtonian') add(pool.filter((c) => c.kind === 'corrector' && c.stock.canBuy && good(c)).sort((a, b) => a.price - b.price)[0], item.tags.includes('astrograph'), 'For imaging. Keeps stars round to the corners of the picture.')
       if (d === 'flat-field') add(find('camera', (c) => isCooled(c) && ['fits', 'needs', 'unknown'].includes(check(c, item)?.fit ?? 'no')), false, 'Sits behind the flat field with no spacing to work out.')
       if (!item.tags.includes('astrograph')) { add(find('diagonal', good), false, 'Brings the eyepiece to a comfortable angle.'); add(find('eyepiece', good), false, 'A first set of magnifications.') }
       const inches = (item.o.aperture_mm ?? 0) / 25.4

@@ -1,0 +1,172 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
+import { Check, ShieldAlert, Wrench, X } from 'lucide-react'
+import { Crumbs, FitLabel, OwnerNote, Stars } from '@/components/store/bits'
+import { BuyBox, SetupPicker } from '@/components/store/BuyBox'
+import { getItems, slim } from '@/components/store/data'
+import { Drawing, drawingNote } from '@/components/store/Drawing'
+import { ReviewForm } from '@/components/store/ReviewForm'
+import { Reviews } from '@/components/store/Reviews'
+import { getCommerce } from '@/lib/commerce'
+import { keySpecs, readListing } from '@/lib/store/item'
+import { getSampleReviews, summarize } from '@/lib/store/reviews'
+import { completeSetup, fitMatrix, fitSheet, warning, type Line } from '@/lib/store/sheet'
+import { PILLARS, POLICIES } from '@/lib/store/site'
+
+export async function generateStaticParams() {
+  return (await getItems()).map((i) => ({ handle: i.handle }))
+}
+
+const load = async (handle: string) => {
+  const [product, all] = await Promise.all([getCommerce().getProduct(handle), getItems()])
+  const item = all.find((i) => i.handle === handle)
+  return product && item ? { product, item, all } : null
+}
+
+export async function generateMetadata({ params }: PageProps<'/products/[handle]'>): Promise<Metadata> {
+  const { handle } = await params
+  const p = await load(handle)
+  if (!p) return {}
+  return {
+    title: p.item.title,
+    description: p.item.blurb.slice(0, 155),
+    alternates: { canonical: `/products/${handle}` },
+    ...(p.item.placeholder && { robots: { index: false } }),
+  }
+}
+
+function FitColumn({ title, lines, fit, Icon }: { title: string; lines: Line[]; fit: 'fits' | 'needs' | 'no'; Icon: typeof Check }) {
+  return (
+    <div>
+      <h3 className={`h-sub flex items-center gap-2 fit-${fit}`}><Icon className="size-[18px]" strokeWidth={2.25} aria-hidden />{title}</h3>
+      {lines.length ? (
+        <ul className="mt-2 grid gap-2.5">
+          {lines.map((l) => (
+            <li key={l.text} className="leading-snug">{l.text}{l.items.length > 0 && <span className="small dim mt-0.5 block">{fit === 'no' ? 'Such as ' : 'For example '}{l.items.map((i, k) => <span key={i.handle}>{k > 0 && ', '}<Link href={`/products/${i.handle}`} className="link">{i.title}</Link></span>)}</span>}</li>
+          ))}
+        </ul>
+      ) : <p className="dim mt-2">{fit === 'needs' ? 'Nothing else. Use it as it comes.' : 'Nothing to report.'}</p>}
+    </div>
+  )
+}
+
+/** Search-engine data, for real products only, with no availability or ratings until both are real. */
+function JsonLd({ data }: { data: object }) {
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
+}
+
+async function ProductPage({ handle }: { handle: string }) {
+  const found = await load(handle)
+  if (!found) notFound()
+  const { product, item, all } = found
+  const listing = readListing(product.descriptionHtml)
+  const sheet = fitSheet(item, all)
+  const matrix = fitMatrix(item, all)
+  const picks = completeSetup(item, all)
+  const reviews = await getSampleReviews(item)
+  const rating = summarize(reviews)
+  const warn = warning(item)
+  const pillar = PILLARS.find((p) => p.handle === item.pillar)
+  const first = item.variants.find((v) => v.stock.canBuy) ?? item.variants[0]
+  const note = drawingNote(item)
+  const policies = POLICIES.filter((p) => p.short)
+
+  return (
+    <div className="wrap">
+      {!item.placeholder && <JsonLd data={{ '@context': 'https://schema.org', '@type': 'Product', name: item.title, brand: { '@type': 'Brand', name: item.vendor }, description: listing.intro, ...(first.sku && { sku: first.sku }), offers: { '@type': 'Offer', price: first.price.toFixed(2), priceCurrency: 'USD' }, additionalProperty: listing.specs.filter((s) => s.label).map((s) => ({ '@type': 'PropertyValue', name: s.label, value: s.value })) }} />}
+      <Crumbs trail={[{ href: '/', label: 'Home' }, ...(pillar ? [{ href: `/collections/${pillar.handle}`, label: pillar.title }] : []), { label: item.title }]} />
+      <div className="pdp">
+        <div className="min-w-0 self-start min-[960px]:sticky min-[960px]:top-[124px]">
+          <figure>
+            <div className="plate aspect-[4/3] rounded-lg"><Drawing item={item} detail /></div>
+            {note && <figcaption className="small dim mt-2">{note}</figcaption>}
+          </figure>
+          <dl className="mt-4 grid grid-cols-2 border-t border-[var(--line)] sm:grid-cols-4">
+            {keySpecs(item).map(([k, v]) => <div key={k} className="border-b border-[var(--line)] py-3 pr-3"><dt className="small dim">{k}</dt><dd className="text-[16px] font-[650] leading-snug">{v}</dd></div>)}
+          </dl>
+        </div>
+        <div className="min-w-0">
+          <h1 className="h-page">{item.title}</h1>
+          <p className="small dim mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            {rating && <a href="#reviews" className="tlink inline-flex min-h-6 items-center gap-1.5"><Stars value={rating.average} />{rating.average.toFixed(1)} from {rating.count} sample reviews</a>}
+            {first.sku && <span>SKU {first.sku}</span>}
+          </p>
+          <p className="prose mt-3">{listing.intro}</p>
+          {warn && <p className="tint-no mt-4 flex gap-2.5 rounded-md p-3 font-[600] text-[var(--bad)]"><ShieldAlert className="mt-0.5 size-5 shrink-0" strokeWidth={2} aria-hidden />{warn}</p>}
+          <div className="mt-5">
+            <BuyBox item={slim(item)} required={picks.filter((p) => p.need)}>
+              <div className="grid gap-2 border-t border-[var(--line)] pt-4">
+                {policies.map((p) => <p key={p.id} className="small"><b className="font-[650]">{p.title}.</b> {p.short} <Link href={`/help#${p.id}`} className="link">Details</Link></p>)}
+                <p className="small">Not sure about one part of your setup? <Link href={`/setup-check?product=${item.handle}`} className="link">Ask for a setup check</Link> before you order.</p>
+                <OwnerNote>{policies.length < POLICIES.length && `This spot will show ${POLICIES.filter((p) => !p.short).map((p) => p.title.toLowerCase()).join(', ')} once you supply them.`}</OwnerNote>
+              </div>
+            </BuyBox>
+          </div>
+        </div>
+      </div>
+
+      <section className="sec" aria-labelledby="fit-h">
+        <h2 id="fit-h" className="h-sec">Will it work with your setup?</h2>
+        <div className="mt-5 grid gap-x-10 gap-y-7 md:grid-cols-3">
+          <FitColumn title="Works with" lines={sheet.works} fit="fits" Icon={Check} />
+          <FitColumn title="Requires" lines={sheet.requires} fit="needs" Icon={Wrench} />
+          <FitColumn title="Does not fit" lines={sheet.never} fit="no" Icon={X} />
+        </div>
+      </section>
+
+      {picks.length > 0 && (
+        <section className="rule sec grid gap-x-14 gap-y-4 lg:grid-cols-[0.5fr_1fr]" aria-labelledby="setup-h">
+          <div><h2 id="setup-h" className="h-sec">Complete your setup</h2><p className="dim mt-2 max-w-[40ch]">Each part is picked because it fits this one. Untick what you already own.</p></div>
+          <div><SetupPicker picks={picks} own={{ id: first.id, price: first.price, canBuy: first.stock.canBuy }} /></div>
+        </section>
+      )}
+
+      <section className="rule sec grid gap-x-14 gap-y-10 lg:grid-cols-[1.15fr_0.85fr]" aria-label="Specifications and contents">
+        <div>
+          <h2 className="h-sec">Specifications</h2>
+          <table className="tbl mt-4"><tbody>{listing.specs.map((s, k) => <tr key={k}><th scope="row" className="w-[42%] !font-[500] text-[var(--ink-2)]">{s.label || 'Note'}</th><td className="font-[550]">{s.value}</td></tr>)}</tbody></table>
+          {!listing.specs.length && <p className="dim mt-3">The maker&apos;s spec sheet isn&apos;t confirmed yet.</p>}
+          {listing.safety && <p className="tint-no mt-4 rounded-md p-3 small text-[var(--bad)]">{listing.safety}</p>}
+        </div>
+        <div className="grid content-start gap-9">
+          <div>
+            <h2 className="h-sec">In the box</h2>
+            {listing.box.length ? <ul className="mt-3">{listing.box.map((b) => <li key={b} className="flex gap-2.5 border-b border-[var(--line)] py-2"><Check className="mt-1 size-4 shrink-0 text-[var(--ok)]" strokeWidth={2.25} aria-hidden />{b}</li>)}</ul> : <p className="dim mt-3">The full contents aren&apos;t confirmed for this product. <Link href={`/setup-check?product=${item.handle}`} className="link">Ask us</Link> before you rely on a cable or adapter being included.</p>}
+          </div>
+          {listing.features.length > 0 && <div><h2 className="h-sec">Key features</h2><ul className="mt-3 grid list-disc gap-1.5 pl-5 marker:text-[var(--line-2)]">{listing.features.map((f) => <li key={f}>{f}</li>)}</ul></div>}
+        </div>
+      </section>
+
+      {matrix.length > 0 && (
+        <section className="rule sec" aria-labelledby="matrix-h">
+          <h2 id="matrix-h" className="h-sec">Checked against the catalog</h2>
+          <p className="dim prose mt-1">Worked out from published weights, threads, sensor sizes and spacing. Where a maker doesn&apos;t publish a figure, we say so.</p>
+          <div className="mt-5">
+            {matrix.map((g, k) => (
+              <details key={g.kind} className="facet" open={k === 0}>
+                <summary className="!min-h-[52px] gap-4 !text-[16px]"><span>{g.label}</span><span className="small dim ml-auto font-[500]">{[[g.counts.fits, 'fit'], [g.counts.needs, 'with an extra part'], [g.counts.unknown, 'not confirmed'], [g.counts.no, 'don\'t fit']].filter(([c]) => c).map(([c, l]) => `${c} ${l}`).join(', ')}</span></summary>
+                <div className="scroll-x pb-4"><table className="tbl matrix">
+                  <thead><tr><th scope="col">Product</th><th scope="col">Verdict</th><th scope="col">Why</th></tr></thead>
+                  <tbody>{g.rows.map((r) => <tr key={r.item.handle}><td><Link href={`/products/${r.item.handle}`} className="link">{r.item.title}</Link></td><td className="whitespace-nowrap"><FitLabel fit={r.verdict.fit} /></td><td className="min-w-56">{r.verdict.why}</td></tr>)}</tbody>
+                </table></div>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section id="reviews" className="rule sec" aria-labelledby="reviews-h">
+        <h2 id="reviews-h" className="h-sec mb-5">Owner reviews</h2>
+        <Reviews reviews={reviews} title={item.title} placeholder={item.placeholder} />
+        <ReviewForm handle={item.handle} title={item.title} />
+      </section>
+    </div>
+  )
+}
+
+/** The shell shows at once on a click; a direct visit gets the finished page. */
+export default function Page({ params }: PageProps<'/products/[handle]'>) {
+  return <Suspense fallback={<div className="min-h-dvh" />}>{params.then(({ handle }) => <ProductPage handle={handle} />)}</Suspense>
+}

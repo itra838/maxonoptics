@@ -1,0 +1,51 @@
+import { Archivo } from 'next/font/google'
+import Image from 'next/image'
+import Link from 'next/link'
+import type { Metadata } from 'next'
+import { CartDrawer } from '@/components/store/Cart'
+import { getMenu } from '@/components/store/data'
+import { Header } from '@/components/store/Header'
+import { CONTACT_EMAIL, PILLARS, TOOLS } from '@/lib/store/site'
+import './store.css'
+
+const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-store', display: 'swap' })
+
+export const metadata: Metadata = {
+  title: { default: 'MaxonOptics: telescopes and astrophotography gear, checked to fit', template: '%s | MaxonOptics' },
+  description: 'Telescopes, mounts, cameras and the parts between them. Every product is checked against your rig before you buy.',
+}
+
+const FOOT = [
+  { title: 'Shop', links: PILLARS.map((p) => [`/collections/${p.handle}`, p.title]) },
+  { title: 'Build a rig', links: [['/rig', 'My rig'], ['/setups', 'Complete setups'], ['/setup-check', 'Ask for a setup check'], ['/compare', 'Compare products']] },
+  { title: 'Free tools', links: TOOLS.map((t) => [t.href, t.title]) },
+  { title: 'Help', links: [['/help#shipping', 'Shipping'], ['/help#returns', 'Returns'], ['/help#warranty', 'Warranty'], ['/help#fit', 'How fit checks work']] },
+]
+
+export default async function StoreLayout({ children }: { children: React.ReactNode }) {
+  const menu = await getMenu()
+  return (
+    <div className={`store ${archivo.variable}`}>
+      <a href="#main" className="skip">Skip to content</a>
+      <Header pillars={menu} />
+      <main id="main" tabIndex={-1} className="flex-1 !outline-none">{children}</main>
+      <footer className="foot night bg-[var(--night)] text-[var(--night-ink)]">
+        <div className="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
+          <div className="sm:col-span-2 lg:col-span-1">
+            <Image src="/brand/maxon-wordmark-white.png" alt="MaxonOptics" width={1409} height={216} className="h-5 w-auto" />
+            <p className="mt-4 max-w-[34ch]">Telescopes and imaging gear for the US, with the fit worked out before you pay.</p>
+            {CONTACT_EMAIL && <p className="mt-3"><a className="underline underline-offset-4" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>}
+          </div>
+          {FOOT.map((f) => (
+            <nav key={f.title} aria-label={f.title}>
+              <p className="mb-2 font-[650] text-white">{f.title}</p>
+              <ul>{f.links.map(([h, l]) => <li key={h}><Link href={h} className="tlink inline-flex min-h-8 items-center">{l}</Link></li>)}</ul>
+            </nav>
+          ))}
+        </div>
+        <div className="wrap border-t border-[var(--night-line)] py-5 small">Never look at the Sun through any telescope without a certified solar filter made for it.</div>
+      </footer>
+      <CartDrawer />
+    </div>
+  )
+}

@@ -1,7 +1,7 @@
 // Complete setups: hand-picked parts, machine-checked. A setup only shows when every part is in the catalogue,
 // so placeholder setups disappear together with the placeholder products.
-import { backfocus, check, field, sampling, spacing, type Fit, type Spacing } from './fit'
-import { isCooled, n, payload, type StoreItem } from './item'
+import { check, field, filterFor, sampling, spacing, type Fit, type Spacing } from './fit'
+import { diagonal, isCooled, n, payload, type StoreItem } from './item'
 
 export interface SetupDef {
   slug: string
@@ -24,7 +24,7 @@ export const SETUPS: SetupDef[] = [
   },
   {
     slug: 'first-deep-sky-rig', name: 'First deep-sky rig', goal: 'Start deep-sky photography without replacing it in a year',
-    story: 'A light doublet on a mount with room to spare. The drawer and one spacer land the sensor at exactly 55 mm, so the first night is spent on the sky.',
+    story: 'A light doublet on a mount with room to spare. The drawer and one spacer put the sensor 55 mm behind the flattener, so there is no adapter hunt before the first night.',
     parts: [
       { handle: 'velmora-ved-72-f-6-ed-doublet', role: 'Telescope' }, { handle: 'velmora-1-0-field-flattener', role: 'Flattener' },
       { handle: 'drexmoor-eq5-goto-equatorial-mount', role: 'Mount' }, { handle: 'quorvane-q585c-pro-cooled-color-camera', role: 'Camera' },
@@ -85,6 +85,9 @@ export interface SetupPart { role: string; item: StoreItem; variant: StoreItem['
 export interface SetupFact { fit: Fit; label: string; value: string; why: string }
 export interface Setup extends Omit<SetupDef, 'parts'> { parts: SetupPart[]; total: number; facts: SetupFact[]; canBuy: boolean; spacing: Spacing | null }
 
+/** The picture row already gives the scale. */
+const noScale = (why: string) => why.replace(/ [\d.]+″ per pixel\.$/, '')
+
 /** What decides whether these parts work as one rig, each with its numbers. */
 export function rigFacts(items: StoreItem[]): SetupFact[] {
   const get = (k: StoreItem['kind']) => items.find((i) => i.kind === k)
@@ -118,8 +121,8 @@ export function rigFacts(items: StoreItem[]): SetupFact[] {
       const bridged = train.some((t) => check(t, cam)?.fit === 'fits')
       out.push(v?.fit === 'fits' || bridged
         ? { fit: 'fits', label: 'Backfocus', value: 'Nothing to set', why: 'The field is flat by design. Focus and shoot.' }
-        : { fit: v?.fit ?? 'unknown', label: 'Backfocus', value: 'Nothing to set', why: v?.why ?? '' })
-    } else if (isCooled(cam) && !cor && v && v.fit !== 'fits') out.push({ fit: v.fit, label: 'Coupling', value: v.fit === 'no' ? 'Not possible' : 'Part missing', why: v.why })
+        : { fit: v?.fit ?? 'unknown', label: 'Backfocus', value: 'Nothing to set', why: noScale(v?.why ?? '') })
+    } else if (isCooled(cam) && !cor && v && v.fit !== 'fits') out.push({ fit: v.fit, label: 'Coupling', value: v.fit === 'no' ? 'Not possible' : 'Part missing', why: noScale(v.why) })
   }
   if (cam && mount) {
     const v = check(cam, mount)
@@ -128,7 +131,12 @@ export function rigFacts(items: StoreItem[]): SetupFact[] {
   const f = get('filter')
   if (cam && f) {
     const v = check(cam, f)
-    if (v) out.push({ fit: v.fit, label: 'Filter', value: v.fit === 'fits' ? 'Covers the sensor' : 'Mismatch', why: v.why })
+    // The drawer or wheel decides which size to order, not the sensor alone.
+    const holder = get('drawer') ?? get('wheel')
+    const sizes = f.x.filterSizes?.filter((s) => !holder?.x.filterSizes || holder.x.filterSizes.includes(s))
+    const size = sizes && filterFor(sizes, diagonal(cam) ?? Infinity)
+    if (v?.fit === 'fits' && holder && !size) out.push({ fit: 'no', label: 'Filter', value: 'Wrong size', why: check(f, holder)?.why ?? 'The holder takes another size.' })
+    else if (v) out.push({ fit: v.fit, label: 'Filter', value: v.fit === 'fits' ? 'Covers the sensor' : 'Mismatch', why: v.fit === 'fits' && size && holder ? `Order the ${size} version. It suits the ${holder.kind} and covers the ${n(diagonal(cam)!)} mm sensor.` : v.why })
   }
   if (cam && isCooled(cam)) {
     const p = items.filter((i) => i.kind === 'power')
@@ -152,4 +160,3 @@ export function buildSetups(catalogue: StoreItem[]): Setup[] {
   })
 }
 
-export { backfocus }
