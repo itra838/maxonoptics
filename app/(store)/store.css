@@ -179,6 +179,7 @@ select.field { appearance: none; padding-right: 36px; background-image: url("dat
 /* Tables */
 .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tbl th, .tbl td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.tbl-tight th, .tbl-tight td { padding-inline: 7px; }
 .tbl thead th { font-size: 13px; font-weight: 600; color: var(--ink-2); border-bottom-color: var(--line-2); white-space: nowrap; }
 .tbl tbody th { font-weight: 550; }
 .scroll-x { overflow-x: auto; }

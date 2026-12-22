@@ -39,15 +39,15 @@ function SpecTable({ items }: { items: StoreItem[] }) {
     const cols = [...new Set(rows.flatMap((i) => keySpecs(i).map(([k]) => k)))]
     return (
       <div key={kind} className="scroll-x mb-8" tabIndex={0} role="region" aria-label={`${rows[0].type} specifications`}>
-        <table className="tbl">
-          <thead><tr><th scope="col">Compare</th><th scope="col">Product</th>{cols.map((c) => <th scope="col" key={c}>{c}</th>)}<th scope="col">Availability</th><th scope="col">Price</th><th scope="col"><span className="sr">Actions</span></th></tr></thead>
+        <table className="tbl tbl-tight">
+          <thead><tr><th scope="col"><span className="sr">Compare</span></th><th scope="col">Product</th>{cols.map((c) => <th scope="col" key={c}>{c}</th>)}<th scope="col">Availability</th><th scope="col">Price</th><th scope="col"><span className="sr">Actions</span></th></tr></thead>
           <tbody>
             {rows.map((i) => {
               const spec = new Map(keySpecs(i))
               return (
                 <tr key={i.handle}>
                   <td><CompareToggle handle={i.handle} title={i.title} bare /></td>
-                  <th scope="row" className="min-w-52"><Link href={`/products/${i.handle}`} className="link">{i.title}</Link></th>
+                  <th scope="row" className="min-w-44"><Link href={`/products/${i.handle}`} className="link">{i.title}</Link></th>
                   {cols.map((c) => <td key={c} className="whitespace-nowrap">{spec.get(c) ?? <span className="dim">Not published</span>}</td>)}
                   <td className="whitespace-nowrap"><StockLine stock={i.stock} /></td>
                   <td className="whitespace-nowrap font-[650]">{i.priceMax > i.price && 'From '}{usd(i.price)}</td>
