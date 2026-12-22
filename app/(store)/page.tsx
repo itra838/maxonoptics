@@ -40,7 +40,7 @@ export default async function Home() {
           <div>
             <h1 className="h-hero">Know it fits before you buy it.</h1>
             <p className="mt-5 max-w-[44ch] text-[17px] text-[var(--night-ink)]">Telescopes, mounts and cameras, checked against each other for load, thread, spacing and sensor size. Try it with any three parts.</p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row">
               <Link href="/setups" className="btn btn-act">See complete setups</Link>
               <Link href="/rig" className="btn btn-night">Check gear I own</Link>
             </div>
