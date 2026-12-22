@@ -46,7 +46,7 @@ npx wrangler login
 npm run deploy:cloudflare
 ```
 
-`npm run preview:cloudflare` runs the same build on your computer. On Cloudflare, `/` opens `/tools` until the storefront is built.
+`npm run preview:cloudflare` runs the same build on your computer.
 
 ## Data and image credits
 
