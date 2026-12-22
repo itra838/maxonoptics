@@ -29,6 +29,8 @@ export interface ItemVariant {
   sku: string | null
   price: number
   was: number | null
+  /** Packed weight */
+  grams: number | null
   stock: Stock
 }
 
@@ -217,6 +219,9 @@ function stockOf(p: Product, v: ProductVariant, placeholder: boolean): Stock {
   }
 }
 
+const GRAMS = { GRAMS: 1, KILOGRAMS: 1000, OUNCES: 28.3495, POUNDS: 453.592 }
+export const gramsOf = (v: Pick<ProductVariant, 'weight' | 'weightUnit'>) => (v.weight ? v.weight * GRAMS[v.weightUnit] : null)
+
 const STOCK_ORDER: Stock['mode'][] = ['in_stock', 'more_on_way', 'built_to_order', 'pre_order', 'sold_out']
 
 export function toItem(p: Product): StoreItem {
@@ -229,6 +234,7 @@ export function toItem(p: Product): StoreItem {
     sku: v.sku,
     price: Number(v.price.amount),
     was: v.compareAtPrice ? Number(v.compareAtPrice.amount) : null,
+    grams: gramsOf(v),
     stock: stockOf(p, v, placeholder),
   }))
   const cheapest = variants.reduce((a, b) => (b.price < a.price ? b : a))

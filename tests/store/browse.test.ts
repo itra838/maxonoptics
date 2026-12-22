@@ -13,7 +13,9 @@ const get = (h: string): StoreItem => {
   if (!i) throw new Error(h)
   return i
 }
-const pillar = (p: string) => all.filter((i) => i.pillar === p)
+// The menu has to work on what the store shows by default, not on both catalogs together.
+const shown = (await createCommerce({}).getProducts()).map(toItem)
+const pillar = (p: string) => shown.filter((i) => i.pillar === p)
 
 describe('menu and filters', () => {
   it('every menu link uses real filters and finds something', () => {

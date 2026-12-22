@@ -57,15 +57,17 @@ describe('placeholder catalog', () => {
 })
 
 describe('placeholder visibility', () => {
-  const count = async (env: Record<string, string>) =>
-    (await createCommerce(env).getProducts()).filter((p) => p.tags.includes(PLACEHOLDER_TAG)).length
-  it('shows them in development and hides them in production by default', async () => {
-    expect(await count({ NODE_ENV: 'development' })).toBe(placeholders.length)
-    expect(await count({ NODE_ENV: 'production' })).toBe(0)
+  const count = async (flag?: string) => {
+    const list = await createCommerce(flag ? { NEXT_PUBLIC_PLACEHOLDER_PRODUCTS: flag } : {}).getProducts()
+    const fake = list.filter((p) => p.tags.includes(PLACEHOLDER_TAG)).length
+    return { fake, real: list.length - fake }
+  }
+  it('lists only placeholders unless told otherwise', async () => {
+    expect(await count()).toEqual({ fake: placeholders.length, real: 0 })
   })
-  it('follows the switch in either direction', async () => {
-    expect(await count({ NODE_ENV: 'production', NEXT_PUBLIC_PLACEHOLDER_PRODUCTS: 'on' })).toBe(placeholders.length)
-    expect(await count({ NODE_ENV: 'development', NEXT_PUBLIC_PLACEHOLDER_PRODUCTS: 'off' })).toBe(0)
+  it('brings the real products back with one setting', async () => {
+    expect(await count('off')).toEqual({ fake: 0, real: seed.length })
+    expect(await count('on')).toEqual({ fake: placeholders.length, real: seed.length })
   })
 })
 

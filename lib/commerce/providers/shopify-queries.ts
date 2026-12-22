@@ -16,6 +16,8 @@ const VARIANT_FIELDS = `
     availableForSale
     currentlyNotInStock
     quantityAvailable
+    weight
+    weightUnit
     selectedOptions { name value }
     price { ${MONEY} }
     compareAtPrice { ${MONEY} }

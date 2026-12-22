@@ -1,10 +1,11 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
-import { BatteryWarning, RotateCcwSquare } from 'lucide-react'
+import { BatteryWarning, RotateCcwSquare, Truck } from 'lucide-react'
 import { FINAL_SALE_LABEL, getComplianceFlags } from '@/lib/commerce'
 import { checkRig, worst } from '@/lib/store/fit'
 import { usd, type StoreItem } from '@/lib/store/item'
+import { shippingLine } from '@/lib/store/shipping'
 import type { Pick } from '@/lib/store/sheet'
 import { FitLabel, StockLine } from './bits'
 import { RigButton } from './actions'
@@ -84,6 +85,7 @@ export function BuyBox({ item, required, children }: { item: StoreItem; required
         <RigButton handle={item.handle} className="btn btn-line !min-h-[50px]" />
       </div>
       {error && <p role="alert" className="small text-[var(--bad)]">{error}</p>}
+      <p className="flex gap-2 small"><Truck className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden /><span>{shippingLine(v.price, v.grams)} <Link href="/help#shipping" className="link">Shipping rates</Link></span></p>
       {flags.finalSale && <p className="flex gap-2 small"><RotateCcwSquare className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden /><span><b className="font-[650]">{FINAL_SALE_LABEL}.</b> Check the size before ordering.</span></p>}
       {flags.hazmatGroundOnly && <p className="flex gap-2 small"><BatteryWarning className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />Lithium battery over 100 Wh{flags.unNumber ? ` (${flags.unNumber})` : ''}. Ships by ground only.</p>}
       {children}

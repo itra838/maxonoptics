@@ -66,6 +66,8 @@ export function seedToProduct(p: SeedProduct, c: SeedCollection[]): Product {
       availableForSale: false,
       currentlyNotInStock: false,
       quantityAvailable: sv.inventoryQuantity,
+      weight: sv.weightGrams ?? null,
+      weightUnit: 'GRAMS',
       selectedOptions: p.options
         ? [{ name: p.options.name, value: sv.optionValue ?? sv.title }]
         : [{ name: 'Title', value: 'Default Title' }],

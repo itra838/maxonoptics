@@ -2,10 +2,11 @@
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
-import { Minus, Plus, Trash2, TriangleAlert, X } from 'lucide-react'
-import { FINAL_SALE_LABEL, formatMoney, getComplianceFlags, getFreeShippingThreshold, getInventoryStatus, getShippingSummary, type Cart, type CartLine } from '@/lib/commerce'
+import { Check, Minus, Plus, Trash2, TriangleAlert, X } from 'lucide-react'
+import { FINAL_SALE_LABEL, formatMoney, getComplianceFlags, getInventoryStatus, type Cart, type CartLine } from '@/lib/commerce'
 import { findConflicts, findMissing } from '@/lib/store/advice'
 import { usd, type StoreItem } from '@/lib/store/item'
+import { cartLines, quoteShipping, rigOffer, FREE_OVER, RIG_RETURN_DAYS } from '@/lib/store/shipping'
 import { cartActions, useCart, useCatalogue, useRig } from './client'
 import { Drawing } from './Drawing'
 
@@ -84,13 +85,29 @@ export function CartLines({ cart, busy }: { cart: Cart; busy: boolean }) {
   )
 }
 
+const money = (v: number) => formatMoney({ amount: v.toFixed(2), currencyCode: 'USD' })
+
 export function CartTotals({ cart }: { cart: Cart }) {
-  const s = getShippingSummary(cart, getFreeShippingThreshold())
+  const all = useCatalogue(true)
+  const subtotal = Number(cart.cost.subtotalAmount.amount)
+  const items = all ? cart.lines.nodes.flatMap((l) => all.find((i) => i.handle === l.merchandise.product.handle) ?? []) : []
+  const offer = rigOffer(items, subtotal)
+  const s = quoteShipping(cartLines(cart), subtotal, offer.earned)
+  const heavy = s.oversize + s.freight
   return (
     <div className="grid gap-1.5">
-      <p className="flex justify-between text-[17px] font-[650]"><span>Subtotal</span><span>{formatMoney(cart.cost.subtotalAmount)}</span></p>
-      {s.amountToFreeShipping && <p className="small">{Number(s.amountToFreeShipping.amount) > 0 ? `${formatMoney(s.amountToFreeShipping)} away from free shipping.` : 'This order ships free.'}</p>}
-      <p className="small dim">Tax and shipping are worked out at checkout. We ship within the US.</p>
+      <p className="flex justify-between"><span>Subtotal</span><span>{formatMoney(cart.cost.subtotalAmount)}</span></p>
+      {all && <>
+        <p className="flex justify-between"><span>{s.freight ? 'Freight shipping' : s.oversize ? 'Oversize shipping' : 'Shipping'}, estimated</span><span>{s.total ? money(s.total) : 'Free'}</span></p>
+        <p className="flex justify-between border-t border-[var(--line)] pt-1.5 text-[17px] font-[650]"><span>Total before tax</span><span>{money(subtotal + s.total)}</span></p>
+        {offer.earned
+          ? <p className="fit fit-fits small"><Check strokeWidth={2.25} aria-hidden />Complete rig: it all ships free, with {RIG_RETURN_DAYS} days to return.</p>
+          : <>
+            {s.toFree !== null && <p className="small">Add {usd(s.toFree)} and {heavy ? 'the smaller boxes ship' : 'this order ships'} free. The minimum is {usd(FREE_OVER)}.</p>}
+            {offer.next && <p className="small">{offer.next} to make it a <Link href="/help#rig-offer" className="link">complete rig</Link>. Then {heavy ? 'the freight is free too' : 'everything ships free'} and returns run {RIG_RETURN_DAYS} days.</p>}
+          </>}
+      </>}
+      <p className="small dim">Rates are for the 48 contiguous states.</p>
     </div>
   )
 }

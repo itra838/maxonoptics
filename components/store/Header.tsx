@@ -142,7 +142,7 @@ function MainNav({ pillars }: { pillars: MenuPillar[] }) {
         ))}
         <li><Link href="/setups" onPointerEnter={() => later(null, 100)}>Complete setups</Link></li>
         <li className="ml-auto"><Link href="/tools">Free tools</Link></li>
-        <li><Link href="/setup-check">Ask for a setup check</Link></li>
+        <li><Link href="/setup-check">Setup check</Link></li>
       </ul>
     </nav>
   )

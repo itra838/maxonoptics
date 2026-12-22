@@ -96,7 +96,7 @@ function Finder() {
   return (
     <div>
       <label htmlFor={id} className="label">Find it in our catalog</label>
-      <input id={id} className="field" type="search" value={q} placeholder="AM5N, ASI2600 or Dobsonian" onFocus={() => { void loadCatalogue().catch(() => {}) }} onChange={(e) => setQ(e.target.value)} />
+      <input id={id} className="field" type="search" value={q} placeholder="Harmonic H15, IMX571 or Dobsonian" onFocus={() => { void loadCatalogue().catch(() => {}) }} onChange={(e) => setQ(e.target.value)} />
       <p className="sr" role="status">{q && all ? `${hits.length} found` : ''}</p>
       {q && all && (hits.length ? <ul className="mt-2">{hits.map((i) => <li key={i.handle} className="flex items-center justify-between gap-3 border-b border-[var(--line)] py-1.5"><span>{i.title}</span><button type="button" className="btn btn-line btn-sm" onClick={() => { rigActions.add(i.handle); setQ('') }}>Add<span className="sr"> {i.title}</span></button></li>)}</ul> : <p className="small dim mt-2">Not in our catalog. Enter its numbers below instead.</p>)}
     </div>

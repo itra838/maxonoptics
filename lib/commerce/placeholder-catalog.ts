@@ -15,6 +15,11 @@ export function loadPlaceholderProducts(): SeedProduct[] {
   return z.array(placeholderSchema).parse(placeholderJson) as SeedProduct[]
 }
 
+/** The concept store: the real collections, filled with placeholders only. */
+export function loadPlaceholderCatalog(): ReturnType<typeof loadCatalog> {
+  return { collections: loadCatalog().collections, products: loadPlaceholderProducts() }
+}
+
 /** The seed catalog first, then the placeholders, so real products win wherever order decides. */
 export function loadCatalogWithPlaceholders(): ReturnType<typeof loadCatalog> {
   const { collections, products } = loadCatalog()

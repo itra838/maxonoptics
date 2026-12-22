@@ -4,6 +4,7 @@ import { Crumbs, FitLabel } from '@/components/store/bits'
 import { getItems } from '@/components/store/data'
 import { Drawing } from '@/components/store/Drawing'
 import { usd } from '@/lib/store/item'
+import { RIG_RETURN_DAYS } from '@/lib/store/shipping'
 import { buildSetups } from '@/lib/store/setups'
 
 export const metadata: Metadata = { title: 'Complete setups', description: 'Telescope, mount, camera and the parts between them, checked against each other and sold as one list.', alternates: { canonical: '/setups' } }
@@ -14,7 +15,7 @@ export default async function SetupsPage() {
     <div className="wrap pb-16">
       <Crumbs trail={[{ href: '/', label: 'Home' }, { label: 'Complete setups' }]} />
       <h1 className="h-page">Complete setups</h1>
-      <p className="dim prose mb-6 mt-1">Pick by what you want to do. Each list is checked for load, thread, spacing, sensor coverage and power, and you can drop anything you already own.</p>
+      <p className="dim prose mb-6 mt-1">Pick by what you want to do. Each list is checked for load, thread, spacing, sensor coverage and power, and you can drop anything you already own. Every full list ships free, with {RIG_RETURN_DAYS} days to return it.</p>
       <ul>
         {setups.map((s) => {
           const lead = s.parts[0].item

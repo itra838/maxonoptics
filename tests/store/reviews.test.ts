@@ -15,11 +15,11 @@ describe('sample reviews', () => {
       expect(real.has(h), h).toBe(false)
     }
   })
-  it('never load in production or for a real product', async () => {
+  it('never load once the real catalog is on, or for a real product', async () => {
     const handle = Object.keys(sample.reviews)[0]
     expect((await getSampleReviews({ handle, placeholder: true })).length).toBeGreaterThan(0)
     expect(await getSampleReviews({ handle, placeholder: false })).toEqual([])
-    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('NEXT_PUBLIC_PLACEHOLDER_PRODUCTS', 'off')
     expect(await getSampleReviews({ handle, placeholder: true })).toEqual([])
     expect(await getSampleRatings()).toEqual({})
   })

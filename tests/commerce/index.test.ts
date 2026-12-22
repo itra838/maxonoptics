@@ -5,10 +5,10 @@ import { CommerceError, createCommerce } from '@/lib/commerce'
 
 describe('createCommerce', () => {
   it('uses the local provider by default', async () => {
-    expect((await createCommerce({}).getProducts()).length).toBe(29)
+    expect((await createCommerce({ NEXT_PUBLIC_PLACEHOLDER_PRODUCTS: 'off' }).getProducts()).length).toBe(29)
   })
   it('treats an empty provider value as local', async () => {
-    expect((await createCommerce({ NEXT_PUBLIC_COMMERCE_PROVIDER: '' }).getProducts()).length).toBe(29)
+    expect((await createCommerce({ NEXT_PUBLIC_COMMERCE_PROVIDER: '', NEXT_PUBLIC_PLACEHOLDER_PRODUCTS: 'off' }).getProducts()).length).toBe(29)
   })
   it('throws CONFIG for shopify without domain/token', () => {
     try {

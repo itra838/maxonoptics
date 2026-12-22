@@ -1,22 +1,69 @@
 // Store-wide copy and settings that are not product data.
+import { usd } from './item'
+import { FREE_OVER, FREIGHT_RATE, OVERSIZE_RATE, RETURN_DAYS, RIG_MIN, RIG_PARTS, RIG_RETURN_DAYS } from './shipping'
 
-/**
- * Facts only the owner can confirm. A null shows nothing to customers, and a short owner note under `next dev`.
- * Fill one in and it appears at the buy box, in the cart and on the help page at once.
- */
-export interface Policy { id: string; title: string; short: string | null; full: string[] | null; ask: string }
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'arti@maxonoptics.com'
+/** A made-up number from the range reserved for fiction. Shown as text, never as a call link. */
+export const CONTACT_PHONE = '(555) 555-0142'
+
+export interface PolicySection { title?: string; text?: string[]; list?: string[] }
+/** `short` shows at the buy box, `full` on the help page. */
+export interface Policy { id: string; title: string; short: string | null; full: PolicySection[] }
 
 export const POLICIES: Policy[] = [
-  { id: 'shipping', title: 'Shipping and delivery', short: null, full: null, ask: 'Shipping cost, carriers, and how long an in-stock order takes to leave.' },
-  { id: 'returns', title: 'Returns', short: null, full: null, ask: 'Return window, condition, restocking fee, and who pays return shipping.' },
-  { id: 'warranty', title: 'Warranty', short: null, full: null, ask: 'Who handles warranty claims, for how long, and which brands you are an authorized dealer for.' },
-  { id: 'financing', title: 'Financing', short: null, full: null, ask: 'Financing provider and terms, once approved.' },
+  {
+    id: 'shipping', title: 'Shipping', short: null, // the buy box works out its own line from the weight
+    full: [
+      { text: [`Orders of ${usd(FREE_OVER)} or more ship free in the 48 contiguous states, in any number of boxes up to 50 lb each. Below that, one flat rate covers the whole order, by total packed weight.`] },
+      { title: 'Large and heavy items', text: [`A box from 50 to 100 lb ships for ${usd(OVERSIZE_RATE)}. Anything over 100 lb travels by freight for ${usd(FREIGHT_RATE)}, delivered to the curb with a lift gate and an appointment. Both are free as part of a complete rig.`] },
+      { title: 'When it leaves', list: ['In-stock orders placed before 1 pm Eastern on a weekday leave the same day. Others leave the next business day.', 'Ground takes 1 to 5 business days. Freight takes 5 to 10.', 'Orders over $500 need a signature.', 'An order with a part we are waiting for ships in stages at no extra cost, so the rest is not held up.'] },
+      { title: 'If something is late', text: ['When a shipping date slips, we email you the new one. You can accept it or cancel for a full refund. If we cannot reach you, we cancel and refund.'] },
+      { title: 'Batteries, Alaska, Hawaii and abroad', text: ['Lithium batteries over 100 Wh ship by ground only, within the 48 contiguous states. For Alaska, Hawaii and US territories, email us for a quote before you order. We do not ship outside the US.'] },
+      { title: 'Damaged on arrival', text: ['Keep the box and send photos within 7 days. We send a replacement, or a refund if we have none, and we deal with the carrier.'] },
+    ],
+  },
+  {
+    id: 'returns', title: 'Returns', short: `${RETURN_DAYS} days to return it, opened or not, with no restocking fee. ${RIG_RETURN_DAYS} days on a complete rig.`,
+    full: [
+      { text: [`You have ${RETURN_DAYS} days from delivery to return an item for a full refund, and ${RIG_RETURN_DAYS} days if it was part of a complete rig. Take it outside and use it. Telescopes are hard to judge from a living room, and cloud should not use up your return window.`] },
+      { title: 'The fit promise', text: ['If our fit check said "Fits" and the parts do not work together, that is our mistake. We pay shipping both ways, and we find you the part that does fit or refund you in full, for as long as you would have had to return it.'] },
+      { title: 'What we need back', list: ['The item in like-new condition, with everything that came in the box.', 'The original packaging. It is shaped to protect the optics on the way back.', 'If a part is missing or damaged, we deduct what it costs to replace and tell you the amount first.'] },
+      { title: 'How to return something', list: [`Email ${CONTACT_EMAIL} with your order number and what went wrong, if anything did.`, 'We reply with a return number and a prepaid label within one business day.', 'We refund your original payment within 5 business days of receiving it.'] },
+      { title: 'Who pays the return shipping', text: ['We do if the item is faulty, wrong, damaged or failed our fit check. If you changed your mind, we take the label cost off your refund, at the same rates as outbound shipping.'] },
+      { title: 'What cannot come back', text: ['Items marked Final Sale: solar film, eclipse viewers and opened cleaning supplies. We cannot confirm that a used solar filter is still safe for the next person. Faulty ones are still covered by the warranty. Built-to-order items can be canceled until work starts and returned under the normal rules after delivery.'] },
+    ],
+  },
+  {
+    id: 'warranty', title: 'Warranty', short: 'Covered against defects for two years, by us.',
+    full: [
+      { title: 'MaxonOptics two-year limited warranty', text: ['We cover every product we sell against defects in materials and workmanship for two years from delivery. It covers the original buyer, and anyone they give or sell the item to in that time, with proof of purchase. You deal with us, not with the maker.'] },
+      { title: 'What we do', text: ['We repair the item. If that is not possible within 30 days, we replace it with the same or a better model. If we cannot replace it, we refund what you paid. We pay shipping both ways within the 48 contiguous states.'] },
+      { title: 'What it covers, for example', list: ['A mount that stops tracking or slips under a load within its rating.', 'A camera with a dead sensor, a failed cooler or a faulty port.', 'Optics that arrive pinched, delaminated or with failing coatings.', 'A battery that drops below 70% of its rated capacity in the first year.'] },
+      { title: 'What it does not cover', list: ['Drops, water, sand, corrosion, or power from a supply of the wrong voltage.', 'Normal wear, such as scuffed paint, dust and collimation that drifts in transport.', 'Changes to the optics, the electronics or the firmware by anyone but us. Cleaning, collimating and adding accessories are fine.', 'Damage from pointing equipment at the Sun without the correct filter.'] },
+      { title: 'How to claim', text: [`Email ${CONTACT_EMAIL} with your order number, a description, and a photo or test image. We reply within one business day. Most setup problems are solved in that exchange, before anything is shipped.`] },
+      { title: 'Your rights', text: ['Implied warranties last as long as this one, and we do not cover indirect losses such as travel or lost imaging time. Some states do not allow limits on how long an implied warranty lasts, or on incidental or consequential damages, so these limits may not apply to you. This warranty gives you specific legal rights, and you may also have other rights which vary from state to state.', 'If the maker includes its own warranty, it is in the box and comes on top of ours.'] },
+    ],
+  },
+  {
+    id: 'payment', title: 'Payment and sales tax', short: null,
+    full: [
+      { text: ['The plan is to take major credit cards, Apple Pay, Google Pay and monthly payments, with the lender\'s rate and total shown before you agree. We charge your card when the order ships, not before. Pre-orders are charged when they are ready to leave.'] },
+      { text: ['Sales tax depends on your address and is added at checkout. If a price drops within 14 days of delivery, email us and we refund the difference.'] },
+    ],
+  },
 ]
 
-/** Where setup checks and reviews are sent. Until it is set, the form offers the summary to copy instead. */
+/** The complete rig offer, step by step. Its rules live in shipping.ts. */
+export const RIG_OFFER: PolicySection[] = [
+  { text: ['Most returns happen because one part was bought alone and did not suit the rest. So we reward buying the parts that belong together.'] },
+  { title: 'How to get it', list: ['Put a telescope or mount in your cart.', `Add at least ${RIG_PARTS - 1} other different products, for ${usd(RIG_MIN)} or more in total.`, 'Clear any clash the cart points out.'] },
+  { title: 'What you get', list: ['Free shipping on everything, including oversize boxes and freight.', `${RIG_RETURN_DAYS} days to return any part instead of ${RETURN_DAYS}.`] },
+  { text: ['It applies by itself, with no code. Every complete setup already qualifies. If you return part of a rig, you keep the free shipping on the rest.'] },
+]
+
+/** Where setup checks and reviews are sent. Without one, the setup check opens the shopper's email app. */
 export const SETUP_CHECK_ENDPOINT = process.env.NEXT_PUBLIC_SETUP_CHECK_ENDPOINT ?? ''
 export const REVIEW_ENDPOINT = process.env.NEXT_PUBLIC_REVIEW_ENDPOINT ?? ''
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? ''
 
 export const PILLARS = [
   { handle: 'telescopes', title: 'Telescopes', line: 'Tubes, Dobsonians and smart telescopes' },

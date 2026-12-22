@@ -58,6 +58,35 @@ export const SETUPS: SetupDef[] = [
     ],
   },
   {
+    slug: 'mono-narrowband-rig', name: 'Mono narrowband rig', goal: 'Shoot narrowband through a full Moon',
+    story: 'A mono sensor records one color of light at a time, so 3 nm filters shut out moonlight and city glow. Seven filter slots leave room for LRGB later.',
+    parts: [
+      { handle: 'velmora-quad-76-f-4-5-petzval-astrograph', role: 'Telescope' }, { handle: 'drexmoor-harmonic-h15', variant: 'Head Only', role: 'Mount' },
+      { handle: 'drexmoor-carbon-field-tripod-cf40', role: 'Tripod' }, { handle: 'quorvane-q571m-pro-cooled-mono-camera', role: 'Camera' },
+      { handle: 'quorvane-filter-wheel-7-36-mm', role: 'Filter wheel' }, { handle: 'lumenwick-h-alpha-3-nm-narrowband-filter', variant: '36 mm', role: 'Hydrogen filter' },
+      { handle: 'lumenwick-oiii-3-nm-narrowband-filter', variant: '36 mm', role: 'Oxygen filter' }, { handle: 'lumenwick-sii-3-nm-narrowband-filter', variant: '36 mm', role: 'Sulfur filter' },
+      { handle: 'quorvane-hub-pro-wireless-controller', variant: '256 GB', role: 'Controller' }, { handle: 'brackwater-12-v-ac-power-supply', variant: '10 A', role: 'Power' },
+    ],
+  },
+  {
+    slug: 'full-frame-flagship', name: 'Full-frame flagship', goal: 'Fill a full-frame sensor with sharp stars to the corners',
+    story: 'A 60 mm image circle covers a 43 mm sensor with room to spare, and the belt-drive mount carries it at about a third of its rating.',
+    parts: [
+      { handle: 'velmora-quad-106-f-5-petzval-astrograph', role: 'Telescope' }, { handle: 'drexmoor-eq6-belt-drive-equatorial-mount', role: 'Mount' },
+      { handle: 'quorvane-q455c-pro-full-frame-color-camera', role: 'Camera' }, { handle: 'quorvane-hub-pro-wireless-controller', variant: '256 GB', role: 'Controller' },
+      { handle: 'brackwater-12-v-ac-power-supply', variant: '10 A', role: 'Power' },
+    ],
+  },
+  {
+    slug: 'watch-the-sun', name: 'Watch the Sun', goal: 'Watch flames rise off the edge of the Sun',
+    story: 'A dedicated hydrogen-alpha telescope is safe as it comes. Center the Sun once and the mount tracks it. The finder shows a shadow instead of a view, so nobody looks up the tube.',
+    parts: [
+      { handle: 'osterfell-ha40-hydrogen-alpha-telescope', role: 'Solar telescope' }, { handle: 'drexmoor-az-goto-compact', role: 'Mount' },
+      { handle: 'quorvane-q678c-color-planetary-camera', role: 'Camera' }, { handle: 'osterfell-projection-solar-finder', role: 'Solar finder' },
+    ],
+  },
+  // The setups below use real products. They return with the real catalog.
+  {
     slug: 'flat-field-aps-c', name: 'Flat-field APS-C rig', goal: 'Photograph deep-sky objects with no spacing to work out',
     story: 'The flattener is inside the Askar 71F, so there is no 55 mm to hit. The AM5N carries it without a counterweight and the ASIAIR runs both the mount and the camera.',
     parts: [

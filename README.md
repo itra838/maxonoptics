@@ -13,9 +13,9 @@ npm install
 npm run dev
 ```
 
-Then open **http://localhost:3000/tools**. If port 3000 is busy, use `npm run dev -- -p 3001` and open http://localhost:3001/tools.
+Then open **http://localhost:3000** for the store, or **http://localhost:3000/tools** for the tools. If port 3000 is busy, use `npm run dev -- -p 3001` and port 3001 instead.
 
-The storefront isn't built yet, so the root page (`/`) is still a placeholder. An internet connection is needed for forecasts, place search, sky images and object summaries.
+The storefront is a concept: its products and reviews are invented samples, and it takes no orders. An internet connection is needed for forecasts, place search, sky images and object summaries.
 
 ## The tools
 

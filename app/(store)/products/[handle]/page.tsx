@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { Check, ShieldAlert, Wrench, X } from 'lucide-react'
-import { Crumbs, FitLabel, OwnerNote, Stars } from '@/components/store/bits'
+import { Crumbs, FitLabel, Stars } from '@/components/store/bits'
 import { BuyBox, SetupPicker } from '@/components/store/BuyBox'
 import { getItems, slim } from '@/components/store/data'
 import { Drawing, drawingNote } from '@/components/store/Drawing'
@@ -72,6 +72,7 @@ async function ProductPage({ handle }: { handle: string }) {
   const first = item.variants.find((v) => v.stock.canBuy) ?? item.variants[0]
   const note = drawingNote(item)
   const policies = POLICIES.filter((p) => p.short)
+  const finalSale = item.o.final_sale === true
 
   return (
     <div className="wrap">
@@ -98,9 +99,8 @@ async function ProductPage({ handle }: { handle: string }) {
           <div className="mt-5">
             <BuyBox item={slim(item)} required={picks.filter((p) => p.need)}>
               <div className="grid gap-2 border-t border-[var(--line)] pt-4">
-                {policies.map((p) => <p key={p.id} className="small"><b className="font-[650]">{p.title}.</b> {p.short} <Link href={`/help#${p.id}`} className="link">Details</Link></p>)}
+                {policies.filter((p) => !(finalSale && p.id === 'returns')).map((p) => <p key={p.id} className="small"><b className="font-[650]">{p.title}.</b> {p.short} <Link href={`/help#${p.id}`} className="link">Details</Link></p>)}
                 <p className="small">Not sure about one part of your setup? <Link href={`/setup-check?product=${item.handle}`} className="link">Ask for a setup check</Link> before you order.</p>
-                <OwnerNote>{policies.length < POLICIES.length && `This spot will show ${POLICIES.filter((p) => !p.short).map((p) => p.title.toLowerCase()).join(', ')} once you supply them.`}</OwnerNote>
               </div>
             </BuyBox>
           </div>

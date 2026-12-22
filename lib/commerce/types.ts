@@ -83,6 +83,8 @@ export interface ProductVariant {
   availableForSale: boolean
   currentlyNotInStock: boolean
   quantityAvailable: number | null
+  weight: number | null
+  weightUnit: 'GRAMS' | 'KILOGRAMS' | 'OUNCES' | 'POUNDS'
   selectedOptions: { name: string; value: string }[]
   price: Money
   compareAtPrice: Money | null

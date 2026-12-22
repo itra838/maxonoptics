@@ -7,13 +7,14 @@ import { FitHero } from '@/components/store/FitHero'
 import { isCooled, n, payload, usd, type StoreItem } from '@/lib/store/item'
 import { getSampleRatings } from '@/lib/store/reviews'
 import { buildSetups } from '@/lib/store/setups'
+import { RIG_MIN, RIG_PARTS, RIG_RETURN_DAYS } from '@/lib/store/shipping'
 import { TOOLS } from '@/lib/store/site'
 
 const FACE: Record<string, string[]> = {
   telescopes: ['velmora-vt-102-f-7-apo-triplet', 'askar-91f'],
-  mounts: ['zwo-am5n-tc40-tripod'],
-  astrophotography: ['zwo-asi2600mc-pro'],
-  solar: ['baader-mark-ii-2in-cool-ceramic-herschel-photo'],
+  mounts: ['drexmoor-harmonic-h15', 'zwo-am5n-tc40-tripod'],
+  astrophotography: ['quorvane-q571c-pro-cooled-color-camera', 'zwo-asi2600mc-pro'],
+  solar: ['osterfell-herschel-wedge-2in', 'baader-mark-ii-2in-cool-ceramic-herschel-photo'],
   accessories: ['quorvane-filter-wheel-7-36-mm', 'optolong-l-extreme-2in-7nm'],
 }
 const pickOne = (all: StoreItem[], handles: string[]) => handles.map((h) => all.find((i) => i.handle === h)).find(Boolean)
@@ -77,12 +78,16 @@ export default async function Home() {
             {setups.map((s) => (
               <li key={s.slug} className="border-t border-[var(--line-2)]">
                 <Link href={`/setups/${s.slug}`} className="group grid grid-cols-[1fr_auto] items-center gap-4 py-4">
-                  <span><span className="block text-[16.5px] font-[650] leading-snug group-hover:underline">{s.goal}</span><span className="small dim">{s.parts.filter((p) => ['Telescope', 'Mount', 'Camera', 'Solar telescope and mount', 'Eyepiece'].includes(p.role)).map((p) => p.item.title).join(', ')}</span></span>
+                  <span><span className="block text-[16.5px] font-[650] leading-snug group-hover:underline">{s.goal}</span><span className="small dim">{s.parts.filter((p) => ['Telescope', 'Mount', 'Camera', 'Solar telescope', 'Solar telescope and mount', 'Eyepiece'].includes(p.role)).map((p) => p.item.title).join(', ')}</span></span>
                   <span className="flex items-center gap-2 text-[17px] font-[650]">{usd(s.total)}<ArrowRight className="size-4 text-[var(--act)]" strokeWidth={2} aria-hidden /></span>
                 </Link>
               </li>
             ))}
           </ul>
+          <div className="mt-6 grid items-center gap-x-10 gap-y-3 rounded-lg bg-white p-5 md:grid-cols-[1fr_auto]">
+            <div><h3 className="h-sub">Buy the rig together and all of it ships free</h3><p className="mt-1 max-w-[70ch]">A telescope or mount plus {RIG_PARTS - 1} other parts, {usd(RIG_MIN)} or more, with nothing that clashes. That includes heavy mounts that normally go by freight, and you get {RIG_RETURN_DAYS} days to return any of it.</p></div>
+            <Link href="/help#rig-offer" className="btn btn-line">How it works</Link>
+          </div>
         </div>
       </section>
 

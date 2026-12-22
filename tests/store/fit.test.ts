@@ -85,6 +85,11 @@ describe('setups', () => {
       for (const a of s.parts) for (const b of s.parts) expect(check(a.item, b.item)?.fit, `${s.slug}: ${a.item.handle} + ${b.item.handle}`).not.toBe('no')
     }
   })
+  it('shows only placeholder setups by default, all of them ready to order or waiting on stock', () => {
+    const setups = buildSetups(all.filter((i) => i.placeholder))
+    expect(setups.length).toBeGreaterThanOrEqual(8)
+    for (const s of setups) expect(s.canBuy, s.slug).toBe(true)
+  })
   it('hides placeholder setups when placeholders are off', () => {
     expect(real.every((i) => !i.placeholder)).toBe(true)
     expect(buildSetups(real).length).toBeGreaterThan(0)

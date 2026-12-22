@@ -17,7 +17,7 @@ const m = (amount: string) => ({ amount, currencyCode: 'USD' as const })
 function variant(sku: string, qty: number | null = 5): ProductVariant {
   return {
     id: `gid://maxonoptics/ProductVariant/${sku}`, title: 'Default', sku, barcode: null,
-    availableForSale: true, currentlyNotInStock: false, quantityAvailable: qty,
+    availableForSale: true, currentlyNotInStock: false, quantityAvailable: qty, weight: null, weightUnit: 'GRAMS',
     selectedOptions: [], price: m('10.00'), compareAtPrice: null, image: null,
   }
 }

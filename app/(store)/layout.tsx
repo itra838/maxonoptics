@@ -5,7 +5,8 @@ import type { Metadata } from 'next'
 import { CartDrawer } from '@/components/store/Cart'
 import { getMenu } from '@/components/store/data'
 import { Header } from '@/components/store/Header'
-import { CONTACT_EMAIL, PILLARS, TOOLS } from '@/lib/store/site'
+import { CONTACT_EMAIL, CONTACT_PHONE, PILLARS, TOOLS } from '@/lib/store/site'
+import { isConceptStore } from '@/lib/commerce'
 import './store.css'
 
 const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-store', display: 'swap' })
@@ -13,13 +14,14 @@ const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-
 export const metadata: Metadata = {
   title: { default: 'MaxonOptics: telescopes and astrophotography gear, checked to fit', template: '%s | MaxonOptics' },
   description: 'Telescopes, mounts, cameras and the parts between them. Every product is checked against your rig before you buy.',
+  ...(isConceptStore() && { robots: { index: false } }),
 }
 
 const FOOT = [
   { title: 'Shop', links: PILLARS.map((p) => [`/collections/${p.handle}`, p.title]) },
   { title: 'Build a rig', links: [['/rig', 'My rig'], ['/setups', 'Complete setups'], ['/setup-check', 'Ask for a setup check'], ['/compare', 'Compare products']] },
   { title: 'Free tools', links: TOOLS.map((t) => [t.href, t.title]) },
-  { title: 'Help', links: [['/help#shipping', 'Shipping'], ['/help#returns', 'Returns'], ['/help#warranty', 'Warranty'], ['/help#fit', 'How fit checks work']] },
+  { title: 'Help', links: [['/help#shipping', 'Shipping'], ['/help#returns', 'Returns'], ['/help#warranty', 'Warranty'], ['/help#fit', 'How fit checks work'], ['/help#about', 'About and contact'], ['/help#privacy', 'Privacy']] },
 ]
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
@@ -27,6 +29,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <div className={`store ${archivo.variable}`}>
       <a href="#main" className="skip">Skip to content</a>
+      {isConceptStore() && <aside aria-label="About this store" className="bg-[var(--act-deep)] px-4 py-1.5 text-center text-[13px] font-[550] text-white">This is a concept store. The products and reviews are samples, and nothing is for sale. <Link href="/help#about" className="underline underline-offset-2">About this store</Link></aside>}
       <Header pillars={menu} />
       <main id="main" tabIndex={-1} className="flex-1 !outline-none">{children}</main>
       <footer className="foot night bg-[var(--night)] text-[var(--night-ink)]">
@@ -34,7 +37,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           <div className="sm:col-span-2 lg:col-span-1">
             <Image src="/brand/maxon-wordmark-white.png" alt="MaxonOptics" width={1409} height={216} className="h-5 w-auto" />
             <p className="mt-4 max-w-[34ch]">Telescopes and imaging gear for the US, with the fit worked out before you pay.</p>
-            {CONTACT_EMAIL && <p className="mt-3"><a className="underline underline-offset-4" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>}
+            <p className="mt-3"><a className="inline-flex min-h-6 items-center underline underline-offset-4" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a><br />{CONTACT_PHONE}</p>
           </div>
           {FOOT.map((f) => (
             <nav key={f.title} aria-label={f.title}>
