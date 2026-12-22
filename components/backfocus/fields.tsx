@@ -149,14 +149,14 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function CopyButton({ text, children, primary }: { text: string; children: string; primary?: boolean }) {
+export function CopyButton({ text, children }: { text: string; children: string }) {
   const [state, setState] = useState<'idle' | 'done' | 'failed'>('idle')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
   return (
     <button
       type="button"
-      className={`bf-btn ${primary ? 'bf-btn-primary' : ''}`}
+      className="bf-btn"
       onClick={async () => {
         setState((await copyText(text)) ? 'done' : 'failed')
         clearTimeout(timer.current)

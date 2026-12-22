@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BK7_INDEX, BRACKET_OFFSETS, analyzeTrain, bracketMatrix, checkJoint, compareHolder, decomposeSpacing, glassShift,
+  BK7_INDEX, BRACKET_OFFSETS, analyzeTrain, bracketMatrix, checkJoint, compareHolder, decomposeSpacing, glassShift, spacingChange,
   type Glass, type OpticalTrain, type Port, type TrainPart,
 } from '@/lib/astronomy/backfocus'
 
@@ -206,6 +206,38 @@ describe('bracketMatrix', () => {
   })
   it('leaves the change open when the assembled length is unknown', () => {
     expect(bracketMatrix(55, null).every((r) => r.changeMm === null)).toBe(true)
+  })
+})
+
+describe('spacingChange', () => {
+  it('adds rings to lengthen', () => {
+    expect(spacingChange(train(), 0.7)).toMatchObject({ action: 'add', stack: { pieces: [0.5, 0.2] } })
+  })
+  it('shortens by rebuilding the spacers already in the train', () => {
+    expect(spacingChange(train(), -0.5)).toMatchObject({ action: 'rebuild', spacersNowMm: 16.5, spacersTargetMm: 16 })
+  })
+  it('says so when there is not enough spacer to take out', () => {
+    expect(spacingChange(train(), -20)).toMatchObject({ action: 'impossible' })
+  })
+})
+
+describe('maker tolerance', () => {
+  const at = (nominalMm: number, toleranceMm: number | null) => analyzeTrain(train({ corrector: { ...train().corrector, nominalMm, toleranceMm } })).withinTolerance
+  it('is met, missed or unstated', () => {
+    expect([at(55.6, 2), at(58, 2), at(55.6, null)]).toEqual([true, false, null])
+  })
+})
+
+describe('unverified figures', () => {
+  const typed = (specMm: number | null) => train({ parts: [part({ uid: 'cam', kind: 'camera', specMm, evidence: 'user' })] })
+  it('trusts a length the user typed in', () => {
+    expect(analyzeTrain(typed(17.5)).unverified).not.toContain('cam')
+  })
+  it('still flags a part with no length', () => {
+    expect(analyzeTrain(typed(null)).unverified).toContain('cam')
+  })
+  it('trusts a working distance the user typed in', () => {
+    expect(analyzeTrain(train({ corrector: { ...train().corrector, evidence: 'user' } })).unverified).not.toContain('corrector')
   })
 })
 

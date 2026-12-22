@@ -147,6 +147,8 @@ export interface TrainAnalysis {
   discrepancyTotalMm: number
   joints: Joint[]
   findings: Finding[]
+  /** Whether the difference is inside the maker's stated tolerance; null when unstated or unknown */
+  withinTolerance: boolean | null
   /** uids of parts whose length still needs confirming ('corrector' for the optic) */
   unverified: string[]
 }
@@ -220,6 +222,9 @@ function correctionFor(deltaMm: number | null, train: OpticalTrain): Correction 
   if (spacersTargetMm < 0) return { action: 'impossible', amountMm, overrunMm: roundMm(-spacersTargetMm) }
   return { action: 'rebuild', amountMm, spacersNowMm, spacersTargetMm, stack: decomposeSpacing(spacersTargetMm) }
 }
+
+/** What it takes to make the train longer (+) or shorter (−) by an amount, with the spacers it has now. */
+export const spacingChange = (train: OpticalTrain, changeMm: number): Correction => correctionFor(-changeMm, train)
 
 function statusFor(deltaMm: number | null): TrainStatus {
   if (deltaMm === null) return 'incomplete'
@@ -317,8 +322,10 @@ export function analyzeTrain(train: OpticalTrain): TrainAnalysis {
     }
   }
 
-  const unverified = parts.filter((p) => !known(p.measuredMm) && (p.evidence !== 'manufacturer' || !known(p.specMm))).map((p) => p.uid)
-  if (corrector.evidence !== 'manufacturer' || !known(corrector.nominalMm)) unverified.unshift('corrector')
+  // A figure the user typed is theirs to vouch for. The flag marks weak catalog figures and gaps.
+  const settled = (e: Evidence) => e === 'manufacturer' || e === 'user'
+  const unverified = parts.filter((p) => !known(p.measuredMm) && (!settled(p.evidence) || !known(p.specMm))).map((p) => p.uid)
+  if (!settled(corrector.evidence) || !known(corrector.nominalMm)) unverified.unshift('corrector')
 
   const rank = { stop: 0, warn: 1, note: 2 }
   findings.sort((a, b) => rank[a.severity] - rank[b.severity])
@@ -327,6 +334,7 @@ export function analyzeTrain(train: OpticalTrain): TrainAnalysis {
     nominalMm: corrector.nominalMm, seatOffsetMm: corrector.seatOffsetMm, glassShifts, glassShiftMm: roundMm(rawShift),
     requiredMm, assembledMm, knownLengthMm, deltaMm, status: statusFor(deltaMm), correction: correctionFor(deltaMm, train),
     discrepancies, discrepancyTotalMm: roundMm(discrepancies.reduce((s, d) => s + d.differenceMm, 0)), joints, findings, unverified,
+    withinTolerance: deltaMm === null || corrector.toleranceMm === null ? null : Math.abs(deltaMm) <= corrector.toleranceMm,
   }
 }
 

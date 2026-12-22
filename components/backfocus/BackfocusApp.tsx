@@ -9,8 +9,8 @@ import { handlesInTrain, loadStoreSpecs } from '@/lib/backfocus/store-specs'
 import { dismissIssues, setRed, usePageUrl, useRed, useToday, useTrain } from '@/lib/backfocus/train-store'
 import { BenchSchematic } from './BenchSchematic'
 import { Drawer } from './fields'
-import { Readout } from './Readout'
-import { FieldSheet, FieldTuning, RecordDesk } from './Records'
+import { NowBar, Readout } from './Readout'
+import { FieldSheet, FieldTuning } from './FieldTuning'
 import { TrainBuilder } from './TrainBuilder'
 
 function MathDrawer() {
@@ -131,15 +131,13 @@ export function BackfocusApp() {
                 <button type="button" className="bf-link" onClick={dismissIssues}>Dismiss</button>
               </div>
             )}
-            <BenchSchematic train={train} analysis={analysis} />
             <div className="bf-work">
+              <NowBar analysis={analysis} />
               <TrainBuilder state={state} train={train} analysis={analysis} />
               <Readout train={train} analysis={analysis} />
             </div>
-            <FieldTuning analysis={analysis} />
-          </div>
-          <RecordDesk train={train} analysis={analysis} url={url} today={today} />
-          <div className="bf-wrap bf-end">
+            <BenchSchematic train={train} analysis={analysis} />
+            <FieldTuning train={train} analysis={analysis} url={url} />
             <MathDrawer />
             <SpecDrawer state={state} />
             <section className="bf-shelf" aria-labelledby="shelf-h">
@@ -160,7 +158,7 @@ export function BackfocusApp() {
           <Link href="/">MaxonOptics</Link>
         </footer>
       </div>
-      <FieldSheet train={train} analysis={analysis} url={url} today={today} />
+      <FieldSheet train={train} analysis={analysis} today={today} />
     </div>
   )
 }

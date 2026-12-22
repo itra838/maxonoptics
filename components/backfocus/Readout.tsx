@@ -38,6 +38,7 @@ function headline(a: TrainAnalysis): string {
   if (a.deltaMm === null) return 'The difference is unknown until every length is filled in.'
   if (a.correction.action === 'none') return 'On the calculated plane. Confirm it on corner stars.'
   const amount = `${fixed(Math.abs(a.deltaMm))} mm`
+  if (a.withinTolerance) return `${amount} too ${a.deltaMm < 0 ? 'short' : 'long'}, which is inside the maker’s tolerance. Shoot it as built and judge the corners.`
   return a.deltaMm < 0 ? `Too short. Add ${amount} between the corrector and the sensor.` : `Too long. Remove ${amount} between the corrector and the sensor.`
 }
 
@@ -55,7 +56,7 @@ function Shims({ a }: { a: TrainAnalysis }) {
       return (
         <>
           <p className="bf-rings">{ringText(c.stack)}<span> mm</span></p>
-          <p>Add these rings.{leftover(c.stack)}</p>
+          <p>{a.withinTolerance ? 'Optional: these rings reach the exact figure.' : 'Add these rings.'}{leftover(c.stack)}</p>
         </>
       )
     case 'rebuild':
@@ -68,6 +69,18 @@ function Shims({ a }: { a: TrainAnalysis }) {
     case 'impossible':
       return <p>Spacers cannot fix this. With every spacer and shim removed, the train is still {fixed(c.overrunMm)} mm too long. Use a thinner part.</p>
   }
+}
+
+/** On narrow screens the full readout sits below the builder, so the answer follows the user while they edit. */
+export function NowBar({ analysis: a }: { analysis: TrainAnalysis }) {
+  const c = a.correction
+  const next = c.action === 'add' ? `add ${ringText(c.stack)}` : c.action === 'rebuild' ? `respace to ${ringText(c.stack) || '0'}` : c.action === 'impossible' ? 'needs a thinner part' : c.action === 'none' ? 'on the plane' : 'lengths missing'
+  return (
+    <p className="bf-now" aria-hidden>
+      <span>Difference <b>{a.deltaMm === null ? 'unknown' : `${signed(a.deltaMm)} mm`}</b></span>
+      <span>{a.withinTolerance && c.action !== 'none' ? 'inside tolerance' : next}</span>
+    </p>
+  )
 }
 
 /** Wheels and drawers in the catalog, one row per distinct length and source */
@@ -113,9 +126,7 @@ export function Readout({ train, analysis: a }: { train: OpticalTrain; analysis:
       <p className="bf-delta" data-unknown={a.deltaMm === null || undefined}>{a.deltaMm === null ? 'Unknown' : <>{signed(a.deltaMm)}<span> mm</span></>}</p>
       <p className="bf-headline" role="status">{headline(a)}</p>
       <Vernier deltaMm={a.deltaMm} />
-      {tolerance !== null && a.deltaMm !== null && (
-        <p className="bf-help">{Math.abs(a.deltaMm) <= tolerance ? 'Inside' : 'Outside'} the maker’s ±{tolerance} mm tolerance.</p>
-      )}
+      {tolerance !== null && a.withinTolerance !== null && <p className="bf-help">{a.withinTolerance ? 'Inside' : 'Outside'} the maker’s ±{tolerance} mm.</p>}
 
       <dl className="bf-sum">
         <div><dt>Nominal working distance</dt><dd>{val(a.nominalMm)}</dd></div>
