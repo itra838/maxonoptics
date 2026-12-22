@@ -46,7 +46,7 @@ describe('header', () => {
       expect(h).toContain(`${f.label} (product.metafields.optics.${f.key})`)
     }
     expect(h).toContain('Aperture (mm) (product.metafields.optics.aperture_mm)')
-    expect(h.length).toBe(SHOPIFY_BASE_COLUMNS.length + 26)
+    expect(h.length).toBe(SHOPIFY_BASE_COLUMNS.length + 27)
     expect(h[h.indexOf('SKU') + 1]).toBe('Variant Barcodes')
   })
   it('has no duplicates', () => {

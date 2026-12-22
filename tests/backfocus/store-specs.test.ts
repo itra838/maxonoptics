@@ -20,6 +20,15 @@ describe('toStoreSpec', () => {
     expect(spec({ handle: 'zwo-gen2-magnetic-filter-drawer', optics: {} })).toMatchObject({ kind: 'drawer' })
     expect(spec({ productType: 'Adapter', optics: { thread_interface: ['M48x0.75', 'M42'] } })).toMatchObject({ kind: 'adapter', lengthMm: null, threads: ['M48', 'M42'] })
   })
+  it.each([
+    ['Extension Tube', 'spacer'], ['Adapter', 'adapter'], ['Off-Axis Guider', 'oag'], ['Filter Wheel', 'wheel'], ['Filter Drawer', 'drawer'],
+    ['Camera Rotator', 'rotator'], ['Tilt Plate', 'tilt'], ['Shim', 'shim'], ['Accessory', 'adapter'],
+  ] as const)('reads the listed length of a %s', (productType, kind) => {
+    expect(spec({ productType, optics: { optical_path_length_mm: 16.5 } })).toMatchObject({ kind, lengthMm: 16.5 })
+  })
+  it('ignores a length that cannot be real', () => {
+    expect(spec({ productType: 'Adapter', optics: { optical_path_length_mm: -3 } }).lengthMm).toBeNull()
+  })
   it('leaves out products that have no place in the train', () => {
     expect(toStoreSpec(product({ productType: 'Mount' }))).toBeNull()
     expect(toStoreSpec(product({ productType: 'Telescope', optics: { backfocus_required_mm: 'Built-In' } }))).toBeNull()
@@ -61,6 +70,12 @@ describe('applySpec', () => {
     const s = starterState('color')
     expect(applySpec(s, spec({ handle: 'zwo-gen2-magnetic-filter-drawer' })).slots).toHaveLength(s.slots.length)
     expect(applySpec(s, spec({ productType: 'Adapter' })).slots).toHaveLength(s.slots.length + 1)
+  })
+  it('adds a spacer at its listed length', () => {
+    const s = starterState('color')
+    const before = analyzeTrain(resolveTrain(s)).assembledMm!
+    const next = applySpec(s, spec({ productType: 'Spacer', optics: { optical_path_length_mm: 7.5, thread_interface: ['M42'] } }))
+    expect(analyzeTrain(resolveTrain(next)).assembledMm).toBe(before + 7.5)
   })
   it('reports a missing length as unknown, never zero', () => {
     expect(analyzeTrain(resolveTrain(applySpec(starterState('color'), camera('M42')))).deltaMm).toBeNull()

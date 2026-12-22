@@ -46,13 +46,13 @@ function cart(lines: CartLine[], subtotal: string): Cart {
 
 describe('registry', () => {
   it('matches OpticsSpecs', () => {
-    expect(OPTICS_METAFIELDS.length).toBe(26)
+    expect(OPTICS_METAFIELDS.length).toBe(27)
     const keys = OPTICS_METAFIELDS.map((f) => f.key)
-    expect(new Set(keys).size).toBe(26)
+    expect(new Set(keys).size).toBe(27)
     expect(keys).toContain('inventory_status_mode')
     expect(keys).toContain('battery_capacity_wh')
     expect(keys[0]).toBe('optical_design')
-    expect(keys[25]).toBe('inventory_eta')
+    expect(keys[26]).toBe('inventory_eta')
   })
   it('has CSV-safe labels', () => {
     for (const f of OPTICS_METAFIELDS) {

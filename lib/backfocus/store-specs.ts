@@ -50,16 +50,23 @@ function threadOf(s: string): ThreadName | null {
   return /\bSCT\b|schmidt/i.test(s) ? 'SCT' : null
 }
 
+/** Product types that name their place in the train, most specific first */
+const TYPE_KINDS: [RegExp, SpecKind][] = [
+  [/off.?axis|\boag\b/i, 'oag'], [/filter wheel/i, 'wheel'], [/filter (drawer|slider)/i, 'drawer'], [/rotator/i, 'rotator'], [/\btilt/i, 'tilt'],
+  [/\bshims?\b/i, 'shim'], [/reducer|flattener|corrector/i, 'corrector'], [/spacer|extension/i, 'spacer'], [/adapter/i, 'adapter'],
+]
+
 function kindOf(p: Product): SpecKind | null {
   const link = linked.get(p.handle)
   if (link) return link.kind
   const o = p.optics
+  const typed = TYPE_KINDS.find(([re]) => re.test(p.productType))?.[1]
+  if (typed && typed !== 'corrector') return typed
   if (o.filter_thickness_mm !== undefined || o.bandpass_nm !== undefined) return 'filter'
   if (o.camera_type !== undefined || o.flange_distance_mm !== undefined) return 'camera'
   if (/built.?in/i.test(o.backfocus_required_mm ?? '')) return null
-  if (o.backfocus_required_mm !== undefined || /reducer|flattener|corrector/i.test(p.productType)) return 'corrector'
-  if (/spacer|extension/i.test(p.productType)) return 'spacer'
-  return /adapter/i.test(p.productType) ? 'adapter' : null
+  if (o.backfocus_required_mm !== undefined || typed) return 'corrector'
+  return o.optical_path_length_mm !== undefined ? 'adapter' : null
 }
 
 export function toStoreSpec(p: Product): StoreSpec | null {
@@ -68,7 +75,7 @@ export function toStoreSpec(p: Product): StoreSpec | null {
   const o = p.optics
   const lengthMm = kind === 'filter' ? within(o.filter_thickness_mm, LIMITS.glassMm)
     : kind === 'corrector' ? within(figure(o.backfocus_required_mm), LIMITS.lengthMm)
-      : kind === 'camera' ? within(o.flange_distance_mm, LIMITS.lengthMm) : null
+      : within(kind === 'camera' ? o.flange_distance_mm : o.optical_path_length_mm, LIMITS.lengthMm)
   const threads = [...new Set((o.thread_interface ?? []).map(threadOf).filter((t) => t !== null))]
   return { handle: p.handle, title: p.title, vendor: p.vendor, kind, lengthMm, threads, items: linked.get(p.handle)?.items ?? [] }
 }

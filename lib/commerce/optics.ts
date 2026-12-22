@@ -24,6 +24,7 @@ export const OPTICS_METAFIELDS: readonly { key: OpticsKey; type: ShopifyMetafiel
   { key: 'mount_drive', type: T.text, label: 'Mount Drive' },
   { key: 'backfocus_required_mm', type: T.text, label: 'Backfocus Required (mm)' },
   { key: 'flange_distance_mm', type: T.dec, label: 'Flange Distance (mm)' },
+  { key: 'optical_path_length_mm', type: T.dec, label: 'Optical Path Length (mm)' },
   { key: 'thread_interface', type: T.list, label: 'Thread Interface' },
   { key: 'filter_thickness_mm', type: T.dec, label: 'Filter Thickness (mm)' },
   { key: 'bandpass_nm', type: T.dec, label: 'Bandpass (nm)' },

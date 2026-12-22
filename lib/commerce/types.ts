@@ -22,6 +22,7 @@ export type OpticsKey =
   | 'mount_drive'
   | 'backfocus_required_mm'
   | 'flange_distance_mm'
+  | 'optical_path_length_mm'
   | 'thread_interface'
   | 'filter_thickness_mm'
   | 'bandpass_nm'
@@ -40,7 +41,7 @@ export type OpticsKey =
 
 type NumberKeys =
   | 'aperture_mm' | 'focal_length_mm' | 'focal_ratio' | 'ota_weight_lbs' | 'payload_no_cw_lbs'
-  | 'payload_with_cw_lbs' | 'head_weight_lbs' | 'flange_distance_mm' | 'filter_thickness_mm'
+  | 'payload_with_cw_lbs' | 'head_weight_lbs' | 'flange_distance_mm' | 'optical_path_length_mm' | 'filter_thickness_mm'
   | 'bandpass_nm' | 'pixel_size_um' | 'max_refractor_aperture_mm' | 'battery_capacity_wh'
 
 export type OpticsValue<K extends OpticsKey> = K extends NumberKeys
