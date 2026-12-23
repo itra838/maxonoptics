@@ -1,4 +1,6 @@
 // Spec filters. Every facet reads a published spec, filters live in the URL, and a value with no products never shows.
+import { GOOD_FOR, goodFor } from './browse'
+import { BEST_SELLERS } from './featured'
 import { DESIGN_LABEL } from './fit'
 import { diagonal, isCooled, isMono, n, payload, threads, type StoreItem } from './item'
 import { kindPlural } from './sheet'
@@ -10,6 +12,8 @@ export interface Facet {
   values: (i: StoreItem) => string[]
   /** Fixed order for bands. Without it, values sort by count. */
   order?: string[]
+  /** Folded under "More filters", for shoppers who know the number they need. */
+  expert?: boolean
 }
 
 type Band = [label: string, max: number]
@@ -24,11 +28,12 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
 const only = (kinds: StoreItem['kind'][], get: (i: StoreItem) => number | undefined) => (i: StoreItem) => (kinds.includes(i.kind) ? get(i) : undefined)
 
+const uses: Facet = { id: 'for', label: 'Good for', values: goodFor, order: [...GOOD_FOR] }
 const design: Facet = {
-  id: 'design', label: 'Design',
+  id: 'design', label: 'Type',
   values: (i) => (i.kind === 'smart' ? ['Smart telescope'] : i.kind === 'scope' && i.x.design ? [cap(DESIGN_LABEL[i.x.design])] : []),
 }
-const category: Facet = { id: 'category', label: 'Category', values: (i) => [kindPlural(i.kind)] }
+const category: Facet = { id: 'category', label: 'Type', values: (i) => [kindPlural(i.kind)] }
 const aperture = bands('aperture', 'Aperture', only(['scope', 'smart', 'solar-scope'], (i) => i.o.aperture_mm), [['Under 60 mm', 59.9], ['60 to 80 mm', 80], ['81 to 110 mm', 110], ['111 to 160 mm', 160], ['Over 160 mm', Infinity]])
 const ratio = bands('ratio', 'Focal ratio', only(['scope', 'smart'], (i) => i.o.focal_ratio), [['f/5 and faster', 5], ['f/5.1 to f/7', 7], ['Slower than f/7', Infinity]])
 const weight = bands('weight', 'Tube weight', only(['scope'], (i) => i.o.ota_weight_lbs), [['Up to 5 lb', 5], ['5 to 10 lb', 10], ['10 to 20 lb', 20], ['Over 20 lb', Infinity]])
@@ -59,14 +64,15 @@ const brand: Facet = { id: 'brand', label: 'Brand', values: (i) => [i.vendor] }
 const stock: Facet = { id: 'stock', label: 'Availability', values: (i) => [i.stock.label], order: ['In stock', 'On its way to us', 'Built to order', 'Pre-order', 'Out of stock'] }
 
 const COMMON = [price, brand, stock]
+const expert = (...f: Facet[]) => f.map((x) => ({ ...x, expert: true }))
 const FACETS: Record<string, Facet[]> = {
-  telescopes: [design, aperture, ratio, weight, ...COMMON],
-  astrophotography: [category, color, sensor, cooling, pixel, thread, filterSize, ...COMMON],
-  mounts: [category, drive, carries, saddle, balance, ...COMMON],
-  solar: [category, light, safeOn, aperture, ...COMMON],
-  accessories: [category, filterSize, thread, bandpass, length, barrel, ...COMMON],
+  telescopes: [uses, design, ...COMMON, ...expert(aperture, ratio, weight)],
+  astrophotography: [category, uses, ...COMMON, ...expert(color, sensor, cooling, pixel, thread, filterSize)],
+  mounts: [uses, carries, category, ...COMMON, ...expert(drive, saddle, balance)],
+  solar: [category, uses, ...COMMON, ...expert(safeOn, light, aperture)],
+  accessories: [category, uses, ...COMMON, ...expert(filterSize, thread, bandpass, length, barrel)],
 }
-export const facetsFor = (collection: string): Facet[] => FACETS[collection] ?? [category, ...COMMON]
+export const facetsFor = (collection: string): Facet[] => FACETS[collection] ?? [uses, category, ...COMMON]
 
 export type Selection = Record<string, string[]>
 
@@ -109,6 +115,7 @@ export function facetCounts(items: StoreItem[], facets: Facet[], sel: Selection)
 }
 
 export const SORTS = [
+  { id: 'featured', label: 'Featured' },
   { id: 'stock', label: 'In stock first' },
   { id: 'price-asc', label: 'Price, low to high' },
   { id: 'price-desc', label: 'Price, high to low' },
@@ -123,6 +130,10 @@ const main = (i: StoreItem) => payload(i) ?? i.o.aperture_mm ?? diagonal(i) ?? i
 const KIND_FIRST: StoreItem['kind'][] = ['scope', 'smart', 'mount', 'camera', 'solar-scope', 'wedge', 'filter', 'controller', 'corrector', 'eyepiece', 'power', 'drawer', 'wheel', 'guide-camera', 'guide-scope', 'oag']
 const kindRank = (i: StoreItem) => { const at = KIND_FIRST.indexOf(i.kind); return at < 0 ? 99 : at }
 
+/** Hand-picked products first: every category's top pick, then every second pick, and so on. */
+const PICK = new Map(Object.values(BEST_SELLERS).flatMap((l) => l.map((h, k) => [h, k] as const)))
+const pick = (i: StoreItem) => (i.stock.canBuy ? (PICK.get(i.handle) ?? 99) : 100)
+
 export function sortItems(items: StoreItem[], sort: string): StoreItem[] {
   const by: Record<string, (a: StoreItem, b: StoreItem) => number> = {
     'price-asc': (a, b) => a.price - b.price,
@@ -130,16 +141,21 @@ export function sortItems(items: StoreItem[], sort: string): StoreItem[] {
     spec: (a, b) => kindRank(a) - kindRank(b) || main(b) - main(a),
     name: (a, b) => a.title.localeCompare(b.title, 'en', { numeric: true }),
   }
-  return [...items].sort(by[sort] ?? ((a, b) => Number(a.stock.mode === 'sold_out') - Number(b.stock.mode === 'sold_out') || kindRank(a) - kindRank(b) || RANK[a.stock.mode] - RANK[b.stock.mode]))
+  const stock = (a: StoreItem, b: StoreItem) => Number(a.stock.mode === 'sold_out') - Number(b.stock.mode === 'sold_out') || kindRank(a) - kindRank(b) || RANK[a.stock.mode] - RANK[b.stock.mode]
+  by.featured = (a, b) => pick(a) - pick(b) || stock(a, b)
+  return [...items].sort(by[sort] ?? stock)
 }
 
-/** Ranks by how well the words match. Every word has to appear somewhere. */
+/** Words people type that say nothing about the product. */
+const FILLER = new Set(['a', 'an', 'and', 'the', 'for', 'of', 'to', 'with', 'my', 'best', 'good', 'buy'])
+
+/** Ranks by how well the words match. Every word that means something has to appear somewhere. */
 export function searchItems(items: StoreItem[], q: string, max = Infinity): StoreItem[] {
-  const words = q.toLowerCase().replace(/["″]/g, 'in').split(/[^a-z0-9./]+/).filter(Boolean)
+  const words = q.toLowerCase().replace(/["″]/g, 'in').split(/[^a-z0-9./]+/).filter((w) => w && !FILLER.has(w))
   if (!words.length) return []
   const scored = items.flatMap((i) => {
     const title = i.title.toLowerCase().replace(/["″]/g, 'in')
-    const more = [i.type, kindPlural(i.kind), i.tags.join(' ').replace(/-/g, ' '), i.o.sensor_model, i.o.optical_design, i.o.mount_drive, threads(i).join(' '), i.x.filterSizes?.join(' '), i.variants.map((v) => `${v.sku ?? ''} ${v.title}`).join(' '),
+    const more = [i.type, goodFor(i).join(' '), kindPlural(i.kind), i.tags.join(' ').replace(/-/g, ' '), i.o.sensor_model, i.o.optical_design, i.o.mount_drive, threads(i).join(' '), i.x.filterSizes?.join(' '), i.variants.map((v) => `${v.sku ?? ''} ${v.title}`).join(' '),
       i.o.focal_ratio && `f/${n(i.o.focal_ratio)}`, i.o.aperture_mm && `${i.o.aperture_mm}mm`].join(' ').toLowerCase()
     let score = 0
     for (const w of words) {

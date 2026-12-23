@@ -16,7 +16,7 @@ import { Drawing } from './Drawing'
 function RigVerdict({ item }: { item: StoreItem }) {
   const rig = useRig()
   const others = rig.items.filter((r) => r.handle !== item.handle)
-  if (!others.length) return <p className="small"><Link href="/rig" className="link">Tell us what you own</Link> and see here whether this fits it.</p>
+  if (!others.length) return null
   const checks = checkRig(item, others)
   const fit = worst(checks)
   return (
@@ -69,7 +69,7 @@ export function BuyBox({ item, required, children }: { item: StoreItem; required
       <RigVerdict item={item} />
       {required.length > 0 && (
         <fieldset className="rounded-md border border-[var(--line-2)] p-3">
-          <legend className="px-1 text-[14px] font-[650]">Not in the box, and needed</legend>
+          <legend className="px-1 text-[14px] font-[650]">You&apos;ll also need, unless you own one</legend>
           <div className="grid gap-2.5">
             {required.map((p) => (
               <label key={p.variantId} className="grid grid-cols-[18px_1fr_auto] items-start gap-2.5 small">
@@ -82,13 +82,13 @@ export function BuyBox({ item, required, children }: { item: StoreItem; required
       )}
       <div className="flex flex-wrap gap-2">
         <button ref={add} type="button" disabled={!v.stock.canBuy || busy} className="btn btn-act min-w-[200px] flex-1 !min-h-[50px] !text-[16px]" onClick={buy}>{label}{extras.length > 0 && ` with ${extras.length} more, ${usd(total)}`}</button>
-        <RigButton handle={item.handle} className="btn btn-line !min-h-[50px]" />
       </div>
       {error && <p role="alert" className="small text-[var(--bad)]">{error}</p>}
       <p className="flex gap-2 small"><Truck className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden /><span>{shippingLine(v.price, v.grams)} <Link href="/help#shipping" className="link">Shipping rates</Link></span></p>
       {flags.finalSale && <p className="flex gap-2 small"><RotateCcwSquare className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden /><span><b className="font-[650]">{FINAL_SALE_LABEL}.</b> Check the size before ordering.</span></p>}
       {flags.hazmatGroundOnly && <p className="flex gap-2 small"><BatteryWarning className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />Lithium battery over 100 Wh{flags.unNumber ? ` (${flags.unNumber})` : ''}. Ships by ground only.</p>}
       {children}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--line)] pt-4"><RigButton handle={item.handle} className="btn btn-line btn-sm" /><p className="small dim flex-1 basis-48">Own this already? Save it, and every other product here says whether it fits. <Link href="/rig" className="link">My rig</Link></p></div>
       <div className={`stickybar ${stuck ? 'on' : ''}`} inert={!stuck}>
         <div className="wrap flex items-center gap-4">
           <span className="plate hidden h-12 w-16 shrink-0 rounded sm:grid"><Drawing item={item} /></span>

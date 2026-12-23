@@ -2,6 +2,7 @@
 import { cache } from 'react'
 import { getCommerce } from '@/lib/commerce'
 import { applyFacets, facetsFor, readSelection } from '@/lib/store/facets'
+import { firstLine } from '@/lib/store/browse'
 import { toItem, type StoreItem } from '@/lib/store/item'
 import { MENU, PILLARS } from '@/lib/store/site'
 import type { MenuPillar } from './Header'
@@ -22,5 +23,5 @@ export async function getMenu(): Promise<MenuPillar[]> {
   })
 }
 
-/** Only what the browser needs: descriptions stay on the server. */
-export const slim = (i: StoreItem): StoreItem => ({ ...i, blurb: '' })
+/** Only what the browser needs: one sentence for the card, and the rest of the description stays on the server. */
+export const slim = (i: StoreItem): StoreItem => ({ ...i, blurb: firstLine(i.blurb) })

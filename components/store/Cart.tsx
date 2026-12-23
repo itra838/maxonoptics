@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
-import { Check, Minus, Plus, Trash2, TriangleAlert, X } from 'lucide-react'
+import { ArrowRight, Check, Minus, Plus, Trash2, TriangleAlert, X } from 'lucide-react'
 import { FINAL_SALE_LABEL, formatMoney, getComplianceFlags, getInventoryStatus, type Cart, type CartLine } from '@/lib/commerce'
 import { findConflicts, findMissing } from '@/lib/store/advice'
 import { usd, type StoreItem } from '@/lib/store/item'
@@ -59,7 +59,7 @@ function Advice({ items, all }: { items: StoreItem[]; all: StoreItem[] }) {
       )}
       {missing.length > 0 && (
         <div className="tint-needs rounded-md p-3">
-          <h3 className="text-[14px] font-[650] text-[var(--warn)]">Still needed, unless you own one</h3>
+          <h3 className="text-[14px] font-[650] text-[var(--warn)]">You&apos;ll also need, unless you own one</h3>
           <ul className="mt-1 grid gap-2 small">
             {missing.map(({ for: f, pick }) => (
               <li key={pick.handle} className="grid grid-cols-[1fr_auto] items-center gap-x-3">
@@ -137,8 +137,8 @@ export function CartDrawer() {
           {ready && !has && (
             <div className="grid justify-items-start gap-4 py-10">
               <p className="h-sub font-[650]">Nothing in here yet</p>
-              <p className="dim">Start from a setup where every part is already checked against the others.</p>
-              <Link href="/setups" className="btn btn-act">See complete setups</Link>
+              <p className="dim">Here are some good places to start.</p>
+              <ul className="grid w-full gap-2">{EMPTY_LINKS.map(([href, label]) => <li key={href}><Link href={href} className="btn btn-line w-full !justify-between">{label}<ArrowRight className="size-4 text-[var(--act)]" strokeWidth={2} aria-hidden /></Link></li>)}</ul>
             </div>
           )}
         </div>
@@ -152,6 +152,8 @@ export function CartDrawer() {
     </dialog>
   )
 }
+
+export const EMPTY_LINKS = [['/collections/telescopes?for=beginners', 'Telescopes for beginners'], ['/collections/all', 'Everything in the store'], ['/setups', 'Complete setups']] as const
 
 /** Local builds go to the in-store page, Shopify builds to the hosted checkout. */
 export function CheckoutLink() {

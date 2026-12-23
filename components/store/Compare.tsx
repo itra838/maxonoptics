@@ -10,7 +10,7 @@ import { Drawing } from './Drawing'
 export function Compare() {
   const { list, toggle } = useCompare()
   const all = useCatalogue(list.length > 0)
-  if (!list.length) return <div className="grid justify-items-start gap-4 border-t border-[var(--line)] py-8 pb-16"><p className="h-sub font-[650]">Nothing to compare yet</p><p className="dim">Tick Compare on up to four products and their specs line up here.</p><Link href="/collections/all" className="btn btn-act">Browse all products</Link></div>
+  if (!list.length) return <div className="grid justify-items-start gap-4 border-t border-[var(--line)] py-8 pb-16"><p className="h-sub font-[650]">Nothing to compare yet</p><p className="dim">Tick Compare on up to four products to see them side by side.</p><Link href="/collections/all" className="btn btn-act">Browse all products</Link></div>
   if (!all) return <p className="dim min-h-[60vh] py-8">Loading specs</p>
   const items = list.flatMap((h) => all.find((i) => i.handle === h) ?? [])
   const rows = OPTICS_ROWS.map(([label, get]) => ({ label, values: items.map((i: StoreItem) => get(i)) })).filter((r) => r.values.some(Boolean))

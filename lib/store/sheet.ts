@@ -293,7 +293,7 @@ export function completeSetup(item: StoreItem, catalogue: StoreItem[]): Pick[] {
   } else if (item.kind === 'scope') {
     const d = item.x.design
     if (d === 'dobsonian') {
-      add(find('accessory', tag('collimation')), true, 'Mirrors shift in transport. Check alignment before each session.')
+      add(find('accessory', tag('collimation')), false, 'Lines the mirrors up in two minutes, day or night.')
       add(find('eyepiece', (c) => good(c) && c.variants.length > 1), false, 'A wide field for finding things, more power for planets.')
       add(find('filter', tag('moon-filter')), false, 'The full Moon is uncomfortably bright at this aperture.')
       add(find('finder'), false, 'Points the scope with both eyes open.')

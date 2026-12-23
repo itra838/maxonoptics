@@ -2,7 +2,8 @@
 import Link from 'next/link'
 import { Check, CircleHelp, Star, Wrench, X } from 'lucide-react'
 import { FIT_LABEL, type Fit } from '@/lib/store/fit'
-import { keySpecs, usd, type StoreItem, type Stock } from '@/lib/store/item'
+import { cardFacts } from '@/lib/store/browse'
+import { usd, type StoreItem, type Stock } from '@/lib/store/item'
 import type { ReviewSummary } from '@/lib/store/reviews'
 import { CardFit, CompareToggle, QuickAdd } from './actions'
 import { Drawing } from './Drawing'
@@ -37,13 +38,15 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
 }
 
 export function ProductCard({ item, rating }: { item: StoreItem; rating?: ReviewSummary }) {
+  const facts = cardFacts(item)
   return (
     <article className="card">
       <div className="plate"><Drawing item={item} /></div>
       <div className="card-body">
         <h3 className="card-title !font-stretch-normal !tracking-normal"><Link href={`/products/${item.handle}`}>{item.title}</Link></h3>
         {rating && <p className="flex flex-wrap items-center gap-x-1.5 small dim"><Stars value={rating.average} />{rating.average.toFixed(1)} ({rating.count} sample)</p>}
-        <dl className="specs">{keySpecs(item).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        {item.blurb && <p className="card-line">{item.blurb}</p>}
+        {facts.length > 0 && <p className="small dim">{facts.join(', ')}</p>}
         <CardFit item={item} />
         <div className="mt-auto grid gap-1 pt-1">
           <Price item={item} />

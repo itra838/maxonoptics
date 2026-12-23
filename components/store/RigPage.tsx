@@ -1,7 +1,8 @@
 'use client'
 import Link from 'next/link'
 import { useId, useRef, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { ChevronDown, Trash2 } from 'lucide-react'
+import { goodFor } from '@/lib/store/browse'
 import { findMissing } from '@/lib/store/advice'
 import { searchItems } from '@/lib/store/facets'
 import { check, spacing } from '@/lib/store/fit'
@@ -95,10 +96,26 @@ function Finder() {
   const hits = all ? searchItems(all, q, 6).filter((i) => !handles.includes(i.handle)) : []
   return (
     <div>
-      <label htmlFor={id} className="label">Find it in our catalog</label>
-      <input id={id} className="field" type="search" value={q} placeholder="Harmonic H15, IMX571 or Dobsonian" onFocus={() => { void loadCatalogue().catch(() => {}) }} onChange={(e) => setQ(e.target.value)} />
+      <label htmlFor={id} className="label">Search for it</label>
+      <input id={id} className="field" type="search" value={q} placeholder="Dobsonian" onFocus={() => { void loadCatalogue().catch(() => {}) }} onChange={(e) => setQ(e.target.value)} />
       <p className="sr" role="status">{q && all ? `${hits.length} found` : ''}</p>
-      {q && all && (hits.length ? <ul className="mt-2">{hits.map((i) => <li key={i.handle} className="flex items-center justify-between gap-3 border-b border-[var(--line)] py-1.5"><span>{i.title}</span><button type="button" className="btn btn-line btn-sm" onClick={() => { rigActions.add(i.handle); setQ('') }}>Add<span className="sr"> {i.title}</span></button></li>)}</ul> : <p className="small dim mt-2">Not in our catalog. Enter its numbers below instead.</p>)}
+      {q && all && (hits.length ? <ul className="mt-2">{hits.map((i) => <li key={i.handle} className="flex items-center justify-between gap-3 border-b border-[var(--line)] py-1.5"><span>{i.title}</span><button type="button" className="btn btn-line btn-sm" onClick={() => { rigActions.add(i.handle); setQ('') }}>Add<span className="sr"> {i.title}</span></button></li>)}</ul> : <p className="small dim mt-2">We don&apos;t sell that one. You can describe it below instead.</p>)}
+    </div>
+  )
+}
+
+/** A one-tap start: common first telescopes and mounts, with photos. */
+function Starters() {
+  const all = useCatalogue(true)
+  const picks = all ? (['scope', 'smart', 'mount'] as const).flatMap((k) => all.filter((i) => i.kind === k && goodFor(i).includes('Beginners')).slice(0, k === 'scope' ? 4 : 2)) : []
+  return (
+    <div className="border-t border-[var(--line)] py-7">
+      <h2 className="h-sec">What do you have?</h2>
+      <p className="dim prose mt-2">Tap one to add it, or search for yours. You can add a telescope you are only thinking about, too.</p>
+      <ul className="mt-5 grid min-h-[320px] grid-cols-2 content-start gap-4 sm:grid-cols-4">
+        {picks.map((i) => <li key={i.handle}><button type="button" className="tile w-full text-left" onClick={() => rigActions.add(i.handle)}><span className="plate"><Drawing item={i} /></span><span><span className="sr">Add </span>{i.title}</span></button></li>)}
+      </ul>
+      <p className="mt-6">Don&apos;t own anything yet? <Link href="/setups" className="link">See complete setups</Link> or <Link href="/collections/telescopes?for=beginners" className="link">telescopes for beginners</Link>.</p>
     </div>
   )
 }
@@ -118,13 +135,7 @@ export function RigPage() {
   return (
     <div className="grid gap-x-14 gap-y-10 pb-16 lg:grid-cols-[1fr_400px]">
       <div className="min-w-0">
-        {rig.count === 0 ? (
-          <div className="border-t border-[var(--line)] py-8">
-            <h2 className="h-sec">Your rig is empty</h2>
-            <p className="dim prose mt-2">Add the telescope and mount you own, or plan to own. After that, every card and product page in the store says whether it fits. It&apos;s saved in this browser only.</p>
-            <Link href="/setups" className="btn btn-line mt-4">Or start from a complete setup</Link>
-          </div>
-        ) : !rig.ready ? <p className="dim border-t border-[var(--line)] py-8">Loading your gear</p> : (
+        {rig.count === 0 ? <Starters /> : !rig.ready ? <p className="dim border-t border-[var(--line)] py-8">Loading your gear</p> : (
           <>
             <ul className="border-t border-[var(--line)]">
               {items.map((i) => (
@@ -135,7 +146,7 @@ export function RigPage() {
                 </li>
               ))}
             </ul>
-            {facts.length > 0 && <section className="mt-9" aria-labelledby="works-h"><h2 id="works-h" className="h-sec">Does it work as one rig?</h2><dl className="mt-3" aria-live="polite">{facts.map((f) => <div key={f.label} className="grid gap-x-4 border-b border-[var(--line)] py-2.5 sm:grid-cols-[220px_1fr]"><dt><FitLabel fit={f.fit}>{f.label}: {f.value}</FitLabel></dt><dd className="small">{f.why}</dd></div>)}</dl></section>}
+            {facts.length > 0 && <section className="mt-9" aria-labelledby="works-h"><h2 id="works-h" className="h-sec">Does it all work together?</h2><dl className="mt-3" aria-live="polite">{facts.map((f) => <div key={f.label} className="grid gap-x-4 border-b border-[var(--line)] py-2.5 sm:grid-cols-[220px_1fr]"><dt><FitLabel fit={f.fit}>{f.label}: {f.value}</FitLabel></dt><dd className="small">{f.why}</dd></div>)}</dl></section>}
             {train?.target != null && <section className="mt-9" aria-labelledby="space-h"><h2 id="space-h" className="h-sec mb-3">Spacing to the sensor</h2><SpacingTrain spacing={train} /></section>}
             {missing.length > 0 && <section className="mt-9" aria-labelledby="miss-h"><h2 id="miss-h" className="h-sec">Still needed</h2><ul className="mt-2">{missing.map(({ for: f, pick: p }) => <li key={p.handle} className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] py-3"><span className="min-w-0"><Link href={`/products/${p.handle}`} className="link font-[600]">{p.title}</Link><span className="small dim block">For the {f.title}. {p.why}</span></span><button type="button" className="btn btn-line btn-sm" disabled={!p.canBuy} onClick={() => cartActions.add([{ merchandiseId: p.variantId, quantity: 1 }])}>Add {usd(p.price)}<span className="sr"> {p.title}</span></button></li>)}</ul></section>}
             {pairs.length > 0 && <details className="facet mt-9"><summary>Every pair we checked ({pairs.length})</summary><ul className="grid gap-2 pb-4">{pairs.map(({ a, b, v }) => <li key={a.handle + b.handle} className="small"><FitLabel fit={v.fit}>{a.title} and {b.title}</FitLabel><span className="block pl-5">{v.why}</span></li>)}</ul></details>}
@@ -143,7 +154,7 @@ export function RigPage() {
           </>
         )}
       </div>
-      <aside aria-labelledby="add-h" className="self-start rounded-lg bg-[var(--wash)] p-5"><h2 id="add-h" className="h-sec mb-4">Add gear</h2><Finder /><details className="facet mt-4 !border-b-0" open><summary>Not listed? Enter its numbers</summary><div className="pt-2"><OwnForm /></div></details></aside>
+      <aside aria-labelledby="add-h" className="self-start rounded-lg bg-[var(--wash)] p-5"><h2 id="add-h" className="h-sec mb-4">Add gear</h2><Finder /><details className="facet mt-4 !border-b-0"><summary>Not listed? Describe it<ChevronDown className="size-4" strokeWidth={1.75} aria-hidden /></summary><div className="pt-2"><OwnForm /></div></details></aside>
       <p className="sr">{items.length > 0 && `Your rig has ${[...new Set(items.map((i) => kindPlural(i.kind).toLowerCase()))].join(', ')}.`}</p>
     </div>
   )

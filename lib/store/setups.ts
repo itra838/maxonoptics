@@ -14,7 +14,7 @@ export interface SetupDef {
 export const SETUPS: SetupDef[] = [
   {
     slug: 'city-nebula-rig', name: 'City nebula rig', goal: 'Photograph nebulae from a bright backyard',
-    story: 'A flat-field refractor removes the spacing problem and a 4 nm dual-band filter removes most of the streetlight. Everything runs from one phone.',
+    story: 'A sharp refractor, a cooled color camera and a filter that blocks most of the streetlight. You run all of it from your phone.',
     parts: [
       { handle: 'velmora-quad-76-f-4-5-petzval-astrograph', role: 'Telescope' }, { handle: 'drexmoor-harmonic-h10', variant: 'With Carbon Tripod', role: 'Mount' },
       { handle: 'quorvane-q571c-pro-cooled-color-camera', role: 'Camera' }, { handle: 'brackwater-magnetic-filter-drawer-m54', role: 'Filter drawer' },
@@ -24,7 +24,7 @@ export const SETUPS: SetupDef[] = [
   },
   {
     slug: 'first-deep-sky-rig', name: 'First deep-sky rig', goal: 'Start deep-sky photography without replacing it in a year',
-    story: 'A light doublet on a mount with room to spare. The drawer and one spacer put the sensor 55 mm behind the flattener, so there is no adapter hunt before the first night.',
+    story: 'A light telescope on a mount with room to grow. Every adapter is included, so nothing is missing on your first night.',
     parts: [
       { handle: 'velmora-ved-72-f-6-ed-doublet', role: 'Telescope' }, { handle: 'velmora-1-0-field-flattener', role: 'Flattener' },
       { handle: 'drexmoor-eq5-goto-equatorial-mount', role: 'Mount' }, { handle: 'quorvane-q585c-pro-cooled-color-camera', role: 'Camera' },
@@ -34,7 +34,7 @@ export const SETUPS: SetupDef[] = [
   },
   {
     slug: 'fly-with-it-rig', name: 'Fly-with-it rig', goal: 'Take a full imaging rig on a plane',
-    story: 'A 4.6 lb telescope, a 7.3 lb mount head that needs no counterweight here, and a battery under the 100 Wh airline limit.',
+    story: 'A small telescope, a mount that needs no counterweight, and a battery under the 100 Wh airline limit.',
     parts: [
       { handle: 'velmora-quad-55-f-4-6-petzval-astrograph', variant: 'White', role: 'Telescope' }, { handle: 'drexmoor-harmonic-h10', variant: 'With Carbon Tripod', role: 'Mount' },
       { handle: 'quorvane-q533c-pro-cooled-color-camera', role: 'Camera' }, { handle: 'brackwater-m48-to-m42-adapter', role: 'Thread adapter' },
@@ -43,7 +43,7 @@ export const SETUPS: SetupDef[] = [
   },
   {
     slug: 'backyard-visual', name: 'Backyard visual', goal: 'See Saturn and the Orion Nebula with your own eyes',
-    story: 'Eight inches of aperture on a base a child can push. No power, no alignment and no app.',
+    story: 'A big, simple telescope on a base a child can push. No power, no alignment and no app.',
     parts: [
       { handle: 'tarnfield-classic-8in-dobsonian', variant: 'Dual Speed', role: 'Telescope' }, { handle: 'velmora-widefield-68-eyepiece', variant: '16 mm', role: 'Eyepiece' },
       { handle: 'tarnfield-laser-collimator-1-25in', role: 'Collimator' }, { handle: 'lumenwick-neutral-density-moon-filter', role: 'Moon filter' }, { handle: 'brackwater-red-headlamp', role: 'Red light' },
@@ -51,7 +51,7 @@ export const SETUPS: SetupDef[] = [
   },
   {
     slug: 'planet-video-rig', name: 'Planet video rig', goal: 'Record Jupiter\'s bands and Saturn\'s rings',
-    story: 'Two meters of focal length and 2 µm pixels put the planets at full scale without a Barlow.',
+    story: 'A powerful telescope and a fast camera that fill the frame with the planets, with nothing else to add.',
     parts: [
       { handle: 'velmora-sc-8-schmidt-cassegrain', variant: 'Standard Coatings', role: 'Telescope' }, { handle: 'drexmoor-eq5-goto-equatorial-mount', role: 'Mount' },
       { handle: 'quorvane-q678c-color-planetary-camera', variant: 'With UV/IR Cut Filter', role: 'Camera' }, { handle: 'brackwater-flexible-dew-shield', variant: '8 in Tube', role: 'Dew shield' },
@@ -59,7 +59,7 @@ export const SETUPS: SetupDef[] = [
   },
   {
     slug: 'mono-narrowband-rig', name: 'Mono narrowband rig', goal: 'Shoot narrowband through a full Moon',
-    story: 'A mono sensor records one color of light at a time, so 3 nm filters shut out moonlight and city glow. Seven filter slots leave room for LRGB later.',
+    story: 'The camera records one color of light at a time through very narrow filters, so moonlight and city glow stay out of the picture.',
     parts: [
       { handle: 'velmora-quad-76-f-4-5-petzval-astrograph', role: 'Telescope' }, { handle: 'drexmoor-harmonic-h15', variant: 'Head Only', role: 'Mount' },
       { handle: 'drexmoor-carbon-field-tripod-cf40', role: 'Tripod' }, { handle: 'quorvane-q571m-pro-cooled-mono-camera', role: 'Camera' },
@@ -70,7 +70,7 @@ export const SETUPS: SetupDef[] = [
   },
   {
     slug: 'full-frame-flagship', name: 'Full-frame flagship', goal: 'Fill a full-frame sensor with sharp stars to the corners',
-    story: 'A 60 mm image circle covers a 43 mm sensor with room to spare, and the belt-drive mount carries it at about a third of its rating.',
+    story: 'Our largest refractor and a full-frame camera, on a mount that carries them at about a third of its limit.',
     parts: [
       { handle: 'velmora-quad-106-f-5-petzval-astrograph', role: 'Telescope' }, { handle: 'drexmoor-eq6-belt-drive-equatorial-mount', role: 'Mount' },
       { handle: 'quorvane-q455c-pro-full-frame-color-camera', role: 'Camera' }, { handle: 'quorvane-hub-pro-wireless-controller', variant: '256 GB', role: 'Controller' },

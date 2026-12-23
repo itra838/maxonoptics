@@ -17,12 +17,12 @@ export function SetupParts({ parts }: { parts: Part[] }) {
     <>
       <ul className="border-t border-[var(--line)]">
         {parts.map((p) => (
-          <li key={p.variant.id} className="grid grid-cols-[18px_72px_1fr_auto] items-center gap-x-4 border-b border-[var(--line)] py-3 md:grid-cols-[18px_84px_1fr_170px_auto]">
+          <li key={p.variant.id} className="grid grid-cols-[18px_72px_1fr_auto] items-center gap-x-4 border-b border-[var(--line)] py-3 md:grid-cols-[18px_84px_1fr_170px_84px]">
             <input type="checkbox" className="check" aria-label={`Include ${p.title}`} disabled={!p.variant.stock.canBuy} checked={chosen.includes(p)} onChange={(e) => setOff(e.target.checked ? off.filter((x) => x !== p.variant.id) : [...off, p.variant.id])} />
             <span className="plate aspect-[4/3] rounded"><Drawing item={p.item} /></span>
             <span className="min-w-0"><span className="small dim block">{p.role}</span><Link href={`/products/${p.handle}`} className="tlink font-[600]">{p.title}</Link>{p.variant.title && <span className="small dim block">{p.variant.title}</span>}<span className="md:hidden"><StockLine stock={p.variant.stock} /></span></span>
             <span className="hidden md:block"><StockLine stock={p.variant.stock} /></span>
-            <span className="font-[650]">{usd(p.variant.price)}</span>
+            <span className="text-right font-[650]">{usd(p.variant.price)}</span>
           </li>
         ))}
       </ul>
