@@ -78,7 +78,7 @@ export const CONSTELLATION_FACTS: ReadonlyMap<string, ConstellationFacts> = new 
   }),
 )
 
-export const ASTERISMS: readonly Asterism[] = raw.asterisms.map((a) => ({ id: a.id, name: a.name, lines: a.lines, label: a.label, cons: a.cons }))
+export const ASTERISMS: readonly Asterism[] = raw.asterisms.map((a) => ({ id: a.id, name: a.name, lines: a.lines, label: a.label, cons: [...new Set(a.cons)] }))
 
 const starByHip = new Map<number, number>()
 STARS.forEach((s, i) => s.hip && starByHip.set(s.hip, i))

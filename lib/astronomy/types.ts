@@ -25,6 +25,8 @@ export interface DeepSkyObject {
   /** major, minor axis in arcminutes */
   size: [number, number]
   constellation: string
+  /** position angle of the major axis, degrees north through east (OpenNGC), for elongated objects */
+  pa?: number
 }
 
 export type SolarBodyName = 'Moon' | 'Mercury' | 'Venus' | 'Mars' | 'Jupiter' | 'Saturn' | 'Uranus' | 'Neptune'

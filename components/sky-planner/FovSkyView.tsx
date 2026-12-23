@@ -10,7 +10,8 @@ import {
   Plus,
   RotateCw,
 } from "lucide-react";
-import { frameCorners } from "@/lib/astronomy/visibility";
+import type { Panel } from "@/lib/astronomy/framing";
+import { frameCorners, offsetToRaDec } from "@/lib/astronomy/visibility";
 import {
   loadAladin,
   SURVEYS,
@@ -36,6 +37,8 @@ export function FovSkyView({
   frameLabel,
   pa,
   survey,
+  panels,
+  shape,
 }: {
   raDeg: number;
   decDeg: number;
@@ -45,6 +48,10 @@ export function FovSkyView({
   frameLabel: string;
   pa: number;
   survey: SurveyKey;
+  /** mosaic panels to outline instead of the single frame */
+  panels?: Panel[];
+  /** real ellipse of an elongated object (degrees, PA north through east) */
+  shape?: { maj: number; min: number; pa: number } | null;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -59,9 +66,13 @@ export function FovSkyView({
 
   const fitFov = () => {
     const f = frame ? Math.hypot(frame.w, frame.h) : 0;
+    const m =
+      panels && panels.length > 1 && frame
+        ? Math.max(...sizeArcmin) / 60 + Math.hypot(frame.w, frame.h)
+        : 0;
     return Math.min(
       60,
-      Math.max(0.25, f * 1.5, (Math.max(...sizeArcmin) / 60) * 2.2),
+      Math.max(0.25, f * 1.5, m * 1.2, (Math.max(...sizeArcmin) / 60) * 2.2),
     );
   };
 
@@ -129,14 +140,31 @@ export function FovSkyView({
     a.ov.removeAll();
     a.labels.removeAll();
     const objR = Math.max(...sizeArcmin) / 120;
-    if (objR > 0.005)
+    if (shape) {
+      const t0 = (shape.pa * Math.PI) / 180;
+      const pts: [number, number][] = [];
+      for (let i = 0; i < 48; i++) {
+        const t = (i / 48) * 2 * Math.PI;
+        const u = (shape.maj / 2) * Math.cos(t);
+        const v = (shape.min / 2) * Math.sin(t);
+        // major axis towards PA (east = sin, north = cos), minor at PA + 90°
+        pts.push(offsetToRaDec(raDeg, decDeg, u * Math.sin(t0) + v * Math.cos(t0), u * Math.cos(t0) - v * Math.sin(t0)));
+      }
+      a.ov.add(a.A.polygon(pts, { color: "rgba(255,255,255,0.55)", lineWidth: 1 }));
+    } else if (objR > 0.005)
       a.ov.add(
         a.A.circle(raDeg, decDeg, objR, {
           color: "rgba(255,255,255,0.55)",
           lineWidth: 1,
         }),
       );
-    if (frame) {
+    const mosaic = panels && panels.length > 1;
+    if (mosaic)
+      for (const p of panels)
+        a.ov.add(
+          a.A.polygon(p.corners, { color: "rgba(140,175,255,0.85)", lineWidth: 1.5 }),
+        );
+    if (frame && !mosaic) {
       if (frame.circular)
         a.ov.add(
           a.A.circle(raDeg, decDeg, frame.w / 2, {
@@ -155,7 +183,14 @@ export function FovSkyView({
     a.labels.addSources([
       a.A.source(raDeg, decDeg + Math.max(objR, 0.01) * 1.15, { name }),
     ]);
-  }, [state, raDeg, decDeg, frame, pa, name, sizeArcmin]);
+  }, [state, raDeg, decDeg, frame, pa, name, sizeArcmin, panels, shape]);
+
+  // A different frame or mosaic: zoom so it fits again.
+  const fitKey = `${frame?.w ?? 0}x${frame?.h ?? 0}:${panels?.length ?? 0}`;
+  useEffect(() => {
+    if (state === "ready") api.current?.al.setFoV(fitFov());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitKey, state]);
 
   useEffect(() => {
     const a = api.current;

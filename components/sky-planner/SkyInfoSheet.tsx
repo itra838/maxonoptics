@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import type { Observer } from 'astronomy-engine'
-import { Check, Clock, Crosshair, ExternalLink, RotateCw, X } from 'lucide-react'
+import { Check, Clock, Crosshair, ExternalLink, Frame, RotateCw, X } from 'lucide-react'
 import type { ObjectInfo } from '@/app/api/object-info/route'
 import { TYPE_LABEL } from '@/lib/astronomy/catalog'
 import { eqjToHorMatrix, eqjVector, horToAltAz, rotate, type NightWindow } from '@/lib/astronomy/ephemeris'
@@ -225,12 +225,14 @@ export function SkyInfoSheet({
   ctx,
   onOpen,
   onCenter,
+  onPlan,
   onClose,
 }: {
   id: string
   ctx: SkyInfoContext
   onOpen: (id: string) => void
   onCenter: (ra: number, dec: number, fovDeg: number) => void
+  onPlan: (id: string) => void
   onClose: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -387,18 +389,31 @@ export function SkyInfoSheet({
           ) : (
             <span className="text-[11px] text-[var(--sp-text-3)]">Catalogue: d3-celestial / Hipparcos</span>
           )}
-          <button
-            type="button"
-            className="sp-btn sp-btn-sm"
-            disabled={altNow < -5}
-            onClick={() => {
-              onCenter(subject.ra, subject.dec, subject.fov)
-              close()
-            }}
-          >
-            <Crosshair className="size-3.5" aria-hidden />
-            Center in sky
-          </button>
+          <span className="flex gap-2">
+            <button
+              type="button"
+              className="sp-btn sp-btn-sm"
+              disabled={altNow < -5}
+              onClick={() => {
+                onCenter(subject.ra, subject.dec, subject.fov)
+                close()
+              }}
+            >
+              <Crosshair className="size-3.5" aria-hidden />
+              Center in sky
+            </button>
+            <button
+              type="button"
+              className="sp-btn sp-btn-sm sp-btn-primary"
+              onClick={() => {
+                onPlan(id)
+                close()
+              }}
+            >
+              <Frame className="size-3.5" aria-hidden />
+              Frame it
+            </button>
+          </span>
         </div>
       </div>
     </dialog>

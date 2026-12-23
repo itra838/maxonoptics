@@ -234,7 +234,8 @@
     90,
     90
    ],
-   "constellation": "Sgr"
+   "constellation": "Sgr",
+   "pa": 90
   },
   {
    "id": "M27",
@@ -286,7 +287,8 @@
     178,
     63
    ],
-   "constellation": "And"
+   "constellation": "And",
+   "pa": 35
   },
   {
    "id": "M32",
@@ -299,7 +301,8 @@
     8,
     6
    ],
-   "constellation": "And"
+   "constellation": "And",
+   "pa": 170
   },
   {
    "id": "M33",
@@ -312,7 +315,8 @@
     73,
     45
    ],
-   "constellation": "Tri"
+   "constellation": "Tri",
+   "pa": 23
   },
   {
    "id": "M35",
@@ -481,7 +485,8 @@
     10,
     8
    ],
-   "constellation": "Vir"
+   "constellation": "Vir",
+   "pa": 156
   },
   {
    "id": "M50",
@@ -507,7 +512,8 @@
     11,
     7
    ],
-   "constellation": "CVn"
+   "constellation": "CVn",
+   "pa": 163
   },
   {
    "id": "M52",
@@ -585,7 +591,8 @@
     12.6,
     7.2
    ],
-   "constellation": "CVn"
+   "constellation": "CVn",
+   "pa": 103
   },
   {
    "id": "M64",
@@ -598,7 +605,8 @@
     10,
     5
    ],
-   "constellation": "Com"
+   "constellation": "Com",
+   "pa": 114
   },
   {
    "id": "M65",
@@ -611,7 +619,8 @@
     10,
     3
    ],
-   "constellation": "Leo"
+   "constellation": "Leo",
+   "pa": 173
   },
   {
    "id": "M66",
@@ -624,7 +633,8 @@
     9,
     4
    ],
-   "constellation": "Leo"
+   "constellation": "Leo",
+   "pa": 168
   },
   {
    "id": "M67",
@@ -715,7 +725,8 @@
     27,
     14
    ],
-   "constellation": "UMa"
+   "constellation": "UMa",
+   "pa": 157
   },
   {
    "id": "M82",
@@ -728,7 +739,8 @@
     11,
     4
    ],
-   "constellation": "UMa"
+   "constellation": "UMa",
+   "pa": 66
   },
   {
    "id": "M83",
@@ -754,7 +766,8 @@
     6.5,
     5.6
    ],
-   "constellation": "Vir"
+   "constellation": "Vir",
+   "pa": 133
   },
   {
    "id": "M86",
@@ -767,7 +780,8 @@
     8.9,
     5.8
    ],
-   "constellation": "Vir"
+   "constellation": "Vir",
+   "pa": 128
   },
   {
    "id": "M87",
@@ -819,7 +833,8 @@
     11,
     9
    ],
-   "constellation": "CVn"
+   "constellation": "CVn",
+   "pa": 105
   },
   {
    "id": "M95",
@@ -832,7 +847,8 @@
     7.4,
     5
    ],
-   "constellation": "Leo"
+   "constellation": "Leo",
+   "pa": 11
   },
   {
    "id": "M96",
@@ -845,7 +861,8 @@
     7.6,
     5.2
    ],
-   "constellation": "Leo"
+   "constellation": "Leo",
+   "pa": 5
   },
   {
    "id": "M97",
@@ -923,7 +940,8 @@
     9,
     4
    ],
-   "constellation": "Vir"
+   "constellation": "Vir",
+   "pa": 90
   },
   {
    "id": "M106",
@@ -936,7 +954,8 @@
     19,
     8
    ],
-   "constellation": "CVn"
+   "constellation": "CVn",
+   "pa": 150
   },
   {
    "id": "M108",
@@ -949,7 +968,8 @@
     8.7,
     2.2
    ],
-   "constellation": "UMa"
+   "constellation": "UMa",
+   "pa": 79
   },
   {
    "id": "M109",
@@ -962,7 +982,8 @@
     7.6,
     4.7
    ],
-   "constellation": "UMa"
+   "constellation": "UMa",
+   "pa": 78
   },
   {
    "id": "M110",
@@ -975,7 +996,8 @@
     22,
     11
    ],
-   "constellation": "And"
+   "constellation": "And",
+   "pa": 170
   },
   {
    "id": "NGC 7000",
@@ -1248,7 +1270,8 @@
     27,
     7
    ],
-   "constellation": "Scl"
+   "constellation": "Scl",
+   "pa": 53
   },
   {
    "id": "NGC 4565",
@@ -1261,7 +1284,8 @@
     16,
     2
    ],
-   "constellation": "Com"
+   "constellation": "Com",
+   "pa": 135
   },
   {
    "id": "NGC 891",
@@ -1274,7 +1298,8 @@
     13.5,
     2.5
    ],
-   "constellation": "And"
+   "constellation": "And",
+   "pa": 22
   },
   {
    "id": "NGC 2392",
@@ -1313,7 +1338,8 @@
     0.6,
     0.6
    ],
-   "constellation": "Aqr"
+   "constellation": "Aqr",
+   "pa": 70
   },
   {
    "id": "NGC 6543",

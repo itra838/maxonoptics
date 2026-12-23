@@ -93,12 +93,12 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
     {
       anchor: 'search',
       title: 'Find anything, A to Z',
-      body: 'Search every star, constellation, star pattern, deep-sky target and planet by name or designation (“Vega”, “alpha Lyr”, “M31”), or browse the lists. Press / to open it.',
+      body: 'Search every star, constellation, star pattern and planet, and over 12,000 galaxies, nebulae and clusters, by name or designation (“Vega”, “alpha Lyr”, “M31”, “NGC 7331”), or browse the lists. Type coordinates (“05h35m -05°23′”) to frame a comet or anything else. Press / to open it.',
     },
     {
       anchor: 'plan',
       title: 'Frame it with your gear',
-      body: 'Plan shows your camera frame or eyepiece view on real sky images, how high the target climbs tonight and its best months.',
+      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic grid; the Moon and planets show their real size and phase. Below: tonight’s window, the meridian flip time and the best Moon-free nights this month.',
     },
     {
       anchor: 'time',

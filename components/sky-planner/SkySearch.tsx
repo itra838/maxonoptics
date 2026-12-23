@@ -1,5 +1,5 @@
 'use client'
-// Find anything in the sky, A to Z: planets, the Moon, every deep-sky target, named and Bayer stars,
+// Find anything in the sky, A to Z: planets, the Moon, every curated target plus the 12,000+ OpenNGC objects, named and Bayer stars,
 // all 88 constellations and the well-known star patterns. Typing searches names and designations
 // ("Betelgeuse", "alpha ori", "58 Ori", "HIP 27989", "M42"); with an empty box it browses by kind.
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -8,10 +8,12 @@ import { Search, X } from 'lucide-react'
 import { DEEP_SKY, TYPE_LABEL } from '@/lib/astronomy/catalog'
 import { eqjVector, horToAltAz, rotate } from '@/lib/astronomy/ephemeris'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
+import { coordId, formatCoords, parseCoords } from '@/lib/astronomy/coords'
+import { loadOpenNgc, NGC_LABEL, ngcDisplay, ngcId, type NgcObject } from '@/lib/astronomy/openngc'
 import { ASTERISMS, CONSTELLATION_FACTS, bayerSpelled, figureSpan, starFacts } from '@/lib/astronomy/sky-index'
 import { STARS } from '@/lib/astronomy/star-catalog'
 
-type Kind = 'solar' | 'deep' | 'star' | 'con' | 'ast'
+type Kind = 'solar' | 'deep' | 'star' | 'con' | 'ast' | 'coord'
 interface Entry {
   id: string
   name: string
@@ -82,6 +84,30 @@ function buildStatic(): Entry[] {
 }
 
 let STATIC: Entry[] | null = null
+let NGC_ENTRIES: Entry[] | null = null
+
+/** OpenNGC objects that aren't already curated targets (matched by designation or Messier number). */
+function buildNgc(list: readonly NgcObject[]): Entry[] {
+  const key = (x: string) => x.replace(/\s+/g, '')
+  const curated = new Set(DEEP_SKY.map((d) => key(d.id)))
+  const out: Entry[] = []
+  for (const o of list) {
+    if (curated.has(key(o.name)) || o.other.some((x) => curated.has(key(x)))) continue
+    const con = CONSTELLATION_FACTS.get(o.con)?.name ?? o.con
+    const display = ngcDisplay(o)
+    out.push({
+      id: ngcId(o),
+      name: display,
+      detail: `${NGC_LABEL[o.kind]}${display !== o.name ? ` · ${o.name}` : ''}${o.mag != null ? ` · mag ${o.mag.toFixed(1)}` : ''} · ${con}`,
+      kind: 'deep',
+      ra: o.ra,
+      dec: o.dec,
+      mag: o.mag ?? 99,
+      text: normalise(`${o.name} ${key(o.name)} ${o.common.join(' ')} ${o.other.join(' ')} ${o.other.map(key).join(' ')} ${NGC_LABEL[o.kind]} ${con}`),
+    })
+  }
+  return out
+}
 
 const TABS: { key: Kind | 'all'; label: string }[] = [
   { key: 'con', label: 'Constellations' },
@@ -130,14 +156,33 @@ export function SkySearch({
     const d = ref.current
     if (d && !d.open) d.showModal()
   }, [])
+  // The full NGC/IC list loads in the background the first time search opens.
+  const [ngc, setNgc] = useState<Entry[] | null>(NGC_ENTRIES)
+  const [ngcFailed, setNgcFailed] = useState(false)
+  useEffect(() => {
+    if (NGC_ENTRIES) return
+    let stale = false
+    loadOpenNgc().then(
+      (list) => {
+        NGC_ENTRIES ??= buildNgc(list)
+        if (!stale) setNgc(NGC_ENTRIES)
+      },
+      () => {
+        if (!stale) setNgcFailed(true)
+      },
+    )
+    return () => {
+      stale = true
+    }
+  }, [])
 
   const all = useMemo(() => {
     STATIC ??= buildStatic()
     const solar: Entry[] = targets
       .filter((t) => t.type === 'planet' || t.type === 'moon')
       .map((t) => ({ id: t.id, name: t.name, detail: t.type === 'moon' ? 'Moon' : 'Planet', kind: 'solar' as const, ra: t.ra ?? 0, dec: t.dec ?? 0, mag: t.mag, text: normalise(`${t.name} ${t.type}`) }))
-    return [...solar, ...STATIC]
-  }, [targets])
+    return [...solar, ...STATIC, ...(ngc ?? [])]
+  }, [targets, ngc])
 
   const altOf = useMemo(() => {
     const solar = new Map(targets.filter((t) => t.type === 'planet' || t.type === 'moon').map((t) => [t.id, t.altNow]))
@@ -155,10 +200,14 @@ export function SkySearch({
         .sort((a, b) => a.s - b.s || a.e.mag - b.e.mag)
         .map((x) => x.e)
     } else {
-      list = all.filter((e) => e.kind === tab && (tab !== 'star' || e.name.charCodeAt(0) > 64))
+      // Browsing deep sky lists the curated targets and NGC/IC objects to mag 9; typing searches all.
+      list = all.filter((e) => e.kind === tab && (tab !== 'star' || e.name.charCodeAt(0) > 64) && (tab !== 'deep' || !e.id.startsWith('ngc:') || e.mag <= 9))
       if (tab === 'star') list = list.filter((e) => !/^\d|^HIP /.test(e.name) && !/^[α-ω]/.test(e.name))
       list.sort((a, b) => (tab === 'solar' ? a.mag - b.mag : a.name.localeCompare(b.name)))
     }
+    // Typed coordinates come first, so anything without a catalogue entry can still be framed.
+    const c = query ? parseCoords(query) : null
+    if (c) list = [{ id: coordId(c), name: formatCoords(c), detail: 'Coordinates · frame this point (comet, supernova, any object)', kind: 'coord', ra: c.ra, dec: c.dec, mag: -99, text: '' }, ...list]
     if (upOnly) list = list.filter((e) => altOf(e) > 0)
     return list.slice(0, q ? 60 : 400)
   }, [query, all, tab, upOnly, altOf])
@@ -202,7 +251,7 @@ export function SkySearch({
               go(results[active])
             }
           }}
-          placeholder="Star, constellation, M42, Saturn, alpha Ori…"
+          placeholder="Star, constellation, M42, Saturn, or RA Dec…"
           aria-label="Search stars, constellations, patterns, deep-sky objects and planets"
           role="combobox"
           aria-expanded="true"
@@ -222,6 +271,8 @@ export function SkySearch({
             </button>
           ))}
         {query && <span className="text-[12px] text-[var(--sp-text-3)]">{results.length === 60 ? '60+' : results.length} found</span>}
+        {!ngc && !ngcFailed && <span className="text-[12px] text-[var(--sp-text-3)]">Loading 12,000+ NGC and IC objects…</span>}
+        {ngcFailed && <span className="text-[12px] text-[var(--sp-text-3)]">The full NGC/IC list didn’t load; the main targets are still here.</span>}
         <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-[12px] text-[var(--sp-text-2)]">
           <input type="checkbox" checked={upOnly} onChange={(e) => (setUpOnly(e.target.checked), setActive(0))} className="accent-[var(--sp-accent)]" />
           Up now only

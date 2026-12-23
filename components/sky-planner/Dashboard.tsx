@@ -19,6 +19,9 @@ import { ObjectSheet } from './ObjectSheet'
 import { SkyInfoSheet, type SkyInfoContext } from './SkyInfoSheet'
 import { SkySearch } from './SkySearch'
 import { TargetPlanner } from './TargetPlanner'
+import { planSubject } from '@/lib/astronomy/plan-subject'
+import { coordFromId } from '@/lib/astronomy/coords'
+import { ngcById } from '@/lib/astronomy/openngc'
 import { Tour, useTourSeen, type TourFocus, type TourFocuses, type TourSky } from './Tour'
 import { SkyView, type SkyViewHandle } from './SkyView'
 import { TargetDetail } from './TargetDetail'
@@ -135,7 +138,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
     [model, hardware.mode, hardware.apertureMm, location.lat, viewingTime, tz],
   )
   const [planId, setPlanId] = useState<string | null>(null)
-  const planTarget = planId ? (model.targets.find((t) => t.id === planId) ?? null) : null
+  const planTarget = useMemo(() => (planId ? planSubject(planId, model.targets) : null), [planId, model.targets])
   const obs = useMemo(() => makeObserver(location.lat, location.lon), [location.lat, location.lon])
   // What the guide points at, all really up now and apart from each other: an object (a bright
   // planet, else tonight's best circled deep-sky target, else the Moon), a bright named star and a
@@ -192,6 +195,14 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   )
   /** Open the right card for any id: catalogue targets get the object card, the rest the sky card. */
   const openAny = (id: string) => {
+    const n = id.startsWith('ngc:') ? ngcById(id) : null
+    const c = coordFromId(id) ?? (n ? { ra: n.ra, dec: n.dec } : null)
+    if (c) {
+      const { alt } = horToAltAz(rotate(model.scene.eqjToHor, eqjVector(c.ra, c.dec)))
+      if (alt > -2) lookAtRaDec(c.ra, c.dec, 20)
+      setPlanId(id)
+      return
+    }
     if (id.includes(':')) {
       setInfoId(id)
       setMarkId(id)
@@ -382,13 +393,14 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
       {planTarget && (
         <TargetPlanner
           key={planTarget.id}
-          target={planTarget}
+          subject={planTarget}
           optics={model.optics}
           hardware={hardware}
           obs={obs}
           window={model.window}
           viewingTime={viewingTime}
           tz={tz}
+          bortle={model.effectiveBortle}
           onClose={() => setPlanId(null)}
         />
       )}
@@ -409,13 +421,14 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           ctx={infoCtx}
           onOpen={openAny}
           onCenter={lookAtRaDec}
+          onPlan={(pid) => setPlanId(pid)}
           onClose={() => setInfoId((cur) => (cur === infoId ? null : cur))}
         />
       )}
       {searchOpen && <SkySearch targets={model.targets} eqjToHor={model.scene.eqjToHor} onGo={goTo} onClose={() => setSearchOpen(false)} />}
       {(tourOpen || tourSeen === false) && <Tour focus={tourFocus} sky={tourSky} onDone={() => setTourOpen(false)} />}
       <p className="text-center text-[11px] text-[var(--sp-text-3)]">
-        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars and constellations: d3-celestial (BSD) · Ephemeris computed in your browser · Light pollution is an estimate you can adjust
+        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars and constellations: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · Ephemeris computed in your browser · Light pollution is an estimate you can adjust
       </p>
     </div>
   )

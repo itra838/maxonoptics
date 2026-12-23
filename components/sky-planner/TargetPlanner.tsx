@@ -1,14 +1,36 @@
 "use client";
-// Target planner: frame the object on real survey imagery with your own gear, then see when tonight
-// (and which months) it is well placed. Native <dialog> like the object card.
+// Target planner: frame anything in the sky with the user's own gear (telescope, eyepiece, camera
+// lenses or binoculars), on real survey imagery or on our star chart, with a mosaic grid when the
+// target is bigger than the frame. The Moon and planets are drawn at their true size and phase for
+// the chosen time. Below: when tonight, and in which months, it is well placed.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Check, Copy, Grid3x3, X } from "lucide-react";
 import type { Observer } from "astronomy-engine";
-import { TYPE_LABEL } from "@/lib/astronomy/catalog";
 import type { NightWindow } from "@/lib/astronomy/ephemeris";
-import { fieldOfView, type OpticsReadout } from "@/lib/astronomy/optics";
-import type { ScoredTarget } from "@/lib/astronomy/scoring";
-import { formatTime, wallTimeIn } from "@/lib/astronomy/time";
+import {
+  defaultFrame,
+  frameOptions,
+  boxAlongCamera,
+  mosaicPanels,
+  planetaryFRatio,
+  rotationLimitSec,
+  SATURN_RING_RATIO,
+  sensorFor,
+  solarView,
+  type FrameOption,
+  type SolarView,
+} from "@/lib/astronomy/framing";
+import type { OpticsReadout } from "@/lib/astronomy/optics";
+import type { PlanSubject } from "@/lib/astronomy/plan-subject";
+import { npfSeconds } from "@/lib/astronomy/sky-index";
+import {
+  eyepieceFor,
+  filterAdvice,
+  moonSeparation,
+  upcomingNights,
+  type NightSummary,
+} from "@/lib/astronomy/session-plan";
+import { formatTime, tonightNoon, wallTimeIn } from "@/lib/astronomy/time";
 import type { Hardware } from "@/lib/astronomy/types";
 import {
   altitudeFnFor,
@@ -22,10 +44,15 @@ import {
   type SurveyKey,
 } from "@/lib/sky-planner/aladin";
 import { FovSkyView } from "./FovSkyView";
+import { FrameChart, type Orientation } from "./FrameChart";
 import { AltitudeChart, BestMonthsChart, MONTH_NAMES } from "./PlannerCharts";
 
 const fmtAngle = (deg: number) =>
-  deg >= 1 ? `${deg.toFixed(2)}°` : `${(deg * 60).toFixed(1)}′`;
+  deg >= 1
+    ? `${deg.toFixed(deg >= 10 ? 1 : 2)}°`
+    : deg * 60 >= 1
+      ? `${(deg * 60).toFixed(1)}′`
+      : `${(deg * 3600).toFixed(1)}″`;
 /** Split a value into whole units, minutes and seconds, rounding the seconds first so 59.6″ carries over. */
 function sexagesimal(v: number): [number, number, number] {
   const total = Math.round(Math.abs(v) * 3600);
@@ -44,8 +71,13 @@ const fmtDec = (d: number) => {
   const [dd, m, s] = sexagesimal(d);
   return `${d < 0 ? "−" : "+"}${pad(dd)}° ${pad(m)}′ ${pad(s)}″`;
 };
+const fmtSec = (s: number) =>
+  s >= 120
+    ? `${Math.round(s / 60)} min`
+    : `${s < 10 ? s.toFixed(1) : Math.round(s)} s`;
+const BARLOWS = [2, 2.5, 3, 4, 5];
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-[var(--sp-border)] py-1.5 last:border-0">
       <dt className="text-[12.5px] text-[var(--sp-text-3)]">{label}</dt>
@@ -55,22 +87,24 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export function TargetPlanner({
-  target,
+  subject,
   optics,
   hardware,
   obs,
   window,
   viewingTime,
   tz,
+  bortle,
   onClose,
 }: {
-  target: ScoredTarget;
+  subject: PlanSubject;
   optics: OpticsReadout;
   hardware: Hardware;
   obs: Observer;
   window: NightWindow;
   viewingTime: Date;
   tz: string;
+  bortle: number;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -79,16 +113,88 @@ export function TargetPlanner({
     if (d && !d.open) d.showModal();
   }, []);
 
-  const solar = target.type === "planet" || target.type === "moon";
-  const fixed = !solar && target.ra != null && target.dec != null;
-  const [pa, setPa] = useState(0);
+  // Moon and planets: where they are and how they look at the chosen time.
+  const body = useMemo(
+    () => (subject.body ? solarView(subject.body, viewingTime, obs) : null),
+    [subject.body, viewingTime, obs],
+  );
+  const ra = body ? body.ra : subject.ra;
+  const dec = body ? body.dec : subject.dec;
+  const extent: [number, number] = useMemo(() => {
+    if (!body) return subject.extent;
+    const d = body.diameterArcsec / 3600;
+    if (body.ringTilt == null) return [d, d];
+    const tilt = Math.abs(Math.sin((body.ringTilt * Math.PI) / 180));
+    return [d * SATURN_RING_RATIO, Math.max(d, d * SATURN_RING_RATIO * tilt)];
+  }, [body, subject.extent]);
+  const big = Math.max(...extent);
+
+  const options = useMemo(
+    () => frameOptions(hardware, optics),
+    [hardware, optics],
+  );
+  const [frameId, setFrameId] = useState(
+    () => defaultFrame(options, extent).id,
+  );
+  const frame: FrameOption =
+    options.find((o) => o.id === frameId) ?? options[0];
+  // Portrait targets start with the camera turned 90° so they use the long side.
+  // Start with the long side of the frame along the object: its major axis, or a tall figure.
+  const [pa, setPa] = useState(() =>
+    subject.shape
+      ? Math.round((((subject.shape.pa - 90) % 180) + 180) % 180)
+      : extent[1] > extent[0] * 1.1
+        ? 90
+        : 0,
+  );
   const [minAlt, setMinAlt] = useState(30);
   const [survey, setSurvey] = useState<SurveyKey>(() =>
-    defaultSurvey(target.dec ?? 0),
+    defaultSurvey(dec ?? 0),
   );
 
-  const fov = optics.kind === "naked-eye" ? null : fieldOfView(optics);
-  const altFn = useMemo(() => altitudeFnFor(target, obs), [target, obs]);
+  // How big the target is against the frame, along the rotated camera axes (1 = edge to edge).
+  const box = boxAlongCamera(extent, pa, subject.shape);
+  const ratio =
+    big <= 0
+      ? 0
+      : frame.circular
+        ? (subject.shape?.maj ?? big) / frame.w
+        : Math.max(box[0] / frame.w, box[1] / frame.h);
+  const fits = ratio <= 0.95;
+  const panels = useMemo(
+    () =>
+      ra != null && dec != null && !frame.circular && big > 0
+        ? mosaicPanels(ra * 15, dec, box, frame.w, frame.h, pa)
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ra, dec, frame, box[0], box[1], pa, big],
+  );
+  const canMosaic =
+    !fits && !frame.circular && panels.length > 1 && panels.length <= 60;
+  const [mosaicOn, setMosaicOn] = useState(false);
+  const showMosaic = canMosaic && mosaicOn;
+
+  // Survey photos suit fields up to about 20°; beyond that, and for moving bodies, use our chart.
+  const fixed = subject.kind !== "solar" && ra != null && dec != null;
+  const photoOk = fixed && Math.max(frame.w, frame.h, big) <= 20;
+  const [viewPref, setViewPref] = useState<"photo" | "chart" | null>(null);
+  const [orient, setOrient] = useState<Orientation>("sky");
+  const view = photoOk ? (viewPref ?? "photo") : "chart";
+  const eyepieceView =
+    view === "chart" && frame.kind === "scope" && optics.kind === "visual";
+
+  const altFn = useMemo(
+    () =>
+      altitudeFnFor(
+        {
+          id: subject.id,
+          ra: subject.ra ?? undefined,
+          dec: subject.dec ?? undefined,
+        },
+        obs,
+      ),
+    [subject.id, subject.ra, subject.dec, obs],
+  );
   const curve = useMemo(
     () => (altFn ? nightCurve(altFn, window, obs, minAlt) : null),
     [altFn, window, obs, minAlt],
@@ -103,18 +209,97 @@ export function TargetPlanner({
     ? [...months].sort((a, b) => b.meanAlt - a.meanAlt)
     : null;
 
-  const frameLabel =
-    optics.kind === "imaging"
-      ? `${hardware.label} · ${fmtAngle(optics.fovWidthDeg)} × ${fmtAngle(optics.fovHeightDeg)}`
-      : optics.kind === "visual"
-        ? `${hardware.label} · ${fmtAngle(optics.trueFovDeg)} field`
-        : "";
-  const fill = fov
-    ? (Math.max(...target.sizeArcmin) / 60 / Math.min(fov.w, fov.h)) * 100
-    : null;
+  const frameLabel = `${frame.kind === "scope" ? hardware.label : frame.label} · ${
+    frame.circular
+      ? `${fmtAngle(frame.w)} field`
+      : `${fmtAngle(frame.w)} × ${fmtAngle(frame.h)}`
+  }${showMosaic ? ` · ${panels.length}-panel mosaic` : ""}`;
+  const fill = big > 0 ? ratio * 100 : null;
   const availableSurveys = (Object.keys(SURVEYS) as SurveyKey[]).filter(
-    (k) => (target.dec ?? 0) >= SURVEYS[k].minDec,
+    (k) => (dec ?? 0) >= SURVEYS[k].minDec,
   );
+  const sensor = sensorFor(hardware);
+  const pixelUm = sensor.own ? hardware.pixelUm : 5.9;
+  const cols = showMosaic ? Math.max(...panels.map((p) => p.col)) : 1;
+  const rows = showMosaic ? Math.max(...panels.map((p) => p.row)) : 1;
+
+  const tips = planTips({
+    subject,
+    body,
+    frame,
+    hardware,
+    optics,
+    pixelUm,
+    sensorOwn: sensor.own,
+    fits,
+    canMosaic,
+    panelCount: panels.length,
+    big,
+  });
+
+  // Highest point in darkness (the overall peak can fall in daylight), and whether the meridian
+  // crossing happens in the dark, when a flip matters.
+  const darkPeak = useMemo(() => {
+    if (!curve) return null;
+    const dark = curve.points.filter((p) => p.sunAlt <= -18);
+    if (!dark.length || dark.every((p) => p.alt < 0)) return null;
+    const top = dark.reduce((a, b) => (b.alt > a.alt ? b : a));
+    return top.t.getTime() === curve.peak.t.getTime() ? null : top;
+  }, [curve]);
+  const transitDark =
+    !!curve?.transit &&
+    (curve.points.find((p) => p.t.getTime() === curve.transit!.getTime())?.sunAlt ?? 0) <= -12;
+
+  // Session planning: Moon near the target at its best time, meridian crossing, next 30 nights.
+  const moonNear = useMemo(
+    () =>
+      curve && ra != null && dec != null && subject.body !== "Moon"
+        ? moonSeparation(ra, dec, (darkPeak ?? curve.peak).t, obs)
+        : null,
+    [curve, darkPeak, ra, dec, subject.body, obs],
+  );
+  const firstNoon = tonightNoon(viewingTime, tz).getTime();
+  const nights = useMemo(
+    () =>
+      altFn && subject.body !== "Moon"
+        ? upcomingNights(altFn, obs, new Date(firstNoon), 30, minAlt)
+        : null,
+    [altFn, subject.body, obs, firstNoon, minAlt],
+  );
+  const imaging = frame.kind !== "binoculars" && optics.kind === "imaging";
+  const moonBright = !!moonNear && moonNear.illum > 0.4 && moonNear.alt > 0;
+  const filterTip = filterAdvice(subject.type, imaging, bortle, moonBright);
+  if (fits && ratio > 0.85 && !frame.circular && subject.kind !== "solar")
+    tips.unshift("It only just fits, edge to edge. For room to crop, use a focal reducer or a slightly shorter focal length, or shoot two overlapping panels along its length.");
+  if (filterTip) tips.push(filterTip);
+  if (frame.kind === "scope" && optics.kind === "visual" && (subject.kind === "dso" || (subject.kind === "solar" && subject.body !== "Moon"))) {
+    const diffuse = ["galaxy", "emission", "reflection", "snr"].includes(subject.type ?? "") || (subject.type == null && subject.kind === "dso" && big > 0);
+    const ep = eyepieceFor(subject.shape?.maj ?? big, hardware, diffuse);
+    if (ep)
+      tips.push(
+        `Try about ${Math.round(ep.mag)}× (a ${ep.eyepieceMm < 10 ? ep.eyepieceMm.toFixed(1) : Math.round(ep.eyepieceMm)} mm eyepiece in your ${Math.round(hardware.focalLengthMm)} mm telescope, ${ep.exitPupilMm.toFixed(1)} mm exit pupil), ${ep.seeingCapped ? "and drop lower if the view looks soft" : ep.diffuseCapped ? "no higher: faint glow shows best with an exit pupil of 2 mm or more" : "then go up or down"}. ${ep.seeingCapped ? "The air rarely allows more than about 250×, even though this aperture could take " + ep.maxUseful + "× on a perfect night." : "About " + ep.maxUseful + "× is the most this aperture shows well."}`,
+      );
+    if ((subject.mag ?? 0) > 8 && subject.type !== "double-star")
+      tips.push(
+        "Faint objects show better with averted vision: look a little to one side of it. Give your eyes 20 minutes in the dark, with no white light.",
+      );
+  }
+  if (moonNear && moonNear.alt > 0 && moonNear.illum > 0.25 && moonNear.sep < 30)
+    tips.push(
+      `The Moon is only ${Math.round(moonNear.sep)}° away at its best time and ${Math.round(moonNear.illum * 100)}% lit, so expect a bright sky around it.`,
+    );
+  const [copied, setCopied] = useState(false);
+  const copyCoords = () => {
+    if (ra == null || dec == null) return;
+    const text = `${subject.name}  RA ${fmtRa(ra)}  Dec ${fmtDec(dec)} (J2000${body ? `, at ${formatTime(viewingTime, tz)}` : ""})${frame.circular ? "" : `  PA ${pa}°`}`;
+    void navigator.clipboard?.writeText(text).then(
+      () => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1600);
+      },
+      () => setCopied(false),
+    );
+  };
 
   return (
     <dialog
@@ -122,7 +307,7 @@ export function TargetPlanner({
       aria-labelledby="sp-plan-title"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
-      className="sp-sheet m-auto w-[min(1000px,calc(100vw-24px))] rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)]"
+      className="sp-sheet m-auto w-[min(1040px,calc(100vw-24px))] rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)]"
     >
       <header className="flex items-start justify-between gap-3 border-b border-[var(--sp-border)] px-4 py-3 sm:px-5">
         <div className="min-w-0">
@@ -130,15 +315,12 @@ export function TargetPlanner({
             id="sp-plan-title"
             className="truncate text-[18px] font-semibold tracking-[-0.01em]"
           >
-            Plan {target.name}
+            Frame {subject.name}
           </h2>
           <p className="truncate text-[12.5px] text-[var(--sp-text-3)]">
-            {target.type === "moon"
-              ? "Earth’s satellite"
-              : TYPE_LABEL[target.type]}
-            {target.constellation ? ` in ${target.constellation}` : ""}
-            {fixed
-              ? ` · RA ${fmtRa(target.ra!)} · Dec ${fmtDec(target.dec!)}`
+            {subject.subtitle}
+            {ra != null && dec != null
+              ? ` · RA ${fmtRa(ra)} · Dec ${fmtDec(dec)}${body ? ` at ${formatTime(viewingTime, tz)}` : ""}`
               : ""}
           </p>
         </div>
@@ -152,92 +334,229 @@ export function TargetPlanner({
         </button>
       </header>
 
-      <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          {fixed ? (
+          {ra != null && dec != null && view === "photo" ? (
             <>
               <FovSkyView
-                raDeg={target.ra! * 15}
-                decDeg={target.dec!}
-                name={target.name}
-                sizeArcmin={target.sizeArcmin}
-                frame={fov}
+                raDeg={ra * 15}
+                decDeg={dec}
+                name={subject.name}
+                sizeArcmin={[extent[0] * 60, extent[1] * 60]}
+                shape={subject.shape}
+                frame={frame}
                 frameLabel={frameLabel}
                 pa={pa}
                 survey={survey}
+                panels={showMosaic ? panels : undefined}
               />
               <p className="mt-1.5 text-[11px] text-[var(--sp-text-3)]">
                 Drag to pan, scroll to zoom. Imagery: {SURVEYS[survey].credit},
                 via CDS Aladin Lite v{ALADIN_VERSION}.
               </p>
             </>
+          ) : ra != null && dec != null ? (
+            <>
+              <FrameChart
+                key={`${frame.id}:${showMosaic}`}
+                ra={ra}
+                dec={dec}
+                name={subject.name}
+                frame={frame}
+                pa={pa}
+                extent={big > 0 && !subject.lines.length ? extent : null}
+                shape={subject.shape}
+                lines={subject.lines}
+                panels={showMosaic ? panels : undefined}
+                body={body}
+                frameLabel={frameLabel}
+                orient={eyepieceView ? orient : "sky"}
+              />
+              <p className="mt-1.5 text-[11px] text-[var(--sp-text-3)]">
+                {body
+                  ? `${subject.name} drawn at its true size${body.phaseFraction < 0.995 ? " and phase" : ""} for ${formatTime(viewingTime, tz)}${body.moons.length ? ", with Jupiter’s four large moons" : ""}. Change the time in the sky view to see another moment. Zoom in for a closer look.`
+                  : "Star chart from the Hipparcos-based catalogue, north up and east left. The corner shows how faint the stars go."}
+              </p>
+            </>
           ) : (
             <div className="grid aspect-[4/3] place-items-center rounded-xl border border-[var(--sp-border)] bg-[var(--sp-panel-2)] p-6 text-center text-[13px] text-[var(--sp-text-2)]">
-              {target.name} moves against the stars, so survey images don’t show
-              it. Use the sky view’s frame to compose it, and the charts below
-              to pick your time.
+              No position is available for {subject.name}.
             </div>
           )}
         </div>
 
         <div className="min-w-0">
-          <h3 className="sp-label mb-1">
-            {optics.kind === "imaging"
-              ? "Camera framing"
-              : optics.kind === "visual"
-                ? "Eyepiece view"
-                : "Your setup"}
-          </h3>
-          <dl>
-            {optics.kind === "imaging" && (
+          <label className="block">
+            <span className="sp-label">Frame it with</span>
+            <select
+              className="sp-select mt-1"
+              value={frame.id}
+              onChange={(e) => {
+                setFrameId(e.target.value);
+                setMosaicOn(false);
+              }}
+            >
+              {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label} (
+                  {o.circular
+                    ? fmtAngle(o.w)
+                    : `${fmtAngle(o.w)} × ${fmtAngle(o.h)}`}
+                  )
+                </option>
+              ))}
+            </select>
+          </label>
+          {frame.kind === "lens" && (
+            <p className="mt-1 text-[11px] text-[var(--sp-text-3)]">
+              {sensor.own
+                ? "Camera lens on your camera’s sensor."
+                : "On a full-frame camera (36 × 24 mm). Add your camera under Hardware to use its own sensor."}
+            </p>
+          )}
+          {frame.kind === "binoculars" && (
+            <p className="mt-1 text-[11px] text-[var(--sp-text-3)]">
+              A typical 10×50 shows about 6.5°; check the field printed on yours.
+            </p>
+          )}
+
+          {eyepieceView && (
+            <div className="mt-2.5">
+              <span className="sp-label">Show it as seen</span>
+              <div className="sp-seg mt-1 flex-wrap" role="radiogroup" aria-label="View orientation">
+                {(
+                  [
+                    ["sky", "By eye"],
+                    ["mirror", "With a diagonal"],
+                    ["inverted", "Newtonian / Dob"],
+                  ] as const
+                ).map(([k, l]) => (
+                  <button key={k} type="button" role="radio" aria-checked={orient === k} onClick={() => setOrient(k)}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1 text-[11px] text-[var(--sp-text-3)]">
+                A star diagonal (refractors, Schmidt-Cassegrains) swaps east and west; a Newtonian turns the view upside down.
+              </p>
+            </div>
+          )}
+
+          {(photoOk || canMosaic) && (
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {photoOk && (
+                <div className="sp-seg" role="radiogroup" aria-label="Background">
+                  {(["photo", "chart"] as const).map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={view === v}
+                      onClick={() => setViewPref(v)}
+                    >
+                      {v === "photo" ? "Survey photo" : "Star chart"}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {canMosaic && (
+                <button
+                  type="button"
+                  className="sp-btn sp-btn-sm"
+                  aria-pressed={showMosaic}
+                  onClick={() => setMosaicOn((m) => !m)}
+                >
+                  <Grid3x3 className="size-3.5" aria-hidden />
+                  {showMosaic
+                    ? "Hide mosaic"
+                    : `Show ${panels.length}-panel mosaic`}
+                </button>
+              )}
+            </div>
+          )}
+
+          <dl className="mt-2">
+            <Row
+              label="Field of view"
+              value={
+                frame.circular
+                  ? fmtAngle(frame.w)
+                  : `${fmtAngle(frame.w)} × ${fmtAngle(frame.h)}`
+              }
+            />
+            {frame.kind === "scope" && optics.kind === "imaging" && (
               <>
-                <Row
-                  label="Field of view"
-                  value={`${fmtAngle(optics.fovWidthDeg)} × ${fmtAngle(optics.fovHeightDeg)}`}
-                />
                 <Row
                   label="Pixel scale"
                   value={`${optics.scaleArcsecPerPx.toFixed(2)}″/px`}
                 />
                 <Row
-                  label="Focal length"
-                  value={`${Math.round(hardware.focalLengthMm)} mm`}
-                />
-                <Row
-                  label="Focal ratio"
-                  value={`f/${optics.focalRatio.toFixed(1)}`}
+                  label="Focal length · ratio"
+                  value={`${Math.round(hardware.focalLengthMm)} mm · f/${optics.focalRatio.toFixed(1)}`}
                 />
               </>
             )}
-            {optics.kind === "visual" && (
-              <>
-                <Row label="True field" value={fmtAngle(optics.trueFovDeg)} />
-                <Row
-                  label="Magnification"
-                  value={`${Math.round(optics.magnification)}×`}
-                />
-                <Row
-                  label="Focal length"
-                  value={`${Math.round(hardware.focalLengthMm)} mm`}
-                />
-                <Row
-                  label="Focal ratio"
-                  value={`f/${(hardware.focalLengthMm / Math.max(1, hardware.apertureMm)).toFixed(1)}`}
-                />
-              </>
-            )}
-            {optics.kind === "naked-eye" && (
-              <Row label="Gear" value="Naked eye" />
-            )}
-            {fill != null && !solar && (
+            {frame.kind === "scope" && optics.kind === "visual" && (
               <Row
-                label="Object fills"
-                value={`${fill < 1 ? fill.toFixed(1) : Math.round(fill)}% of the frame`}
+                label="Magnification"
+                value={`${Math.round(optics.magnification)}×`}
+              />
+            )}
+            {frame.kind === "lens" && dec != null && frame.focalMm && (
+              <Row
+                label="Untracked limit at f/2.8"
+                value={`≈ ${fmtSec(npfSeconds(2.8, pixelUm, frame.focalMm, dec))}`}
+              />
+            )}
+            {body && (
+              <>
+                <Row
+                  label="Apparent size"
+                  value={fmtAngle(body.diameterArcsec / 3600)}
+                />
+                <Row
+                  label="Lit"
+                  value={`${Math.round(body.phaseFraction * 100)}%`}
+                />
+                <Row label="Brightness" value={`mag ${body.mag.toFixed(1)}`} />
+                <Row
+                  label="Distance"
+                  value={
+                    body.distKm < 1e6
+                      ? `${Math.round(body.distKm).toLocaleString("en-US")} km`
+                      : `${(body.distKm / 149597870.7).toFixed(2)} AU`
+                  }
+                />
+                {body.ringTilt != null && (
+                  <Row
+                    label="Ring tilt"
+                    value={`${Math.abs(body.ringTilt).toFixed(1)}°`}
+                  />
+                )}
+              </>
+            )}
+            {subject.facts?.map(([k, v]) => (
+              <Row key={k} label={k} value={v} />
+            ))}
+            {fill != null && (
+              <Row
+                label={fits ? "Target fills" : "Target is"}
+                value={
+                  fits
+                    ? `${fill < 1 ? fill.toFixed(1) : Math.round(fill)}% of the frame`
+                    : `${(fill / 100).toFixed(1)}× the frame`
+                }
+              />
+            )}
+            {showMosaic && (
+              <Row
+                label="Mosaic"
+                value={`${cols} × ${rows} panels, 15% overlap`}
               />
             )}
           </dl>
 
-          {fixed && optics.kind === "imaging" && (
+          {!frame.circular && (
             <label className="mt-3 block">
               <span className="flex items-baseline justify-between">
                 <span className="sp-label">Rotation (position angle)</span>
@@ -259,7 +578,7 @@ export function TargetPlanner({
             </label>
           )}
 
-          {fixed && (
+          {view === "photo" && availableSurveys.length > 1 && (
             <div className="mt-3">
               <span className="sp-label">Survey</span>
               <div
@@ -280,6 +599,27 @@ export function TargetPlanner({
                 ))}
               </div>
             </div>
+          )}
+          {view === "photo" && availableSurveys.length === 1 && (
+            <p className="mt-2 text-[11px] text-[var(--sp-text-3)]">
+              South of −30° only the infrared 2MASS survey covers the sky, so
+              stars look redder than in an ordinary photo. Star chart gives a
+              plain view.
+            </p>
+          )}
+
+          {tips.length > 0 && (
+            <ul className="mt-3 space-y-1.5 text-[12.5px] leading-snug text-[var(--sp-text-2)]">
+              {tips.map((t) => (
+                <li key={t} className="flex gap-2">
+                  <span
+                    className="mt-[7px] size-1 shrink-0 rounded-full bg-[var(--sp-accent-hi)]"
+                    aria-hidden
+                  />
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ul>
           )}
 
           {curve && (
@@ -304,17 +644,65 @@ export function TargetPlanner({
                 </p>
               )}
               <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
-                Peaks {Math.round(curve.peak.alt)}° at{" "}
-                {formatTime(curve.peak.t, tz)}
+                {darkPeak
+                  ? <>Highest in darkness: {Math.round(darkPeak.alt)}° at {formatTime(darkPeak.t, tz)}</>
+                  : <>Peaks {Math.round(curve.peak.alt)}° at {formatTime(curve.peak.t, tz)}</>}
                 {best ? ` · best month ${MONTH_NAMES[best[0].month]}` : ""}
               </p>
+              {curve.transit && transitDark && (
+                <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
+                  Crosses the meridian (due {(dec ?? 0) > obs.latitude ? "north" : "south"}, highest) at{" "}
+                  {formatTime(curve.transit, tz)}
+                  {optics.kind === "imaging"
+                    ? ": on an equatorial mount, plan the meridian flip around then."
+                    : "."}
+                </p>
+              )}
+              {moonNear && (
+                <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
+                  Moon at that time: {Math.round(moonNear.sep)}° away,{" "}
+                  {Math.round(moonNear.illum * 100)}% lit,{" "}
+                  {moonNear.alt > 0 ? "above" : "below"} the horizon.
+                </p>
+              )}
             </div>
+          )}
+
+          {ra != null && dec != null && (
+            <button
+              type="button"
+              className="sp-btn sp-btn-sm mt-3"
+              onClick={copyCoords}
+            >
+              {copied ? (
+                <Check className="size-3.5" aria-hidden />
+              ) : (
+                <Copy className="size-3.5" aria-hidden />
+              )}
+              {copied ? "Copied" : "Copy coordinates for your mount or capture app"}
+            </button>
           )}
         </div>
       </div>
 
+      {nights && (
+        <section
+          aria-labelledby="sp-plan-nights"
+          className="border-t border-[var(--sp-border)] p-4 sm:p-5"
+        >
+          <h3 id="sp-plan-nights" className="text-[14px] font-semibold">
+            Next 30 nights
+          </h3>
+          <p className="mb-2 text-[11.5px] text-[var(--sp-text-3)]">
+            Hours of full darkness with {subject.name} above {minAlt}°.
+            Bright bars are Moon-free time (Moon down or under 10% lit).
+          </p>
+          <NightsChart nights={nights} tz={tz} />
+        </section>
+      )}
+
       {curve && (
-        <div className="grid gap-4 border-t border-[var(--sp-border)] p-4 sm:p-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="grid gap-4 border-t border-[var(--sp-border)] p-4 sm:p-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <section aria-labelledby="sp-plan-alt">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 id="sp-plan-alt" className="text-[14px] font-semibold">
@@ -368,4 +756,201 @@ export function TargetPlanner({
       )}
     </dialog>
   );
+}
+
+function NightsChart({ nights, tz }: { nights: NightSummary[]; tz: string }) {
+  const max = Math.max(4, ...nights.map((n) => n.darkHours));
+  const bestFree = Math.max(...nights.map((n) => n.moonFreeHours));
+  const label = (d: Date) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric" }).format(d);
+  // Runs of good nights (at least 80% of the best Moon-free time, and an hour or more).
+  const good = (n: NightSummary) => n.moonFreeHours >= Math.max(1, bestFree * 0.8);
+  const runs: { from: NightSummary; to: NightSummary; hours: number }[] = [];
+  for (const n of nights) {
+    const last = runs.at(-1);
+    if (!good(n)) continue;
+    const prev = nights[nights.indexOf(n) - 1];
+    if (last && prev && last.to === prev) {
+      last.to = n;
+      last.hours = Math.min(last.hours, n.moonFreeHours);
+    } else runs.push({ from: n, to: n, hours: n.moonFreeHours });
+  }
+  const runText = runs
+    .slice(0, 3)
+    .map((r) => `${label(r.from.noon)}${r.to !== r.from ? `–${label(r.to.noon)}` : ""} (${r.hours.toFixed(1)} h or more)`)
+    .join(", ");
+  return (
+    <div>
+      <div
+        className="flex h-[84px] items-end gap-[3px]"
+        role="img"
+        aria-label={
+          runs.length
+            ? `Best Moon-free nights: ${runText}`
+            : "No Moon-free dark time in the next 30 nights"
+        }
+      >
+        {nights.map((n, i) => (
+          <div
+            key={i}
+            className="relative flex h-full flex-1 flex-col justify-end"
+            title={`${label(n.noon)}: ${n.darkHours.toFixed(1)} h dark and high, ${n.moonFreeHours.toFixed(1)} h of it Moon-free · Moon ${Math.round(n.moonIllum * 100)}% lit`}
+          >
+            <div
+              className="w-full rounded-t-[2px]"
+              style={{
+                height: `${(Math.max(0, n.darkHours - n.moonFreeHours) / max) * 100}%`,
+                background: "color-mix(in srgb, #4f86f7 30%, var(--sp-panel-2))",
+              }}
+            />
+            <div
+              className="w-full"
+              style={{
+                height: `${(n.moonFreeHours / max) * 100}%`,
+                background: "#4f86f7",
+                borderRadius: n.darkHours === n.moonFreeHours ? "2px 2px 0 0" : 0,
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[10.5px] text-[var(--sp-text-3)]">
+        <span>{label(nights[0].noon)}</span>
+        <span>{label(nights[Math.floor(nights.length / 2)].noon)}</span>
+        <span>{label(nights[nights.length - 1].noon)}</span>
+      </div>
+      <p className="mt-1.5 text-[12px] text-[var(--sp-text-2)]">
+        {runs.length
+          ? `Best Moon-free nights: ${runText}.`
+          : "No Moon-free dark time with it this high in the next 30 nights."}
+      </p>
+    </div>
+  );
+}
+
+/** Short, specific advice for this target with the chosen frame. Numbers come from the readouts above. */
+function planTips({
+  subject,
+  body,
+  frame,
+  hardware,
+  optics,
+  pixelUm,
+  sensorOwn,
+  fits,
+  canMosaic,
+  panelCount,
+  big,
+}: {
+  subject: PlanSubject;
+  body: SolarView | null;
+  frame: FrameOption;
+  hardware: Hardware;
+  optics: OpticsReadout;
+  pixelUm: number;
+  sensorOwn: boolean;
+  fits: boolean;
+  canMosaic: boolean;
+  panelCount: number;
+  big: number;
+}): string[] {
+  const out: string[] = [];
+  const name = subject.name;
+  if (body && subject.body !== "Moon") {
+    if (frame.kind === "scope" && optics.kind === "imaging") {
+      const px = body.diameterArcsec / optics.scaleArcsecPerPx;
+      out.push(
+        `At your focal length the disk is about ${px < 10 ? px.toFixed(1) : Math.round(px)} pixels across.`,
+      );
+      const { target, barlow } = planetaryFRatio(
+        hardware.pixelUm,
+        optics.focalRatio,
+      );
+      const pick = barlow > 1.4 ? (BARLOWS.find((b) => b >= barlow * 0.85) ?? 5) : 1;
+      if (pick > 1)
+        out.push(
+          `For fine detail, planetary imagers sample at about f/${Math.round(target)} with ${hardware.pixelUm} µm pixels (5 × the pixel size). A ${pick}× Barlow gets you to f/${(optics.focalRatio * pick).toFixed(0)}. Record short video with a small region of interest, then stack the sharpest frames.`,
+        );
+      const lim = subject.body
+        ? rotationLimitSec(
+            subject.body,
+            body.diameterArcsec,
+            optics.scaleArcsecPerPx / pick,
+          )
+        : null;
+      if (lim != null && lim < 600)
+        out.push(
+          `${name} turns quickly: keep each capture under about ${fmtSec(lim)}${pick > 1 ? " with that Barlow" : ""}, or derotate longer runs (for example in WinJUPOS).`,
+        );
+    } else if (frame.kind === "scope" && optics.kind === "visual") {
+      const asMoon = (body.diameterArcsec * optics.magnification) / 60 / 31;
+      out.push(
+        `At ${Math.round(optics.magnification)}× it looks ${asMoon >= 1 ? `${asMoon.toFixed(1)}× as wide as` : `about ${Math.round(asMoon * 100)}% as wide as`} the full Moon does to the naked eye.`,
+      );
+      out.push(
+        "Detail comes and goes with the air: stay at the eyepiece for the steady moments. It is steadier the higher it is.",
+      );
+    } else
+      out.push(
+        `${name} is a point of light at this scale; a telescope shows its disk.`,
+      );
+    if (body.moons.length) {
+      const shown = body.moons.filter((m) => !m.hidden).length;
+      out.push(
+        `${shown} of the four large moons are beside the disk now${body.moons.some((m) => m.transit) ? "; one is crossing in front of it, so look for its shadow too" : ""}. They show in binoculars held steady.`,
+      );
+    }
+    if (body.ringTilt != null && Math.abs(body.ringTilt) < 4)
+      out.push(
+        "The rings are nearly edge-on right now, so they look like a thin line or vanish.",
+      );
+    return out;
+  }
+  if (subject.body === "Moon" && body) {
+    if (!fits && frame.kind === "scope")
+      out.push(
+        "The whole Moon doesn’t fit at this focal length: shoot a mosaic, or use a shorter focal length or a reducer.",
+      );
+    out.push(
+      body.phaseFraction > 0.95
+        ? "Near full the Moon looks flat; the most relief is along the terminator a few days either side of first or last quarter."
+        : "The craters with the most relief sit along the terminator, the line between light and dark.",
+    );
+    out.push(
+      "It is very bright: use short exposures at low gain, and expose so the brightest areas don’t clip.",
+    );
+    return out;
+  }
+  if (!fits && canMosaic)
+    out.push(
+      `It is bigger than this frame: show the ${panelCount}-panel mosaic, or pick a shorter lens from the list.`,
+    );
+  else if (!fits && !frame.circular)
+    out.push("Far bigger than this frame: pick a camera lens from the list.");
+  else if (!fits)
+    out.push("Bigger than this field of view: pick a wider option from the list.");
+  if (
+    fits &&
+    big > 0 &&
+    frame.kind === "scope" &&
+    big < Math.min(frame.w, frame.h) * 0.12
+  )
+    out.push(
+      optics.kind === "visual"
+        ? "It is small in this view: a shorter eyepiece (more magnification) shows it larger."
+        : "It is small in this frame: a longer focal length or a Barlow shows more detail, or crop the result.",
+    );
+  if (frame.kind === "lens")
+    out.push(
+      `On a fixed tripod, keep exposures under the untracked limit above (NPF rule, ${pixelUm} µm pixels${sensorOwn ? "" : " assumed"}); a star tracker lets you go much longer.`,
+    );
+  if (
+    subject.kind === "star" &&
+    frame.kind === "scope" &&
+    optics.kind === "imaging"
+  )
+    out.push(
+      "A bright single star is a good focus target: use a Bahtinov mask, then slew to your subject.",
+    );
+  return out;
 }

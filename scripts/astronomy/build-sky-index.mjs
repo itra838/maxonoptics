@@ -16,7 +16,6 @@ const R = Math.PI / 180
 
 // Stars we draw (V ≤ 6.5) and their catalogue designations.
 const shownStars = load('stars.6.json').features.filter((f) => f.properties.mag <= 6.5)
-const shown = new Set(shownStars.map((f) => String(f.id)))
 const names = load('starnames.json')
 
 // Constellation of any point from the IAU boundaries. The boundaries run along lines of constant RA
@@ -52,6 +51,10 @@ function constellationAt(lon, lat) {
 
 const validCon = new Set(bounds.map((b) => b.id))
 const stars = {}
+// Names in the source that belong to a different object. HIP 26221 (HD 37022) is θ¹ Orionis C, the
+// brightest Trapezium star; Becklin's Star is an infrared source nearby that is invisible to the eye.
+const WRONG_NAMES = new Set(['26221'])
+
 let agree = 0
 let checked = 0
 for (const f of shownStars) {
@@ -64,7 +67,7 @@ for (const f of shownStars) {
     if (s.c === byBounds) agree++
   }
   const flam = s.flam ? Number(s.flam) : 0
-  stars[hip] = [s.name || '', s.bayer || '', flam, validCon.has(s.c) ? s.c : byBounds, s.hd ? Number(String(s.hd).replace(/\D/g, '')) : 0]
+  stars[hip] = [WRONG_NAMES.has(hip) ? '' : s.name || '', s.bayer || '', flam, validCon.has(s.c) ? s.c : byBounds, s.hd ? Number(String(s.hd).replace(/\D/g, '')) : 0]
 }
 console.log(`boundary test agrees with the catalogue constellation for ${agree}/${checked} stars`)
 
