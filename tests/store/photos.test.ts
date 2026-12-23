@@ -28,9 +28,9 @@ describe('photos', () => {
     expect(readdirSync('public/photos').filter((f) => f.endsWith('.webp'))).toHaveLength(PHOTO_IDS.length * 2)
   })
 
-  it('puts stand-in photos on placeholder products only', () => {
+  it('gives every placeholder product a stand-in photo, and no real product one', () => {
     for (const i of all) if (i.image?.small) expect(i.placeholder, i.handle).toBe(true)
-    expect(all.filter((i) => i.image?.small).length).toBeGreaterThan(80)
+    expect(all.filter((i) => i.placeholder && !i.image?.small).map((i) => i.handle)).toEqual([])
   })
 
   it('has a photo for every category and every placeholder setup', () => {

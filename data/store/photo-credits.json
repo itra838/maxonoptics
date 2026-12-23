@@ -486,5 +486,221 @@
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
     "source": "https://commons.wikimedia.org/wiki/File:Andromeda_(M31)_and_its_halo_structures_(53233796662).jpg",
     "changes": "cropped, resized"
+  },
+  "smart-telescope": {
+    "title": "Evscope",
+    "author": "Ian Evenden",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Evscope.png",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "smart-telescope-small": {
+    "title": "Seestar S50 smart telescope",
+    "author": "El Mexicano",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Seestar_S50_smart_telescope.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "star-tracker": {
+    "title": "DSLR.II.B",
+    "author": "Dopetruffles",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:DSLR.II.B.jpg",
+    "changes": "background extended, resized"
+  },
+  "star-tracker-side": {
+    "title": "DSLR.II.A",
+    "author": "Dopetruffles",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:DSLR.II.A.jpg",
+    "changes": "background extended, resized"
+  },
+  "mount-harmonic": {
+    "title": "Ritchey–Chrétien imaging in a tennis court",
+    "author": "Brainandforce",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ritchey%E2%80%93Chr%C3%A9tien_imaging_in_a_tennis_court.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "solar-finder": {
+    "title": "A park ranger looks through a solar telescope viewfinder to see the sun. (b91541cd-2b93-4736-be82-a2166dd59adc)",
+    "author": "NPS Photo",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:A_park_ranger_looks_through_a_solar_telescope_viewfinder_to_see_the_sun._(b91541cd-2b93-4736-be82-a2166dd59adc).JPG",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "camera-guide": {
+    "title": "Samyang 135 f2 all-in-one setup (50881049708)",
+    "author": "Carsten Frenzl from Deutschland",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Samyang_135_f2_all-in-one_setup_(50881049708).jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "finder-scope": {
+    "title": "SmallAltAzMount",
+    "author": "Kosebamse",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:SmallAltAzMount.jpg",
+    "changes": "cropped, resized"
+  },
+  "finder-reflex": {
+    "title": "Telrad seite",
+    "author": "Kapege.de",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Telrad_seite.jpg",
+    "changes": "background extended, resized, lettering blurred"
+  },
+  "diagonal-prism": {
+    "title": "Skywatcher diagonal mirror",
+    "author": "Jastrow",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Skywatcher_diagonal_mirror.jpg",
+    "changes": "background extended, resized"
+  },
+  "usb-hub": {
+    "title": "4-port USB hub",
+    "author": "Maksym Kozlenko",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:4-port_USB_hub.jpg",
+    "changes": "cropped, resized"
+  },
+  "stepper-motor": {
+    "title": "Nema 17 Stepper Motor",
+    "author": "oomlout",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Nema_17_Stepper_Motor.jpg",
+    "changes": "background extended, resized"
+  },
+  "lens-shade": {
+    "title": "Canon ET-74 lens hood",
+    "author": "Dmitry Makeev",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Canon_ET-74_lens_hood.jpg",
+    "changes": "background extended, resized, lettering blurred"
+  },
+  "camera-square": {
+    "title": "SVS Vistek EXO Tracer 8318",
+    "author": "Ginkgomaier",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:SVS_Vistek_EXO_Tracer_8318.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "camera-block": {
+    "title": "Industrial Line Scan Camera",
+    "author": "Laserlicht",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Industrial_Line_Scan_Camera.jpg",
+    "changes": "background extended, resized"
+  },
+  "mini-computer": {
+    "title": "Raspberry PI aluminium case",
+    "author": "Антон Пищулин",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Raspberry_PI_aluminium_case.jpg",
+    "changes": "cropped, resized"
+  },
+  "mini-computer-front": {
+    "title": "Raspberry PI connectors",
+    "author": "Антон Пищулин",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Raspberry_PI_connectors.jpg",
+    "changes": "cropped, resized"
+  },
+  "optic-dark": {
+    "title": "Revuenon Tele Converter 2X M42 36",
+    "author": "Banffy",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Revuenon_Tele_Converter_2X_M42_36.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "optic-side": {
+    "title": "Kenko-1,5fach-telekonverter seitenansicht 2021 02",
+    "author": "VSchagow",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kenko-1,5fach-telekonverter_seitenansicht_2021_02.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "optic-ring": {
+    "title": "KenkoTeleconverterMC4",
+    "author": "Christian Fischer",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:KenkoTeleconverterMC4.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "optic-large": {
+    "title": "Olympus TCON-14B",
+    "author": "Gomera-b",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Olympus_TCON-14B.JPG",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "laser-collimator": {
+    "title": "Fk Oku LED1",
+    "author": "Kapege.de",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Fk_Oku_LED1.jpg",
+    "changes": "cropped, resized"
+  },
+  "headlamp": {
+    "title": "Petzl Headlamp",
+    "author": "Climber.Ben.Johnson",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Petzl_Headlamp.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "gear-bag": {
+    "title": "Borsa per fotografo - Museo scienza tecnologia Milano 15488",
+    "author": "Reporter-FIAB (costruttore)",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Borsa_per_fotografo_-_Museo_scienza_tecnologia_Milano_15488.jpg",
+    "changes": "background extended, resized, lettering blurred"
+  },
+  "cleaning-kit": {
+    "title": "Lens Cleaning Kit",
+    "author": "CMBJ",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Lens_Cleaning_Kit.jpg",
+    "changes": "cropped, resized, lettering blurred"
+  },
+  "heating-pad": {
+    "title": "Electric heating pad",
+    "author": "Jen",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Electric_heating_pad.jpg",
+    "changes": "cropped, resized"
+  },
+  "front-mask": {
+    "title": "Questar Okulare",
+    "author": "Hmaag",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Questar_Okulare.JPG",
+    "changes": "cropped, resized"
   }
 }

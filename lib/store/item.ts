@@ -45,7 +45,7 @@ export interface StoreItem {
   tags: string[]
   placeholder: boolean
   /** A photo of the product, or on a placeholder a photo of the same kind of thing (it has `small`). */
-  image: { url: string; alt: string; small?: string; width?: number; height?: number } | null
+  image: { url: string; alt: string; small?: string; width?: number; height?: number; loose?: boolean } | null
   price: number
   priceMax: number
   was: number | null

@@ -85,7 +85,7 @@ async function ProductPage({ handle }: { handle: string }) {
         <div className="min-w-0 self-start min-[960px]:sticky min-[960px]:top-[124px]">
           <figure>
             <div className="plate aspect-[4/3] rounded-lg"><Drawing item={item} detail /></div>
-            {stand ? <figcaption className="small dim mt-2">Representative photo of this type of product, not this exact model. <Link href="/help/photos" className="link">Photo credits</Link></figcaption> : note && <figcaption className="small dim mt-2">{note}</figcaption>}
+            {stand ? <figcaption className="small dim mt-2">{item.image?.loose ? `The photo shows similar gear, not this product: ${item.image.alt.charAt(0).toLowerCase()}${item.image.alt.slice(1)}.` : 'Representative photo of this type of product, not this exact model.'} <Link href="/help/photos" className="link">Photo credits</Link></figcaption> : note && <figcaption className="small dim mt-2">{note}</figcaption>}
           </figure>
           {stand && note && (
             <figure className="mt-4 grid grid-cols-[minmax(0,220px)_1fr] items-center gap-4">

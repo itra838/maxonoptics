@@ -1,11 +1,12 @@
 // Stand-in photos for the invented products. Each one shows the same kind of thing, never the exact product, and the
-// product page says so. Types with no honest match keep their drawing. Sources and licences: data/store/photo-credits.json,
+// product page says so. Every one has a photo; where the closest
+// match is only loosely related, LOOSE makes the page say what the photo shows instead. Sources and licences: data/store/photo-credits.json,
 // shown on /help/photos.
 import data from '@/data/store/photos.json'
 import type { Kind, StoreItem } from './item'
 
 export type PhotoId = keyof typeof data
-export interface Photo { url: string; small: string; alt: string; width: number; height: number }
+export interface Photo { url: string; small: string; alt: string; width: number; height: number; loose?: boolean }
 export const PHOTO_IDS = Object.keys(data) as PhotoId[]
 
 export const photo = (id: PhotoId): Photo => {
@@ -13,8 +14,19 @@ export const photo = (id: PhotoId): Photo => {
   return { url: `/photos/${id}.webp`, small: `/photos/${id}-s.webp`, alt, width, height }
 }
 
-/** First match wins, tested against the handle. Null keeps the drawing. */
-const BY_HANDLE: [RegExp, PhotoId | null][] = [
+/** First match wins, tested against the handle. */
+const BY_HANDLE: [RegExp, PhotoId][] = [
+  [/scout-35/, 'smart-telescope-small'], [/smart-telescope/, 'smart-telescope'], [/pocket-tracker/, 'star-tracker'], [/tracker/, 'star-tracker-side'],
+  [/harmonic/, 'mount-harmonic'], [/pier-extension/, 'mount-observatory'],
+  [/projection-solar-finder/, 'solar-finder'], [/right-angle-finder/, 'finder-scope'], [/red-dot-finder/, 'finder-reflex'],
+  [/herschel-wedge/, 'diagonal-prism'], [/solar-continuum/, 'filter-coated'], [/hydrogen-alpha-eyepiece-filter|calcium-k/, 'solar-telescope-large'],
+  [/guide-camera/, 'camera-guide'], [/q678c|q432m/, 'camera-square'], [/planetary-camera/, 'camera-block'],
+  [/off-axis-guider/, 'guide-scope'], [/hub-pro/, 'mini-computer'], [/hub-mini/, 'mini-computer-front'], [/autofocus-motor/, 'stepper-motor'],
+  [/full-frame-reducer/, 'optic-ring'], [/sct-reducer/, 'optic-large'], [/reducer-flattener/, 'optic-side'], [/field-flattener/, 'optic-dark'], [/coma-corrector/, 'optic-ring'],
+  [/filter-drawer|filter-tray/, 'filters-set'], [/shims/, 'adapter-ring'], [/camera-rotator/, 't-ring-black'], [/tilt-adjuster/, 't-ring-f'],
+  [/panorama/, 'eyepiece-case'], [/zoom-eyepiece/, 'eyepiece-wide'], [/laser-collimator/, 'laser-collimator'], [/bahtinov/, 'front-mask'],
+  [/96-wh/, 'power-station'], [/usb-hub/, 'usb-hub'], [/dew-heater/, 'heating-pad'], [/dew-controller/, 'power-supply'], [/dew-shield/, 'lens-shade'],
+  [/headlamp/, 'headlamp'], [/telescope-case/, 'gear-bag'], [/cleaning-kit/, 'cleaning-kit'],
   [/tabletop/, 'dob-tabletop'], [/classic-.*dobsonian/, 'dob-classic'], [/truss-12/, 'dob-truss'], [/truss-16/, 'dob-truss-large'],
   [/carbon-newtonian/, 'newtonian-black'], [/newtonian/, 'newtonian'],
   [/starter-80/, 'refractor-starter'], [/meridian-102/, 'refractor-black'], [/ved-72/, 'refractor-travel'], [/ved-80/, 'refractor-tube-out'],
@@ -31,12 +43,14 @@ const BY_HANDLE: [RegExp, PhotoId | null][] = [
   [/pl-ssl/, 'eyepiece-plossl'], [/widefield/, 'eyepiece-wide'], [/ultrawide/, 'eyepiece-case'], [/barlow/, 'barlow'], [/star-diagonal/, 'diagonal'],
   [/ac-power-supply/, 'power-supply'], [/power-station/, 'power-station'],
 ]
+/** The photo shows related gear, not this type of product. */
+const LOOSE = /pier-extension|herschel-wedge|hydrogen-alpha-eyepiece-filter|calcium-k|off-axis-guider|hub-(pro|mini)|autofocus-motor|reducer|flattener|coma-corrector|filter-drawer|filter-tray|shims|camera-rotator|tilt-adjuster|bahtinov|dew-/
 const BY_KIND: Partial<Record<Kind, PhotoId>> = { wheel: 'filter-wheel', 'guide-scope': 'guide-scope' }
 
 export function photoFor(i: Pick<StoreItem, 'handle' | 'kind' | 'tags' | 'placeholder'>): Photo | null {
   if (!i.placeholder) return null
   const id = BY_HANDLE.find(([re]) => re.test(i.handle))?.[1] ?? (i.tags.includes('cooled-camera') ? 'camera-cooled' : BY_KIND[i.kind])
-  return id ? photo(id) : null
+  return id ? { ...photo(id), ...(LOOSE.test(i.handle) && { loose: true }) } : null
 }
 
 export const SETUP_PHOTO: Record<string, PhotoId> = {

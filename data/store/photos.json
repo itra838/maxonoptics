@@ -303,5 +303,140 @@
     "alt": "The Andromeda Galaxy among foreground stars",
     "width": 1600,
     "height": 636
+  },
+  "smart-telescope": {
+    "alt": "Gray smart telescope with a one-arm mount on a tripod",
+    "width": 896,
+    "height": 672
+  },
+  "smart-telescope-small": {
+    "alt": "Small black smart telescope on a tripod against a blue sky",
+    "width": 896,
+    "height": 672
+  },
+  "star-tracker": {
+    "alt": "Star tracker with a large drive gear on a tripod head",
+    "width": 1000,
+    "height": 750
+  },
+  "star-tracker-side": {
+    "alt": "Star tracker seen from the side on a tripod head",
+    "width": 1000,
+    "height": 750
+  },
+  "mount-harmonic": {
+    "alt": "Compact strain wave mount carrying a telescope with no counterweight",
+    "width": 1000,
+    "height": 750
+  },
+  "solar-finder": {
+    "alt": "Small black projection Sun finder on a solar telescope",
+    "width": 808,
+    "height": 606
+  },
+  "camera-guide": {
+    "alt": "Small red guide camera with a blue USB cable",
+    "width": 1000,
+    "height": 750
+  },
+  "finder-scope": {
+    "alt": "White finder scope in two adjustable rings",
+    "width": 640,
+    "height": 480
+  },
+  "finder-reflex": {
+    "alt": "Black reflex sight finder seen from the side",
+    "width": 1000,
+    "height": 750
+  },
+  "diagonal-prism": {
+    "alt": "Black star diagonal with a chrome nosepiece",
+    "width": 1000,
+    "height": 750
+  },
+  "usb-hub": {
+    "alt": "Small black powered USB hub with cables",
+    "width": 1000,
+    "height": 750
+  },
+  "stepper-motor": {
+    "alt": "Black and silver stepper motor with its wires",
+    "width": 1000,
+    "height": 750
+  },
+  "lens-shade": {
+    "alt": "Black cylindrical lens shade",
+    "width": 1000,
+    "height": 750
+  },
+  "camera-square": {
+    "alt": "Small black square camera with an open lens mount",
+    "width": 1000,
+    "height": 750
+  },
+  "camera-block": {
+    "alt": "Small square camera head with a threaded opening",
+    "width": 1000,
+    "height": 750
+  },
+  "mini-computer": {
+    "alt": "Small aluminum computer with USB and network ports",
+    "width": 1000,
+    "height": 750
+  },
+  "mini-computer-front": {
+    "alt": "Small aluminum computer seen from the port side",
+    "width": 1000,
+    "height": 750
+  },
+  "optic-dark": {
+    "alt": "Short black lens unit with a threaded silver end",
+    "width": 1000,
+    "height": 750
+  },
+  "optic-side": {
+    "alt": "Slim black lens unit standing on its edge",
+    "width": 1000,
+    "height": 750
+  },
+  "optic-ring": {
+    "alt": "Short black lens unit with a steel ring and coated glass",
+    "width": 1000,
+    "height": 750
+  },
+  "optic-large": {
+    "alt": "Large black lens unit with wide front glass",
+    "width": 1000,
+    "height": 750
+  },
+  "laser-collimator": {
+    "alt": "Short metal tube shining a red light",
+    "width": 1000,
+    "height": 750
+  },
+  "headlamp": {
+    "alt": "Red and white headlamp on a wooden floor",
+    "width": 1000,
+    "height": 750
+  },
+  "gear-bag": {
+    "alt": "Black padded equipment bag with a carry handle",
+    "width": 1000,
+    "height": 750
+  },
+  "cleaning-kit": {
+    "alt": "Air blower with a brush next to a bottle of lens cleaner",
+    "width": 1000,
+    "height": 750
+  },
+  "heating-pad": {
+    "alt": "Electric heating pad with its cord and switch",
+    "width": 1000,
+    "height": 750
+  },
+  "front-mask": {
+    "alt": "Round black cover for the front of a telescope, with a small window",
+    "width": 640,
+    "height": 480
   }
 }
