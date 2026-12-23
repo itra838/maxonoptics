@@ -1,7 +1,8 @@
-// GET /api/object-info?id=M42 → short Wikipedia summary + lead image for a planner target.
+// GET /api/object-info?id=M42 → short Wikipedia summary + lead image for a planner target, a star
+// (id=star:<HIP>), a constellation (id=con:<IAU abbreviation>) or a star pattern (id=ast:<id>).
 // Only catalogue ids are accepted (mapped server-side to article titles). Cached for days.
 import { cacheLife } from 'next/cache'
-import { wikiTitlesFor } from '@/lib/astronomy/wiki'
+import { wikiMustMatch, wikiTitlesFor } from '@/lib/astronomy/wiki'
 
 export interface ObjectInfo {
   title: string
@@ -11,6 +12,7 @@ export interface ObjectInfo {
 }
 
 interface WikiSummary {
+  type?: string
   title?: string
   extract?: string
   content_urls?: { desktop?: { page?: string } }
@@ -31,6 +33,7 @@ async function fetchSummary(title: string): Promise<ObjectInfo | null> {
   // Throw (not cached) on rate limits / outages so a transient failure is not remembered for days.
   if (!res.ok) throw new Error(`Wikipedia HTTP ${res.status}`)
   const j = (await res.json()) as WikiSummary
+  if (j.type === 'disambiguation') return null
   let image: ObjectInfo['image'] = null
   const o = j.originalimage
   const t = j.thumbnail
@@ -66,9 +69,11 @@ export async function GET(request: Request) {
   if (!titles.length) return Response.json({ error: 'Unknown object' }, { status: 404 })
   try {
     let info: ObjectInfo | null = null
+    const must = wikiMustMatch(id)
     for (const t of titles) {
       info = await fetchSummary(t)
-      if (info?.extract) break
+      if (info?.extract && (!must || must.test(info.extract))) break
+      info = null
     }
     if (!info) return Response.json({ error: 'No article found' }, { status: 404 })
     return Response.json(info, { headers: { 'cache-control': 'public, max-age=3600, s-maxage=86400' } })

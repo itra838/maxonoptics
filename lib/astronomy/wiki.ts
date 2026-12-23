@@ -1,5 +1,6 @@
 // Maps planner target ids to English Wikipedia article titles (redirects resolve the rest).
 import { DEEP_SKY, SOLAR_SYSTEM } from './catalog'
+import { ASTERISMS, ASTERISM_WIKI, CONSTELLATION_FACTS, starWikiTitles } from './sky-index'
 
 const SOLAR_TITLES: Record<string, string> = {
   moon: 'Moon',
@@ -14,6 +15,16 @@ const SOLAR_TITLES: Record<string, string> = {
 
 /** Candidate Wikipedia titles for a known target id, best first; empty for unknown ids (so the API is not an open proxy). */
 export function wikiTitlesFor(id: string): string[] {
+  const [kind, key] = id.includes(':') ? id.split(':', 2) : ['', '']
+  if (kind === 'star') return /^\d{1,6}$/.test(key) ? starWikiTitles(Number(key)) : []
+  if (kind === 'con') {
+    const c = CONSTELLATION_FACTS.get(key)
+    return c ? [`${c.name} (constellation)`, c.name] : []
+  }
+  if (kind === 'ast') {
+    const a = ASTERISMS.find((x) => x.id === key)
+    return a && ASTERISM_WIKI[a.name] ? [ASTERISM_WIKI[a.name]] : []
+  }
   if (SOLAR_TITLES[id] && SOLAR_SYSTEM.some((s) => s.id === id)) return [SOLAR_TITLES[id]]
   const o = DEEP_SKY.find((d) => d.id === id)
   if (!o) return []
@@ -21,4 +32,14 @@ export function wikiTitlesFor(id: string): string[] {
   if (m) return [`Messier ${m[1]}`]
   if (o.id === 'Mizar') return ['Mizar and Alcor']
   return o.name !== o.id ? [o.name, o.id] : [o.id]
+}
+
+/**
+ * Words the article summary must contain to be accepted, so a redirect that lands on an unrelated
+ * page (a band, a TV episode) is never shown as the object's description.
+ */
+export function wikiMustMatch(id: string): RegExp | null {
+  if (id.startsWith('star:')) return /\bstars?\b|binary|variable/i
+  if (id.startsWith('con:') || id.startsWith('ast:')) return /constellation|asterism/i
+  return null
 }

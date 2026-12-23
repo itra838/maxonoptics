@@ -54,6 +54,8 @@ export interface SkyScene {
   frame: { w: number; h: number; circular: boolean } | null
   variables: SkyVariables
   showFigures: boolean
+  /** A constellation, star pattern or star picked by the user, drawn emphasised */
+  highlight?: { lines: readonly (readonly (readonly [number, number])[])[]; point?: readonly [number, number] } | null
 }
 
 export interface SkyCamera {
@@ -70,11 +72,13 @@ interface StarRec {
   mag: number
   bin: number
   name: string | null
+  hip: number
   phase: number
   hor: Vec3 // per scene
 }
 
 interface FigureSeg {
+  con: string
   a: Vec3
   b: Vec3
   ha: Vec3
@@ -86,6 +90,16 @@ interface Hit {
   x: number
   y: number
   r: number
+  /** 2 = catalogue target, planet or Moon (default); 1 = star; 0 = constellation name */
+  p?: number
+}
+
+interface SegHit {
+  id: string
+  x1: number
+  y1: number
+  x2: number
+  y2: number
 }
 
 interface AtmoBuf {
@@ -232,10 +246,11 @@ export class SkyRenderer {
   private dpr = 1
   private stars: StarRec[] = []
   private segs: FigureSeg[] = []
-  private conLabels: { name: string; rank: number; v: Vec3; hor: Vec3 }[] = []
+  private conLabels: { id: string; name: string; rank: number; v: Vec3; hor: Vec3 }[] = []
   private scene: SkyScene | null = null
   private sceneVersion = 0
   private hits: Hit[] = []
+  private segHits: SegHit[] = []
   private starSprites: HTMLCanvasElement[] = []
   private dsoSprites = new Map<string, HTMLCanvasElement>()
   private moonTex: HTMLCanvasElement | null = null
@@ -251,15 +266,15 @@ export class SkyRenderer {
     if (!ctx) throw new Error('Canvas 2D unavailable')
     this.ctx = ctx
     STARS.forEach((s, i) => {
-      this.stars.push({ v: eqjVector(s.ra, s.dec), mag: s.mag, bin: binOf(s.bv), name: s.name, phase: (i * 2.399) % 6.283, hor: [0, 0, 1] })
+      this.stars.push({ v: eqjVector(s.ra, s.dec), mag: s.mag, bin: binOf(s.bv), name: s.name, hip: s.hip, phase: (i * 2.399) % 6.283, hor: [0, 0, 1] })
     })
     for (const c of CONSTELLATIONS) {
       for (const line of c.lines) {
         for (let i = 1; i < line.length; i++) {
-          this.segs.push({ a: eqjVector(line[i - 1][0], line[i - 1][1]), b: eqjVector(line[i][0], line[i][1]), ha: [0, 0, 1], hb: [0, 0, 1] })
+          this.segs.push({ con: c.id, a: eqjVector(line[i - 1][0], line[i - 1][1]), b: eqjVector(line[i][0], line[i][1]), ha: [0, 0, 1], hb: [0, 0, 1] })
         }
       }
-      this.conLabels.push({ name: c.name, rank: c.rank, v: eqjVector(c.label[0], c.label[1]), hor: [0, 0, 1] })
+      this.conLabels.push({ id: c.id, name: c.name, rank: c.rank, v: eqjVector(c.label[0], c.label[1]), hor: [0, 0, 1] })
     }
     this.starSprites = BIN_RGB.map((c) => this.makeStarSprite(c))
   }
@@ -301,18 +316,40 @@ export class SkyRenderer {
     for (const l of this.conLabels) l.hor = rotate(scene.eqjToHor, l.v)
   }
 
-  /** Id of the object under a CSS-pixel point, if any. */
+  /**
+   * Id of the object under a CSS-pixel point, if any: a catalogue target, planet or the Moon
+   * ("M42", "saturn"), a star ("star:<HIP>") or a constellation ("con:<IAU abbreviation>").
+   * Targets win ties; a star wins only when the tap is clearly on it; constellation lines and names
+   * are picked only when nothing else is near.
+   */
   pick(x: number, y: number): string | null {
     let best: Hit | null = null
-    let bestD = Infinity
+    let bestScore = Infinity
     for (const h of this.hits) {
+      const p = h.p ?? 2
       const d = Math.hypot(h.x - x, h.y - y)
-      if (d <= Math.max(h.r, 18) && d < bestD) {
+      const reach = p === 2 ? Math.max(h.r, 18) : p === 1 ? Math.max(h.r, 11) : h.r
+      if (d > reach) continue
+      const score = d - (p === 2 ? 16 : p === 1 ? 0 : -20)
+      if (score < bestScore) {
         best = h
-        bestD = d
+        bestScore = score
       }
     }
-    return best?.id ?? null
+    if (best) return best.id
+    let seg: SegHit | null = null
+    let segD = 9
+    for (const g of this.segHits) {
+      const dx = g.x2 - g.x1
+      const dy = g.y2 - g.y1
+      const t = clamp(((x - g.x1) * dx + (y - g.y1) * dy) / Math.max(1e-6, dx * dx + dy * dy), 0, 1)
+      const d = Math.hypot(g.x1 + dx * t - x, g.y1 + dy * t - y)
+      if (d < segD) {
+        seg = g
+        segD = d
+      }
+    }
+    return seg?.id ?? null
   }
 
   /** Canvas position (CSS px) of an alt/az direction for this camera, or null when behind the viewer. */
@@ -369,8 +406,10 @@ export class SkyRenderer {
     ctx.drawImage(a.canvas, 0, 0, a.bw * a.down, a.bh * a.down)
 
     this.hits = []
+    this.segHits = []
     this.drawDeepSky(s, b)
     if (s.showFigures) this.drawFigures(s, b)
+    if (s.highlight) this.drawHighlight(s.highlight, s, b)
     this.drawStars(s, b, timeSec, motion)
     this.drawSolar(s, b)
     this.drawGround(s, b, cam)
@@ -759,6 +798,9 @@ export class SkyRenderer {
       const mEff = st.mag + k * (airmass - 1)
       const over = limit - mEff
       if (over <= 0) continue
+      // Pickable whenever it is above the horizon and bright enough for these skies, even behind
+      // cloud, so you can still look a star up on an overcast night.
+      if (st.hip && over > 0.35) this.hits.push({ id: `star:${st.hip}`, x, y, r: (0.5 + Math.max(0, 4.6 - mEff) * 0.36) * sizeK * 1.4 + 5, p: 1 })
       const occl = 1 - this.cloudAt(x, y) * 0.97
       if (occl <= 0.03) continue
       let a = Math.pow(clamp(over / 2, 0, 1), 0.8) * occl
@@ -798,6 +840,7 @@ export class SkyRenderer {
       const gap = Math.min(6, len * 0.2) / len
       ctx.moveTo(pa[0] + dx * gap, pa[1] + dy * gap)
       ctx.lineTo(pc[0] - dx * gap, pc[1] - dy * gap)
+      this.segHits.push({ id: `con:${g.con}`, x1: pa[0], y1: pa[1], x2: pc[0], y2: pc[1] })
     }
     ctx.stroke()
     const maxRank = fov > 70 ? 2 : 3
@@ -806,7 +849,48 @@ export class SkyRenderer {
       const p = this.project(l.hor, b)
       if (!p || p[0] < 20 || p[0] > this.w - 20 || p[1] < 14 || p[1] > this.h - 14) continue
       this.label(l.name.toUpperCase(), p[0], p[1], (l.rank === 1 ? 0.62 : 0.48) * fade, 'center', false, [150, 178, 236], 10, 2.2)
+      this.hits.push({ id: `con:${l.id}`, x: p[0], y: p[1], r: Math.max(16, l.name.length * 4.2), p: 0 })
     }
+  }
+
+  // The constellation, pattern or star the user picked: brighter figure and a ring on the star.
+  private drawHighlight(h: NonNullable<SkyScene['highlight']>, s: SkyScene, b: Basis) {
+    const ctx = this.ctx
+    const toScreen = (ra: number, dec: number) => {
+      const d = rotate(s.eqjToHor, eqjVector(ra, dec))
+      return d[2] < -0.05 ? null : this.project(d, b)
+    }
+    ctx.save()
+    ctx.strokeStyle = 'rgba(140,178,255,0.85)'
+    ctx.lineWidth = 1.8
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.shadowColor = 'rgba(79,134,247,0.9)'
+    ctx.shadowBlur = 8
+    ctx.beginPath()
+    for (const line of h.lines) {
+      let prev: [number, number] | null = null
+      for (const [ra, dec] of line) {
+        const p = toScreen(ra, dec)
+        if (p && prev && Math.hypot(p[0] - prev[0], p[1] - prev[1]) < this.w * 1.5) {
+          ctx.moveTo(prev[0], prev[1])
+          ctx.lineTo(p[0], p[1])
+        }
+        prev = p
+      }
+    }
+    ctx.stroke()
+    if (h.point) {
+      const p = toScreen(h.point[0], h.point[1])
+      if (p) {
+        ctx.shadowBlur = 6
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        ctx.arc(p[0], p[1], 11, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+    }
+    ctx.restore()
   }
 
   // Pass 4 ── Moon and planets

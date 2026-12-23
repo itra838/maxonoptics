@@ -1,8 +1,8 @@
 'use client'
 // First-visit walkthrough. A spotlight ring follows each part of the dashboard while a small card
 // explains it; the highlighted controls stay usable, and "try it" steps advance once you do the
-// thing (drag the sky, tap the object it points at, move the time slider). Shown once per browser,
-// replayable from "Guide".
+// thing (drag the sky, tap the object, star or constellation it points at, move the time slider).
+// Shown once per browser, replayable from "Replay guide".
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowLeft, ArrowRight, Check, LocateFixed } from 'lucide-react'
 
@@ -15,13 +15,28 @@ export interface TourFocus {
   kind: string
   alt: number
   az: number
+  /** Field of view to show it with, and how far below it to aim (keeps it clear of the card) */
+  fov: number
+  drop: number
+}
+
+/** How the guide moves the sky view and finds an object on screen. */
+export interface TourSky {
   /** Turn the sky view to it */
-  reveal: () => void
+  reveal: (f: TourFocus) => void
   /** Its current viewport position, or null when it is out of view */
-  locate: () => { x: number; y: number } | null
+  locate: (f: TourFocus) => { x: number; y: number } | null
 }
 
 type TryKind = 'drag' | 'input' | 'tap'
+
+/** Things the guide can point at in the sky, picked from what is actually up for this user. */
+export interface TourFocuses {
+  object: TourFocus | null
+  star: TourFocus | null
+  con: TourFocus | null
+}
+type FocusKey = keyof TourFocuses
 
 interface Step {
   anchor: string
@@ -29,15 +44,15 @@ interface Step {
   body: string
   /** Advance automatically once the user does this on the highlighted element. */
   try?: { hint: string; event: TryKind }
-  /** Point at the focus object in the sky */
-  point?: boolean
+  /** Point at one of the focus objects in the sky */
+  point?: FocusKey
 }
 
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
 const compass = (az: number) => COMPASS[Math.round((((az % 360) + 360) % 360) / 45) % 8]
 
-function buildSteps(focus: TourFocus | null): Step[] {
-  return [
+function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
+  const steps: (Step | null)[] = [
     {
       anchor: 'sky',
       title: 'This is your sky tonight',
@@ -47,7 +62,7 @@ function buildSteps(focus: TourFocus | null): Step[] {
     focus
       ? {
           anchor: 'sky',
-          point: true,
+          point: 'object',
           title: `Tap ${focus.name}`,
           body: `${focus.name} is up right now, ${Math.round(focus.alt)}° high in the ${compass(focus.az)}. Tap anything in the sky for a photo, how hard it is to photograph, and why you can see it.`,
           try: { hint: `Tap the marked ${focus.kind}.`, event: 'tap' },
@@ -57,6 +72,29 @@ function buildSteps(focus: TourFocus | null): Step[] {
           title: 'Tap anything to learn about it',
           body: 'Tap a circled object, a planet or the Moon for a photo, how hard it is to photograph, and why you can (or can’t) see it right now.',
         },
+    star
+      ? {
+          anchor: 'sky',
+          point: 'star',
+          title: `Every star has a story: tap ${star.name}`,
+          body: `Its name and catalogue numbers, colour and temperature, when it is highest, how long you can expose before it trails with your gear, and targets nearby.`,
+          try: { hint: `Tap the marked star.`, event: 'tap' },
+        }
+      : null,
+    con
+      ? {
+          anchor: 'sky',
+          point: 'con',
+          title: `Constellations too: tap ${con.name}`,
+          body: 'Tap a constellation’s name or lines to see its size, the camera lens that fits it, its brightest stars, star patterns like the Big Dipper, and the targets inside it.',
+          try: { hint: 'Tap the marked name.', event: 'tap' },
+        }
+      : null,
+    {
+      anchor: 'search',
+      title: 'Find anything, A to Z',
+      body: 'Search every star, constellation, star pattern, deep-sky target and planet by name or designation (“Vega”, “alpha Lyr”, “M31”), or browse the lists. Press / to open it.',
+    },
     {
       anchor: 'plan',
       title: 'Frame it with your gear',
@@ -80,8 +118,10 @@ function buildSteps(focus: TourFocus | null): Step[] {
     },
     { anchor: 'simulator', title: 'Try a different sky', body: 'See what a darker site, a full Moon or a clear night would change.' },
     { anchor: 'gear', title: 'Gear that helps tonight', body: 'Suggestions for tonight’s conditions and your setup, from the MaxonOptics catalog.' },
-    { anchor: 'edit', title: 'Make it yours', body: 'Change your location, time or equipment here. Replay this guide any time from Guide.' },
+    { anchor: 'edit', title: 'Make it yours', body: 'Change your location, time or equipment here.' },
+    { anchor: 'replay', title: 'Replay any time', body: 'Open this guide again whenever you like with Replay guide.' },
   ]
+  return steps.filter((x): x is Step => !!x)
 }
 
 const listeners = new Set<() => void>()
@@ -113,13 +153,15 @@ function markSeen() {
 type Rect = { top: number; left: number; width: number; height: number }
 type Pt = { x: number; y: number }
 
-export function Tour({ onDone, focus }: { onDone: () => void; focus: TourFocus | null }) {
-  // Freeze the object for the whole tour so the text doesn't change under the user.
+export function Tour({ onDone, focus, sky }: { onDone: () => void; focus: TourFocuses; sky: TourSky }) {
+  // Freeze the objects for the whole tour so the text doesn't change under the user.
   const [steps] = useState(() => buildSteps(focus))
   const focusRef = useRef(focus)
+  const skyRef = useRef(sky)
   useEffect(() => {
     focusRef.current = focus
-  }, [focus])
+    skyRef.current = sky
+  }, [focus, sky])
   const [i, setI] = useState(0)
   const [rect, setRect] = useState<Rect | null>(null)
   const [pt, setPt] = useState<Pt | null>(null)
@@ -145,7 +187,9 @@ export function Tour({ onDone, focus }: { onDone: () => void; focus: TourFocus |
     if (!el) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
-    if (step.point) focusRef.current?.reveal()
+    const key = step.point
+    const target = key ? focusRef.current[key] : null
+    if (target) skyRef.current.reveal(target)
     let raf = 0
     let last = ''
     let lastPt = ''
@@ -157,7 +201,7 @@ export function Tour({ onDone, focus }: { onDone: () => void; focus: TourFocus |
         setRect({ top: r.top, left: r.left, width: r.width, height: r.height })
         setVw({ w: window.innerWidth, h: window.innerHeight })
       }
-      const p = step.point ? (focusRef.current?.locate() ?? null) : null
+      const p = target ? skyRef.current.locate(target) : null
       const pk = p ? `${Math.round(p.x)},${Math.round(p.y)}` : ''
       if (pk !== lastPt) {
         lastPt = pk
@@ -268,12 +312,12 @@ export function Tour({ onDone, focus }: { onDone: () => void; focus: TourFocus |
     else top = Math.min(vw.h - cardH - 16, ring.top + ring.height - cardH - 16)
   }
   top = Math.max(12, Math.min(vw.h - cardH - 12, top))
-  const focusNow = focus
+  const focusNow = step.point ? focus[step.point] : null
 
   return (
     <>
       {ring && <div className="sp-tour-ring" style={ring} aria-hidden />}
-      {step.point && pt && focusNow && (
+      {pt && focusNow && (
         <div className="sp-tour-point" style={{ left: pt.x, top: pt.y }} aria-hidden>
           <span className="sp-tour-pulse" />
           <span className="sp-tour-tag" data-side={pt.x > vw.w - 180 ? 'left' : 'right'}>
@@ -310,8 +354,8 @@ export function Tour({ onDone, focus }: { onDone: () => void; focus: TourFocus |
             )}
           </p>
         )}
-        {step.point && !pt && focusNow && (
-          <button type="button" className="sp-btn sp-btn-sm mt-2" onClick={() => focusNow.reveal()}>
+        {!pt && focusNow && (
+          <button type="button" className="sp-btn sp-btn-sm mt-2" onClick={() => sky.reveal(focusNow)}>
             <LocateFixed className="size-3.5" aria-hidden />
             Show me {focusNow.name}
           </button>

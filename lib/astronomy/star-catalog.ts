@@ -14,6 +14,8 @@ export interface CatalogStar {
   /** B–V colour index (≈ -0.3 hot blue … 2.0 cool red) */
   bv: number
   name: string | null
+  /** Hipparcos catalogue number (0 if unknown) */
+  hip: number
 }
 
 export interface Constellation {
@@ -39,7 +41,7 @@ function angSepDeg(ra1: number, d1: number, ra2: number, d2: number) {
 }
 
 export const STARS: readonly CatalogStar[] = (() => {
-  const stars: CatalogStar[] = raw.stars.map(([ra, dec, mag, bv]) => ({ ra, dec, mag, bv, name: null }))
+  const stars: CatalogStar[] = raw.stars.map(([ra, dec, mag, bv, hip]) => ({ ra, dec, mag, bv, name: null, hip: hip ?? 0 }))
   // Attach proper names from the hand-checked bright-star list (nearest match within 0.2°).
   for (const [name, ra, dec] of BRIGHT_STARS) {
     let best: CatalogStar | null = null

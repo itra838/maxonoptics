@@ -14,7 +14,7 @@ const stars = load('stars.6.json')
   .features.map((f) => {
     const [lon, lat] = f.geometry.coordinates
     const bv = Number.parseFloat(f.properties.bv)
-    return [raH(lon), +lat.toFixed(3), r2(f.properties.mag), Number.isFinite(bv) ? r2(bv) : 0.6]
+    return [raH(lon), +lat.toFixed(3), r2(f.properties.mag), Number.isFinite(bv) ? r2(bv) : 0.6, Number(f.id)]
   })
   .filter((s) => s[2] <= 6.5)
   .sort((a, b) => a[2] - b[2])
@@ -34,7 +34,7 @@ const constellations = load('constellations.lines.json').features.map((f) => {
 
 const out = {
   source: 'd3-celestial (github.com/ofrohn/d3-celestial), BSD-3-Clause, Olaf Frohn. See LICENSE-d3-celestial.txt',
-  format: 'stars: [raHours, decDeg, vMag, B-V], sorted by magnitude; constellation lines: polylines of [raHours, decDeg]',
+  format: 'stars: [raHours, decDeg, vMag, B-V, HIP], sorted by magnitude; constellation lines: polylines of [raHours, decDeg]',
   stars,
   constellations,
 }

@@ -1,7 +1,9 @@
 'use client'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { CircleHelp, Layers, MapPin, Pencil, SlidersHorizontal } from 'lucide-react'
-import { defaultViewingTime, makeObserver } from '@/lib/astronomy/ephemeris'
+import { Layers, MapPin, Pencil, RotateCcw, Search, SlidersHorizontal } from 'lucide-react'
+import { defaultViewingTime, eqjVector, horToAltAz, makeObserver, rotate } from '@/lib/astronomy/ephemeris'
+import { ASTERISMS, CONSTELLATION_FACTS, starFacts } from '@/lib/astronomy/sky-index'
+import { STARS } from '@/lib/astronomy/star-catalog'
 import { TYPE_LABEL } from '@/lib/astronomy/catalog'
 import { evaluateGearRules } from '@/lib/astronomy/gear-rules'
 import type { VisibilityContext } from '@/lib/astronomy/insights'
@@ -14,8 +16,10 @@ import { BrandLockup } from './BrandLockup'
 import { ConditionsStrip } from './ConditionsStrip'
 import { GearPanel } from './GearPanel'
 import { ObjectSheet } from './ObjectSheet'
+import { SkyInfoSheet, type SkyInfoContext } from './SkyInfoSheet'
+import { SkySearch } from './SkySearch'
 import { TargetPlanner } from './TargetPlanner'
-import { Tour, useTourSeen, type TourFocus } from './Tour'
+import { Tour, useTourSeen, type TourFocus, type TourFocuses, type TourSky } from './Tour'
 import { SkyView, type SkyViewHandle } from './SkyView'
 import { TargetDetail } from './TargetDetail'
 import { TargetsPanel } from './TargetsPanel'
@@ -68,6 +72,12 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   const [figures, setFigures] = useState(true)
   const [drawer, setDrawer] = useState(false)
   const [sheetId, setSheetId] = useState<string | null>(null)
+  // Star ("star:<HIP>"), constellation ("con:Ori") or star pattern ("ast:<id>") card
+  const [infoId, setInfoId] = useState<string | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  // What stays emphasised in the sky: the last star, constellation or pattern opened, until the user
+  // taps empty sky or opens something else (so "Center in sky" leaves it marked).
+  const [markId, setMarkId] = useState<string | null>(null)
   const tourSeen = useTourSeen()
   const [tourOpen, setTourOpen] = useState(false)
   const skyRef = useRef<SkyViewHandle>(null)
@@ -88,7 +98,25 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   }, [noSelection, profile, conditions, baseTime])
   const effectiveId = selectedId ?? defaultId
   const selected = model.targets.find((t) => t.id === effectiveId) ?? null
-  const scene = useMemo(() => (selectedId ? model.scene : { ...model.scene, selectedId: effectiveId }), [model.scene, selectedId, effectiveId])
+  // The open star, constellation or pattern card is drawn emphasised in the sky.
+  const highlight = useMemo(() => {
+    if (!markId) return null
+    const [kind, key] = markId.split(':', 2)
+    if (kind === 'con') {
+      const c = CONSTELLATION_FACTS.get(key)
+      return c ? { lines: c.lines } : null
+    }
+    if (kind === 'ast') {
+      const a = ASTERISMS.find((x) => x.id === key)
+      return a ? { lines: a.lines } : null
+    }
+    const f = kind === 'star' ? starFacts(Number(key)) : null
+    return f ? { lines: [], point: [f.star.ra, f.star.dec] as const } : null
+  }, [markId])
+  const scene = useMemo(
+    () => ({ ...model.scene, selectedId: selectedId ? model.scene.selectedId : effectiveId, highlight }),
+    [model.scene, selectedId, effectiveId, highlight],
+  )
 
   const visCtx = useMemo<VisibilityContext>(
     () => ({
@@ -109,26 +137,115 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   const [planId, setPlanId] = useState<string | null>(null)
   const planTarget = planId ? (model.targets.find((t) => t.id === planId) ?? null) : null
   const obs = useMemo(() => makeObserver(location.lat, location.lon), [location.lat, location.lon])
-  // The guide's "tap something" step points at one real object that is up now: a bright planet,
-  // else tonight's best circled deep-sky target, else the Moon.
-  const tourFocus = useMemo<TourFocus | null>(() => {
+  // What the guide points at, all really up now and apart from each other: an object (a bright
+  // planet, else tonight's best circled deep-sky target, else the Moon), a bright named star and a
+  // well-known constellation's name. Plain positions here; the sky-turning callbacks are added below.
+  type Pick = TourFocus
+  const tourFocus = useMemo<TourFocuses>(() => {
     const circled = new Set(model.scene.targets.map((t) => t.id))
     const planet = model.targets.filter((t) => t.type === 'planet' && t.altNow > 15 && t.mag < 2.5).sort((a, b) => a.mag - b.mag)[0]
     const dso = model.targets.find((t) => t.type !== 'planet' && t.type !== 'moon' && t.altNow > 25 && circled.has(t.id))
     const moon = model.targets.find((t) => t.type === 'moon' && t.altNow > 8)
     const t = planet ?? dso ?? moon
-    if (!t) return null
-    return {
-      name: t.name,
-      kind: t.type === 'moon' ? 'Moon' : t.type === 'planet' ? 'planet' : (TYPE_LABEL[t.type] ?? 'object').toLowerCase(),
-      alt: t.altNow,
-      az: t.azNow,
-      // Aim a little below it so the object sits in the upper part of the view, clear of the guide card.
-      reveal: () => skyRef.current?.lookAt(t.altNow - 9, t.azNow, 55),
-      locate: () => skyRef.current?.screenPoint(t.altNow, t.azNow) ?? null,
+    // Aim a little below each so it sits in the upper part of the view, clear of the guide card.
+    const object: Pick | null = t
+      ? { name: t.name, kind: t.type === 'moon' ? 'Moon' : t.type === 'planet' ? 'planet' : (TYPE_LABEL[t.type] ?? 'object').toLowerCase(), alt: t.altNow, az: t.azNow, fov: 55, drop: 9 }
+      : null
+    const m = model.scene.eqjToHor
+    const at = (ra: number, dec: number) => horToAltAz(rotate(m, eqjVector(ra, dec)))
+    const far = (p: { alt: number; az: number }, q: Pick | null) => {
+      if (!q) return true
+      const r = Math.PI / 180
+      const c = Math.sin(p.alt * r) * Math.sin(q.alt * r) + Math.cos(p.alt * r) * Math.cos(q.alt * r) * Math.cos((p.az - q.az) * r)
+      return Math.acos(Math.min(1, c)) / r > 12
     }
-  }, [model.scene.targets, model.targets])
+    let star: Pick | null = null
+    for (const s of STARS) {
+      if (s.mag > 1.6) break
+      if (!s.name || !s.hip) continue
+      const p = at(s.ra, s.dec)
+      if (p.alt > 25 && p.alt < 75 && far(p, object)) {
+        star = { name: s.name, kind: 'star', ...p, fov: 55, drop: 9 }
+        break
+      }
+    }
+    let con: Pick | null = null
+    for (const id of ['Ori', 'UMa', 'Cas', 'Cyg', 'Sco', 'Leo', 'Tau', 'Gem', 'Lyr', 'Peg', 'Sgr', 'Aql', 'Boo', 'Per', 'Aur', 'And', 'CMa', 'Cru', 'Cen', 'Vir']) {
+      const c = CONSTELLATION_FACTS.get(id)
+      if (!c) continue
+      const p = at(c.label[0], c.label[1])
+      if (p.alt > 22 && p.alt < 78 && far(p, object) && far(p, star)) {
+        con = { name: c.name, kind: 'constellation', ...p, fov: 75, drop: 12 }
+        break
+      }
+    }
+    return { object, star, con }
+  }, [model.scene.targets, model.targets, model.scene.eqjToHor])
+  const tourSky: TourSky = {
+    reveal: (f) => skyRef.current?.lookAt(f.alt - f.drop, f.az, f.fov),
+    locate: (f) => skyRef.current?.screenPoint(f.alt, f.az) ?? null,
+  }
   const sheetTarget = sheetId ? (model.targets.find((t) => t.id === sheetId) ?? null) : null
+  const infoCtx = useMemo<SkyInfoContext>(
+    () => ({ obs, window: model.window, tz, latitude: location.lat, viewingTime, hardware, optics: model.optics }),
+    [obs, model.window, tz, location.lat, viewingTime, hardware, model.optics],
+  )
+  /** Open the right card for any id: catalogue targets get the object card, the rest the sky card. */
+  const openAny = (id: string) => {
+    if (id.includes(':')) {
+      setInfoId(id)
+      setMarkId(id)
+      return
+    }
+    setMarkId(null)
+    setSelectedId(id)
+    setSheetId(id)
+  }
+  const lookAtRaDec = (ra: number, dec: number, fov: number) => {
+    const { alt, az } = horToAltAz(rotate(model.scene.eqjToHor, eqjVector(ra, dec)))
+    skyRef.current?.lookAt(alt, az, fov)
+  }
+  // "/" or Ctrl/⌘+K opens search, unless the user is typing somewhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      if (document.querySelector('dialog[open]')) return
+      if (e.key === '/' || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey))) {
+        e.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  /** From search: turn the sky to it if it is up, then open its card. */
+  const goTo = (id: string) => {
+    const t = model.targets.find((x) => x.id === id)
+    if (t) {
+      if (t.altNow > -2) skyRef.current?.lookAt(t.altNow, t.azNow, fovFor(t))
+      openAny(id)
+      return
+    }
+    const [kind, key] = id.split(':', 2)
+    let pos: { ra: number; dec: number; fov: number } | null = null
+    if (kind === 'star') {
+      const f = starFacts(Number(key))
+      if (f) pos = { ra: f.star.ra, dec: f.star.dec, fov: 30 }
+    } else {
+      const lines = kind === 'con' ? CONSTELLATION_FACTS.get(key)?.lines : ASTERISMS.find((a) => a.id === key)?.lines
+      if (lines) {
+        const pts = lines.flat()
+        const ra = Math.atan2(pts.reduce((a, p) => a + Math.sin(p[0] * 0.2618), 0), pts.reduce((a, p) => a + Math.cos(p[0] * 0.2618), 0)) / 0.2618
+        pos = { ra: (ra + 24) % 24, dec: pts.reduce((a, p) => a + p[1], 0) / pts.length, fov: 70 }
+      }
+    }
+    if (pos) {
+      const { alt } = horToAltAz(rotate(model.scene.eqjToHor, eqjVector(pos.ra, pos.dec)))
+      if (alt > -2) lookAtRaDec(pos.ra, pos.dec, pos.fov)
+    }
+    openAny(id)
+  }
 
   const hits = evaluateGearRules({
     bortle: model.effectiveBortle,
@@ -172,9 +289,9 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           <span className="hidden truncate text-[var(--sp-text-3)] md:inline">· {hardware.label}</span>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" className="sp-btn" onClick={() => setTourOpen(true)} aria-label="How this tool works">
-            <CircleHelp className="size-3.5" aria-hidden />
-            <span className="hidden sm:inline">Guide</span>
+          <button type="button" className="sp-btn" onClick={() => setTourOpen(true)} aria-label="Replay the guide" data-tour="replay">
+            <RotateCcw className="size-3.5" aria-hidden />
+            <span className="hidden sm:inline">Replay guide</span>
           </button>
           <button type="button" className="sp-btn" onClick={onEdit} data-tour="edit">
             <Pencil className="size-3.5" aria-hidden />
@@ -200,18 +317,17 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-3">
           <section aria-label="Sky view" data-tour="sky" className="sp-panel relative h-[62vh] min-h-[360px] overflow-clip p-0 lg:h-[calc(100dvh-366px)] lg:min-h-[480px]">
-            <SkyView ref={skyRef} scene={scene} onPick={(id) => {
-                if (!id) return
-                setSelectedId(id)
-                setSheetId(id)
-              }}
-            />
+            <SkyView ref={skyRef} scene={scene} onPick={(id) => (id ? openAny(id) : setMarkId(null))} />
             <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
               <div className="sp-num pointer-events-auto rounded-lg bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] px-2.5 py-1.5 text-[12px] whitespace-nowrap backdrop-blur-sm">
                 <span className="font-medium text-[var(--sp-text)]">{formatDate(viewingTime, tz)}</span>
                 <span className="text-[var(--sp-text-2)]"> · {formatTime(viewingTime, tz)}</span>
               </div>
               <div className="pointer-events-auto flex gap-1.5">
+                <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" onClick={() => setSearchOpen(true)} aria-label="Search the sky" aria-keyshortcuts="/ Control+K" data-tour="search">
+                  <Search className="size-3.5" aria-hidden />
+                  <span className="hidden sm:inline">Search</span>
+                </button>
                 <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-pressed={figures} onClick={() => setFigures((f) => !f)} aria-label="Constellations and star names">
                   <Layers className="size-3.5" aria-hidden />
                   <span className="hidden sm:inline">Constellations</span>
@@ -286,7 +402,18 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           onPlan={() => setPlanId(sheetTarget.id)}
         />
       )}
-      {(tourOpen || tourSeen === false) && <Tour focus={tourFocus} onDone={() => setTourOpen(false)} />}
+      {infoId && (
+        <SkyInfoSheet
+          key={infoId}
+          id={infoId}
+          ctx={infoCtx}
+          onOpen={openAny}
+          onCenter={lookAtRaDec}
+          onClose={() => setInfoId((cur) => (cur === infoId ? null : cur))}
+        />
+      )}
+      {searchOpen && <SkySearch targets={model.targets} eqjToHor={model.scene.eqjToHor} onGo={goTo} onClose={() => setSearchOpen(false)} />}
+      {(tourOpen || tourSeen === false) && <Tour focus={tourFocus} sky={tourSky} onDone={() => setTourOpen(false)} />}
       <p className="text-center text-[11px] text-[var(--sp-text-3)]">
         Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars and constellations: d3-celestial (BSD) · Ephemeris computed in your browser · Light pollution is an estimate you can adjust
       </p>

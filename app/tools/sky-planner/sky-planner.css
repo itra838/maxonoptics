@@ -435,3 +435,32 @@
     animation: none;
   }
 }
+
+/* Links between sky cards (stars, constellations, patterns, targets) */
+.sp-chip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-border-strong);
+  background: var(--sp-panel-2);
+  color: var(--sp-text);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 140ms var(--sp-ease-out);
+}
+.sp-chip-link:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sp-chip-link:hover {
+    border-color: color-mix(in srgb, var(--sp-accent) 60%, var(--sp-border-strong));
+    background: color-mix(in srgb, var(--sp-accent) 10%, var(--sp-panel-2));
+  }
+}
+.sp-chip-link:focus-visible {
+  outline: 2px solid var(--sp-accent);
+  outline-offset: 2px;
+}
