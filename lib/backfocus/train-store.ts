@@ -56,36 +56,6 @@ export function dismissIssues() {
 
 export const useTrain = (): Snapshot => useSyncExternalStore(subscribe, read, () => SERVER)
 
-const RED_KEY = 'maxon.backfocus.red.v1'
-let red: boolean | null = null
-const redListeners = new Set<() => void>()
-function readRed(): boolean {
-  if (red === null) {
-    try {
-      red = window.localStorage.getItem(RED_KEY) === '1'
-    } catch {
-      red = false
-    }
-  }
-  return red
-}
-export function setRed(on: boolean) {
-  red = on
-  try {
-    window.localStorage.setItem(RED_KEY, on ? '1' : '0')
-  } catch {
-    // Private browsing: the mode still works for this visit.
-  }
-  redListeners.forEach((l) => l())
-}
-const subscribeRed = (cb: () => void) => {
-  redListeners.add(cb)
-  return () => {
-    redListeners.delete(cb)
-  }
-}
-export const useRed = () => useSyncExternalStore(subscribeRed, readRed, () => false)
-
 const never = () => () => {}
 /** Page address without its query. Empty while rendering on the server. */
 export const usePageUrl = () => useSyncExternalStore(never, () => window.location.origin + window.location.pathname, () => '')

@@ -1,0 +1,28 @@
+/* Shared by the instrument-style tools: header actions and the tutorial. Colors come from .bf, so red light holds. */
+.bf-head-actions { display: flex; align-items: center; gap: 28px; }
+
+.bf-tour-ring {
+  position: fixed; z-index: 60; pointer-events: none; outline: 1px solid var(--glass); box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--bg) 76%, transparent);
+  transition: top 240ms var(--ease-out), left 240ms var(--ease-out), width 240ms var(--ease-out), height 240ms var(--ease-out);
+}
+.bf-tour-card {
+  position: fixed; z-index: 61; padding: 14px 20px 20px; background: var(--raise); border: 1px solid var(--edge); color: var(--ink-2); font-size: 14.5px; overflow: hidden;
+  transition: top 240ms var(--ease-out), left 240ms var(--ease-out);
+}
+.bf-tour-card:focus-visible { outline: none; }
+.bf-tour-card h2 { color: var(--ink); margin-block: 8px 4px; }
+.bf-tour-card p { text-wrap: pretty; }
+.bf-tour-top, .bf-tour-nav { display: flex; align-items: center; justify-content: space-between; }
+.bf-tour-top { font-size: 12.5px; color: var(--ink-3); min-height: 32px; }
+.bf-tour-card .bf-tour-try { margin-top: 10px; color: var(--glass); }
+.bf-tour-nav { margin-top: 16px; }
+.bf-btn.bf-tour-next { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.bf-tour-progress { position: absolute; inset: auto 0 0; height: 2px; background: var(--glass); transform-origin: left; transition: transform 240ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .bf-btn.bf-tour-next:hover:not(:disabled) { background: var(--ink-2); }
+}
+@media (max-width: 720px) {
+  .bf-head-actions { gap: 18px; }
+  .bf-brand-suite { display: none; }
+}
+@media print { .bf-tour-ring, .bf-tour-card { display: none; } }

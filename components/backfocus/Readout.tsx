@@ -87,7 +87,7 @@ export function Readout({ train, analysis: a }: { train: OpticalTrain; analysis:
   const tolerance = train.corrector.toleranceMm
   const clean = a.findings.length === 0 && a.unverified.length === 0
   return (
-    <section className="bf-readout" aria-labelledby="readout-h">
+    <section className="bf-readout" data-tour="difference" aria-labelledby="readout-h">
       <h2 id="readout-h">Difference</h2>
       <p className="bf-delta" data-unknown={a.deltaMm === null || undefined}>{a.deltaMm === null ? 'Unknown' : <>{signed(a.deltaMm)}<span> mm</span></>}</p>
       <p className="bf-headline" role="status">{headline(a)}</p>
@@ -104,7 +104,7 @@ export function Readout({ train, analysis: a }: { train: OpticalTrain; analysis:
         {a.discrepancies.length > 0 && <div><dt>Caliper against spec, all parts</dt><dd>{signed(a.discrepancyTotalMm)}</dd></div>}
       </dl>
 
-      <div className="bf-block">
+      <div className="bf-block" data-tour="rings">
         <h3>Ring stack</h3>
         <Shims a={a} />
       </div>

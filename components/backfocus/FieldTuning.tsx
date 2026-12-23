@@ -54,7 +54,7 @@ function TuningTable({ train, analysis, blanks }: Props & { blanks?: boolean }) 
 
 export function FieldTuning({ train, analysis, url }: Props & { url: string }) {
   return (
-    <section className="bf-tune" aria-labelledby="tune-h">
+    <section className="bf-tune" data-tour="tuning" aria-labelledby="tune-h">
       <div className="bf-section-head">
         <h2 id="tune-h">Field tuning</h2>
         <div className="bf-actions">

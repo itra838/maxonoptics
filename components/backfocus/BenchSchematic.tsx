@@ -65,7 +65,7 @@ export function BenchSchematic({ train, analysis }: { train: OpticalTrain; analy
   const summary = `Optical train to scale. ${partText.join('. ')}. ${analysis.deltaMm === null ? 'Difference unknown.' : `The sensor sits ${signed(analysis.deltaMm)} mm from the required plane.`}`
 
   return (
-    <figure className="bf-bench">
+    <figure className="bf-bench" data-tour="bench">
       <svg role="img" aria-label={summary} width="100%" height="372">
         <defs>
           <pattern id="bf-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

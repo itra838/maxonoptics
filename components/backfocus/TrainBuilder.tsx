@@ -223,7 +223,7 @@ function AddPart({ full }: { full: boolean }) {
 
 function GlassEditor({ state, train, analysis }: { state: TrainState; train: OpticalTrain; analysis: TrainAnalysis }) {
   return (
-    <section aria-labelledby="glass-h" className="bf-glass-editor">
+    <section aria-labelledby="glass-h" className="bf-glass-editor" data-tour="glass">
       <h3 id="glass-h">Filter glass</h3>
       {state.glass.length === 0 && <p className="bf-help">No glass counted. Add the filter you image through, because it changes the required length.</p>}
       <ul>
@@ -358,7 +358,7 @@ export function TrainBuilder({ state, train, analysis }: { state: TrainState; tr
     <section className="bf-builder" aria-labelledby="train-h">
       <div className="bf-section-head">
         <h2 id="train-h">Optical train</h2>
-        <Select showLabel label="Start from an example" value={starter ?? ''} onChange={(v) => v && updateTrain(() => starterState(v as StarterId))} className="bf-starter">
+        <Select showLabel label="Start from an example" value={starter ?? ''} onChange={(v) => v && updateTrain(() => starterState(v as StarterId))} className="bf-starter" tour="starter">
           {starter === null && <option value="">Your own train</option>}
           {STARTERS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </Select>
@@ -366,7 +366,7 @@ export function TrainBuilder({ state, train, analysis }: { state: TrainState; tr
       <div className="bf-row-main bf-row-head" aria-hidden>
         <span /><span>Corrector to sensor</span><span>Spec</span><span>Caliper</span><span className="bf-cell-gap">Variance</span><span />
       </div>
-      <ol ref={list} className="bf-rows" data-dragging={dragUid !== null || undefined}>
+      <ol ref={list} className="bf-rows" data-tour="parts" data-dragging={dragUid !== null || undefined}>
         {row(state.corrector, 0)}
         {state.slots.map((s, i) => row(s, i + 1))}
       </ol>

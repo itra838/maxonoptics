@@ -1,15 +1,21 @@
 import type { Metadata } from 'next'
-import { ToolPlaceholder } from '@/components/suite/ToolPlaceholder'
-import { suiteTool } from '@/lib/suite/tools'
-import '../sky-planner/sky-planner.css'
+import { Archivo } from 'next/font/google'
+import { PowerApp } from '@/components/power-check/PowerApp'
+import '../backfocus/backfocus.css'
+import '../instrument.css'
+import './power-check.css'
 
-const tool = suiteTool('power-check')
+const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo' })
 
 export const metadata: Metadata = {
-  title: `Maxon ${tool.name}`,
-  description: tool.description,
+  title: 'Maxon 12V Power & Cold-Derating Sanity Check',
+  description: 'See what a 3.2 V or 3.7 V mAh label really holds at 12 V, how long a battery runs your telescope in the cold, and when it is safe to charge.',
 }
 
 export default function Page() {
-  return <ToolPlaceholder tool={tool} />
+  return (
+    <div className={archivo.variable}>
+      <PowerApp />
+    </div>
+  )
 }

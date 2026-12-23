@@ -75,17 +75,19 @@ export function TextField({ value, onChange, label, max, placeholder }: {
   )
 }
 
-export function Select({ value, onChange, label, children, showLabel, className = '' }: {
+export function Select({ value, onChange, label, children, showLabel, className = '', tour }: {
   value: string
   onChange: (v: string) => void
   label: string
   children: ReactNode
   showLabel?: boolean
   className?: string
+  /** Tutorial anchor */
+  tour?: string
 }) {
   const id = useId()
   return (
-    <span className={`bf-stack ${className}`}>
+    <span className={`bf-stack ${className}`} data-tour={tour}>
       {showLabel && <label htmlFor={id} className="bf-field-label">{label}</label>}
       <select id={id} className="bf-select" aria-label={showLabel ? undefined : label} value={value} onChange={(e) => onChange(e.target.value)}>
         {children}

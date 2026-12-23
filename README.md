@@ -23,7 +23,7 @@ The storefront is a concept: its products and reviews are invented samples, and 
 | --- | --- | --- |
 | Sky Explorer: tonight's sky, targets matched to your gear, and framing on real sky images | `/tools/sky-planner` | Ready |
 | Backfocus & Optical-Train Reference: spacing from corrector to sensor | `/tools/backfocus` | Ready |
-| 12V Power & Cold-Derating Sanity Check | `/tools/power-check` | Planned |
+| 12V Power & Cold-Derating Sanity Check: what a battery label holds at 12 V, in the cold | `/tools/power-check` | Ready |
 | Weather Bias & Post-Session Scorecard | `/tools/weather-scorecard` | Planned |
 
 Some backfocus figures come from retailer listings or forum reports and are marked `[UNVERIFIED]` in the tool. Measure your own parts before relying on them.

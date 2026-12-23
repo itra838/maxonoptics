@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Archivo } from 'next/font/google'
 import { BackfocusApp } from '@/components/backfocus/BackfocusApp'
 import './backfocus.css'
+import '../instrument.css'
 
 // The width axis lets headings echo the extended MAXON wordmark without a second family.
 const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo' })

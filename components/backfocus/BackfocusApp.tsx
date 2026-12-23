@@ -5,13 +5,16 @@ import { BK7_INDEX, analyzeTrain, glassShift } from '@/lib/astronomy/backfocus'
 import { CATALOG, resolveTrain } from '@/lib/backfocus/catalog'
 import { encodeTrain } from '@/lib/backfocus/permalink'
 import { REFERENCE_SHELF } from '@/lib/backfocus/reference-shelf'
-import { dismissIssues, setRed, usePageUrl, useRed, useToday, useTrain } from '@/lib/backfocus/train-store'
+import { dismissIssues, usePageUrl, useToday, useTrain } from '@/lib/backfocus/train-store'
+import { useRed } from '@/lib/suite/red-light'
+import { ToolHeader } from '@/components/suite/ToolHeader'
 import { BenchSchematic } from './BenchSchematic'
 import { Drawer } from './fields'
 import { SpecDrawer } from './SpecDrawer'
 import { NowBar, Readout } from './Readout'
 import { FieldSheet, FieldTuning } from './FieldTuning'
 import { TrainBuilder } from './TrainBuilder'
+import { TOUR } from './tour'
 
 function MathDrawer() {
   return (
@@ -71,15 +74,7 @@ export function BackfocusApp() {
   return (
     <div className="bf" data-red={red || undefined}>
       <div className="bf-screen">
-        <header className="bf-head bf-wrap">
-          <Link href="/tools" className="bf-brand" aria-label="Maxon Astronomy Suite, all tools">
-            <span className="bf-wordmark" aria-hidden />
-            <span aria-hidden>Astronomy Suite</span>
-          </Link>
-          <button type="button" role="switch" aria-checked={red} className="bf-switch" onClick={() => setRed(!red)}>
-            Red light<span className="track" aria-hidden><span /></span>
-          </button>
-        </header>
+        <ToolHeader tour={TOUR} />
 
         <main>
           <div className="bf-wrap">
@@ -100,7 +95,7 @@ export function BackfocusApp() {
             </div>
             <BenchSchematic train={train} analysis={analysis} />
             <FieldTuning train={train} analysis={analysis} url={url} />
-            <SpecDrawer state={state} analysis={analysis} />
+            <div data-tour="specs"><SpecDrawer state={state} analysis={analysis} /></div>
             <MathDrawer />
             <section className="bf-shelf" aria-labelledby="shelf-h">
               <h2 id="shelf-h">Reference shelf</h2>

@@ -34,9 +34,9 @@ export const SUITE_TOOLS: SuiteTool[] = [
     slug: 'power-check',
     href: '/tools/power-check',
     name: '12V Power & Cold Derating',
-    tagline: 'Will your battery last the night?',
-    description: 'Add up mount, camera cooler and dew heater draw, and see how much capacity your battery loses in the cold.',
-    status: 'soon',
+    tagline: 'What your battery label really means',
+    description: 'See what a 3.2 or 3.7 V mAh label holds at 12 V, how long it runs your gear in the cold, and when a cold battery is safe to charge.',
+    status: 'live',
   },
   {
     slug: 'weather-scorecard',
