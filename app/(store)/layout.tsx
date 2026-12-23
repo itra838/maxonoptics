@@ -5,7 +5,8 @@ import type { Metadata } from 'next'
 import { CartDrawer } from '@/components/store/Cart'
 import { getMenu } from '@/components/store/data'
 import { Header } from '@/components/store/Header'
-import { CONTACT_EMAIL, CONTACT_PHONE, PILLARS, TOOLS } from '@/lib/store/site'
+import { getArticle } from '@/lib/articles/content'
+import { CONTACT_EMAIL, CONTACT_PHONE, FEATURED_ARTICLES, PILLARS, TOOLS } from '@/lib/store/site'
 import { isConceptStore } from '@/lib/commerce'
 import './store.css'
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 }
 
 const FOOT = [
-  { title: 'Shop', links: PILLARS.map((p) => [`/collections/${p.handle}`, p.title]) },
+  { title: 'Shop', links: [...PILLARS.map((p) => [`/collections/${p.handle}`, p.title]), ['/brands', 'Shop by brand']] },
   { title: 'Build a rig', links: [['/rig', 'My rig'], ['/setups', 'Complete setups'], ['/setup-check', 'Ask for a setup check'], ['/compare', 'Compare products']] },
   { title: 'Learn', links: [['/articles', 'Articles'], ...TOOLS.map((t) => [t.href, t.title])] },
   { title: 'Help', links: [['/help#shipping', 'Shipping'], ['/help#returns', 'Returns'], ['/help#warranty', 'Warranty'], ['/help#fit', 'How fit checks work'], ['/help#about', 'About and contact'], ['/help#privacy', 'Privacy'], ['/help/photos', 'Photo credits']] },
@@ -26,11 +27,12 @@ const FOOT = [
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const menu = await getMenu()
+  const reads = FEATURED_ARTICLES.map(getArticle).filter((a) => a !== undefined).map(({ slug, title, stop, number, numberLabel }) => ({ slug, title, stop, number, numberLabel }))
   return (
     <div className={`store ${archivo.variable}`}>
       <a href="#main" className="skip">Skip to content</a>
       {isConceptStore() && <aside aria-label="About this store" className="bg-[var(--act-deep)] px-4 py-1.5 text-center text-[13px] font-[550] text-white">This is a concept store. The products and reviews are samples, and nothing is for sale. <Link href="/help#about" className="underline underline-offset-2">About this store</Link></aside>}
-      <Header pillars={menu} />
+      <Header pillars={menu} reads={reads} />
       <main id="main" tabIndex={-1} className="flex-1 !outline-none">{children}</main>
       <footer className="foot night bg-[var(--night)] text-[var(--night-ink)]">
         <div className="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(4,1fr)]">

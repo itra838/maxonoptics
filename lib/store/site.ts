@@ -132,6 +132,11 @@ export const MENU: Record<string, { title: string; links: MenuLink[] }[]> = {
 }
 
 export const TOOLS = [
-  { href: '/tools/sky-planner', title: 'Sky Explorer', line: 'See what is up tonight and how it frames in your camera.' },
-  { href: '/tools/backfocus', title: 'Backfocus calculator', line: 'Build the train between telescope and sensor to the millimeter.' },
-]
+  { id: 'sky', href: '/tools/sky-planner', title: 'Sky Explorer', line: 'See what is up tonight and how it frames in your camera.' },
+  { id: 'backfocus', href: '/tools/backfocus', title: 'Backfocus calculator', line: 'Build the train between telescope and sensor to the millimeter.' },
+  { id: 'power', href: '/tools/power-check', title: '12V power check', line: 'Find out what a battery label really holds, and how long it lasts in the cold.' },
+] as const
+export type ToolId = (typeof TOOLS)[number]['id']
+
+/** Articles with a surprising number, shown on the homepage and in the menu. One from each stop on the light's path. */
+export const FEATURED_ARTICLES = ['why-nebulae-look-gray', 'lucky-imaging', 'mirror-cooling', 'moonlight-astrophotography']

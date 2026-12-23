@@ -1,0 +1,28 @@
+// A small, true picture of each free tool: a capture of the sky view, and the answers two calculators give for their first example.
+import type { ToolId } from '@/lib/store/site'
+
+export function ToolArt({ id }: { id: ToolId }) {
+  if (id === 'sky') {
+    // eslint-disable-next-line @next/next/no-img-element -- the static build has no image optimizer
+    return <img src="/figures/sky-explorer.webp" alt="Sky Explorer showing Orion, Sirius and Canis Major above the southern horizon" width={1180} height={585} loading="lazy" decoding="async" />
+  }
+  if (id === 'backfocus') {
+    return (
+      <svg viewBox="0 0 320 180" role="img" aria-label="Example result: 0.68 mm too short" className="size-full">
+        <g fill="none" stroke="#5b7fd6" strokeWidth="1.5"><rect x="24" y="34" width="62" height="56" fill="#13224c" /><rect x="86" y="40" width="44" height="44" fill="#13224c" /><rect x="130" y="40" width="66" height="44" fill="#13224c" /><rect x="203" y="30" width="78" height="64" rx="4" fill="#13224c" /></g>
+        <rect x="196" y="40" width="7" height="44" fill="#f3c36b" />
+        <path d="M24 108H281M24 103V113M281 103V113" stroke="#b9c4de" strokeWidth="1.5" fill="none" />
+        <text x="24" y="150" fill="#fff" fontSize="30" fontWeight="700" letterSpacing="-1">0.68 mm short</text>
+      </svg>
+    )
+  }
+  return (
+    <svg viewBox="0 0 320 180" role="img" aria-label="Example result: a battery labeled 80 Ah holds 21.3 Ah at 12 volts" className="size-full">
+      <text x="24" y="38" fill="#b9c4de" fontSize="14">The label says 80 Ah</text>
+      <path d="M24 58H296" stroke="#5b7fd6" strokeWidth="20" strokeDasharray="3 4" fill="none" />
+      <text x="24" y="100" fill="#b9c4de" fontSize="14">At 12 V it holds</text>
+      <rect x="24" y="110" width="72.4" height="20" fill="#f3c36b" />
+      <text x="108" y="131" fill="#fff" fontSize="30" fontWeight="700" letterSpacing="-1">21.3 Ah</text>
+    </svg>
+  )
+}

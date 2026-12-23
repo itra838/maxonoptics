@@ -3,12 +3,14 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, Menu, Search, ShoppingCart, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronDown, Menu, Search, ShoppingCart, SlidersHorizontal, Telescope, X } from 'lucide-react'
 import { searchItems } from '@/lib/store/facets'
 import { usd } from '@/lib/store/item'
 import { TOOLS } from '@/lib/store/site'
 import { cartActions, loadCatalogue, useCart, useCatalogue, useRig } from './client'
 import { Drawing } from './Drawing'
+import { Poster, type PosterData } from './Poster'
+import { ToolArt } from './ToolArt'
 
 export interface MenuPillar { handle: string; title: string; line: string; count: number; groups: { title: string; links: { label: string; params: string; count: number }[] }[] }
 
@@ -75,6 +77,10 @@ function MobileMenu({ pillars }: { pillars: MenuPillar[] }) {
         <div className="drawer-in">
           <div className="flex items-center justify-between border-b border-[var(--line)] py-2 pl-4 pr-2"><p className="h-sub font-[650]">Shop</p><button type="button" className="grid size-11 place-items-center" aria-label="Close menu" onClick={close}><X className="size-5" strokeWidth={1.75} aria-hidden /></button></div>
           <nav aria-label="Menu" className="flex-1 overflow-y-auto px-4 pb-8">
+            <div className="grid grid-cols-2 gap-2 py-4">
+              <Link href="/articles" onClick={close} className="menu-tile menu-tile-read"><BookOpen className="size-5" strokeWidth={1.75} aria-hidden />Articles</Link>
+              <Link href="/tools" onClick={close} className="menu-tile menu-tile-tool"><Telescope className="size-5" strokeWidth={1.75} aria-hidden />Free tools</Link>
+            </div>
             {pillars.map((p) => (
               <details key={p.handle} className="facet" name="shop-menu">
                 <summary className="!min-h-[52px] !text-base">{p.title}<ChevronDown className="size-4" strokeWidth={1.75} aria-hidden /></summary>
@@ -85,7 +91,7 @@ function MobileMenu({ pillars }: { pillars: MenuPillar[] }) {
               </details>
             ))}
             <ul>
-              {[['/setups', 'Complete setups'], ['/rig', 'My rig'], ['/setup-check', 'Ask for a setup check'], ['/articles', 'Articles'], ...TOOLS.map((t) => [t.href, t.title]), ['/help', 'Help and policies']].map(([h, l]) => <li key={h} className="border-b border-[var(--line)]"><Link href={h} onClick={close} className="flex min-h-[52px] items-center font-[600]">{l}</Link></li>)}
+              {[['/brands', 'Shop by brand'], ['/setups', 'Complete setups'], ['/rig', 'My rig'], ['/setup-check', 'Ask for a setup check'], ['/help', 'Help and policies']].map(([h, l]) => <li key={h} className="border-b border-[var(--line)]"><Link href={h} onClick={close} className="flex min-h-[52px] items-center font-[600]">{l}</Link></li>)}
             </ul>
           </nav>
         </div>
@@ -94,7 +100,11 @@ function MobileMenu({ pillars }: { pillars: MenuPillar[] }) {
   )
 }
 
-function MainNav({ pillars }: { pillars: MenuPillar[] }) {
+function Trigger({ id, open, onHover, onToggle, children }: { id: string; open: string | null; onHover: (id: string) => void; onToggle: (id: string) => void; children: React.ReactNode }) {
+  return <button type="button" data-menu={id} aria-expanded={open === id} aria-controls={`mega-${id}`} onPointerEnter={(e) => { if (e.pointerType === 'mouse') onHover(id) }} onClick={() => onToggle(id)}>{children}</button>
+}
+
+function MainNav({ pillars, reads }: { pillars: MenuPillar[]; reads: PosterData[] }) {
   const [open, setOpen] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const root = useRef<HTMLElement>(null)
@@ -113,17 +123,18 @@ function MainNav({ pillars }: { pillars: MenuPillar[] }) {
     return () => { document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', away); document.removeEventListener('focusin', away) }
   }, [open])
 
+  const hover = (id: string) => later(id, open ? 60 : 130)
+  const toggle = (id: string) => { clearTimeout(timer.current); setOpen(open === id ? null : id) }
+  const hold = () => clearTimeout(timer.current)
+  const shut = () => setOpen(null)
+
   return (
     <nav aria-label="Main" ref={root} onPointerLeave={(e) => { if (e.pointerType === 'mouse') later(null, 180) }}>
       <ul className="nav wrap !mx-auto">
         {pillars.map((p) => (
           <li key={p.handle}>
-            <button
-              type="button" data-menu={p.handle} aria-expanded={open === p.handle} aria-controls={`mega-${p.handle}`}
-              onPointerEnter={(e) => { if (e.pointerType === 'mouse') later(p.handle, open ? 60 : 130) }}
-              onClick={() => { clearTimeout(timer.current); setOpen(open === p.handle ? null : p.handle) }}
-            >{p.title}<ChevronDown className="size-3.5" strokeWidth={2} aria-hidden /></button>
-            <div id={`mega-${p.handle}`} className="mega" hidden={open !== p.handle} onPointerEnter={() => clearTimeout(timer.current)}>
+            <Trigger id={p.handle} open={open} onHover={hover} onToggle={toggle}>{p.title}<ChevronDown className="size-3.5" strokeWidth={2} aria-hidden /></Trigger>
+            <div id={`mega-${p.handle}`} className="mega" hidden={open !== p.handle} onPointerEnter={hold}>
               <div className="wrap grid grid-cols-4 gap-10 py-7">
                 <div>
                   <p className="h-sec font-[650]">{p.title}</p>
@@ -141,15 +152,42 @@ function MainNav({ pillars }: { pillars: MenuPillar[] }) {
           </li>
         ))}
         <li><Link href="/setups" onPointerEnter={() => later(null, 100)}>Complete setups</Link></li>
-        <li className="ml-auto"><Link href="/articles">Articles</Link></li>
-        <li><Link href="/tools">Free tools</Link></li>
-        <li><Link href="/setup-check">Setup check</Link></li>
+        <li><Link href="/brands" onPointerEnter={() => later(null, 100)}>Brands</Link></li>
+        <li className="ml-auto nav-hot nav-read">
+          <Trigger id="articles" open={open} onHover={hover} onToggle={toggle}><BookOpen className="size-4" strokeWidth={2} aria-hidden />Articles</Trigger>
+          <div id="mega-articles" className="mega" hidden={open !== 'articles'} onPointerEnter={hold}>
+            <div className="wrap grid grid-cols-[1fr_3.4fr] gap-10 py-7">
+              <div>
+                <p className="h-sec font-[650]">Surprising things about seeing the sky</p>
+                <p className="dim mt-1">Plain language, built on published research.</p>
+                <Link href="/articles" onClick={shut} className="btn btn-act mt-4 !mx-0 !inline-flex !min-h-11 !justify-center !px-[18px] hover:!bg-[var(--act-deep)]">All articles</Link>
+              </div>
+              <div className="grid grid-cols-4 gap-3">{reads.map((a) => <Poster key={a.slug} article={a} small onClick={shut} />)}</div>
+            </div>
+          </div>
+        </li>
+        <li className="nav-hot nav-tool">
+          <Trigger id="tools" open={open} onHover={hover} onToggle={toggle}><Telescope className="size-4" strokeWidth={2} aria-hidden />Free tools</Trigger>
+          <div id="mega-tools" className="mega" hidden={open !== 'tools'} onPointerEnter={hold}>
+            <div className="wrap grid grid-cols-[1fr_3.4fr] gap-10 py-7">
+              <div>
+                <p className="h-sec font-[650]">Free tools, no account</p>
+                <p className="dim mt-1">Plan a night, a spacer or a battery before you spend anything.</p>
+                <Link href="/tools" onClick={shut} className="btn btn-act mt-4 !mx-0 !inline-flex !min-h-11 !justify-center !px-[18px] hover:!bg-[var(--act-deep)]">All tools</Link>
+                <p className="mt-3"><Link href="/setup-check" onClick={shut} className="!inline-flex !justify-start font-[600]">Ask for a setup check<ArrowRight className="size-4" strokeWidth={2} aria-hidden /></Link></p>
+              </div>
+              <div className="grid grid-cols-3 gap-4">
+                {TOOLS.map((t) => <Link key={t.href} href={t.href} onClick={shut} className="menu-tool"><div className="tool-art"><ToolArt id={t.id} /></div><div><b className="font-[650]">{t.title}</b><p className="small dim">{t.line}</p></div></Link>)}
+              </div>
+            </div>
+          </div>
+        </li>
       </ul>
     </nav>
   )
 }
 
-export function Header({ pillars }: { pillars: MenuPillar[] }) {
+export function Header({ pillars, reads }: { pillars: MenuPillar[]; reads: PosterData[] }) {
   const rig = useRig()
   const { cart } = useCart()
   const inCart = cart?.totalQuantity ?? 0
@@ -164,7 +202,7 @@ export function Header({ pillars }: { pillars: MenuPillar[] }) {
           <button type="button" className="icon-btn" onClick={cartActions.open} aria-haspopup="dialog"><ShoppingCart className="size-5" strokeWidth={1.75} aria-hidden /><span className="max-[420px]:sr-only">Cart</span>{inCart > 0 && <span className="count">{inCart}</span>}</button>
         </div>
       </div>
-      <MainNav pillars={pillars} />
+      <MainNav pillars={pillars} reads={reads} />
     </header>
   )
 }
