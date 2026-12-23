@@ -33,7 +33,6 @@ const READ = { full: '', abstract: 'We could read only the published abstract.',
 const JsonLd = ({ data }: { data: object }) => <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
 
 async function ArticlePage({ slug }: { slug: string }) {
-  'use cache'
   const a = getArticle(slug)
   if (!a) notFound()
   const all = getArticles()

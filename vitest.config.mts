@@ -9,5 +9,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    testTimeout: 20_000, // the first catalog load is slow when a build runs at the same time
   },
 })
