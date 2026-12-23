@@ -1,5 +1,5 @@
 'use client'
-// Red light for the dark-field tools. One setting, shared by every tool that offers it.
+// Red light for the dark-field tools. Only Backfocus offers it now.
 import { useSyncExternalStore } from 'react'
 
 const KEY = 'maxon.backfocus.red.v1'

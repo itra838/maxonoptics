@@ -74,7 +74,7 @@ export function BackfocusApp() {
   return (
     <div className="bf" data-red={red || undefined}>
       <div className="bf-screen">
-        <ToolHeader tour={TOUR} />
+        <ToolHeader redLight tour={TOUR} />
 
         <main>
           <div className="bf-wrap">

@@ -9,7 +9,6 @@ import { updatePower, usePower } from '@/lib/power-check/store'
 import { loadStorePacks, type StorePack } from '@/lib/power-check/store-packs'
 import { Drawer } from '@/components/backfocus/fields'
 import { ToolHeader } from '@/components/suite/ToolHeader'
-import { useRed } from '@/lib/suite/red-light'
 import { ChargeSection } from './ChargeSection'
 import { EnergyLadder } from './EnergyLadder'
 import { LabelSection } from './LabelSection'
@@ -101,10 +100,9 @@ function SourcesDrawer() {
 
 export function PowerApp() {
   const state = usePower()
-  const red = useRed()
   const evaluation = useMemo(() => evaluate(state), [state])
   return (
-    <div className="bf pc" data-red={red || undefined}>
+    <div className="bf pc">
       <ToolHeader tour={TOUR} />
       <main className="bf-wrap">
         <div className="bf-title">
