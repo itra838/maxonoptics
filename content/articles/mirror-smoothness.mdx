@@ -1,0 +1,94 @@
+---
+title: A quarter-wave mirror can still be a bad mirror
+seo: "Telescope Mirror Smoothness: What Quarter Wave Misses"
+deck: The number on the certificate describes the big bends in the glass. It can say nothing about the ripples and grain that steal contrast.
+answer: A quarter-wave rating describes the largest height error on a mirror, not how that error is spread. Broad bends soften the star. Ripples a few millimeters to centimeters wide throw light just outside it and dull fine contrast. Tiny grain sends light far away as a faint haze. Two mirrors with the same rating can look different. Ask for the rms or Strehl figure, how it was measured, and a picture of the surface.
+stop: telescope
+goals: [planets, looking]
+number: 1.3%
+numberLabel: light scattered by 5 nm of surface grain
+order: 5
+published: "2026-12-23"
+terms: mirror quality quarter wave lambda PV RMS Strehl surface roughness scatter ripple zonal figure certificate optics test
+gear:
+  - { handle: tarnfield-classic-10in-dobsonian, why: The main mirror decides most of what you see in a reflector. Ask any seller how it was tested. }
+  - { handle: velmora-rc-8-f-8-ritchey-chr-tien, why: "With two curved mirrors, errors on both add up." }
+related: [central-obstruction, curved-spider-vanes]
+---
+
+"Quarter-wave optics, guaranteed." It sounds precise. It sounds scientific. It leaves out the most interesting part.
+
+Imagine describing a road by its single deepest dip. You would know if a truck could get stuck. You would not know if the surface is smooth asphalt or cobblestones.
+
+## What quarter wave really tells you
+
+It gives the height difference between the highest and lowest points of the error, measured in waves of light. A quarter of a wave of green light is about 140 nanometers. That is roughly a five-hundredth of the width of a human hair.
+
+One number for the whole mirror hides two things. It does not say how much of the mirror is off. It does not say if the error is one gentle bend or a thousand small ripples. Your view depends on both.
+
+## Three sizes of error, three kinds of damage
+
+A 2012 paper by James Harvey and colleagues sorts mirror errors by their width across the glass. Each group does something different to the image.[^harvey]
+
+<Fig id="roughness">Three kinds of surface error, and the star image each one tends to give. Simplified drawing, with the effects enlarged.</Fig>
+
+```table
+Error | Width across the mirror | What it does to a star | What you notice
+Figure | A large part of the mirror | Misshapes the core | Soft focus, uneven rings
+Ripple | In between | Scatters light at small angles and fattens the core | Dull contrast on planets
+Grain | Far smaller than you can see | Throws a wide, faint haze and leaves the core sharp | Gray sky around bright objects
+```
+
+The middle row causes the most arguments. Ripple can be too fine to upset a quarter-wave rating and still put light right where Jupiter's faint markings are.
+
+## How much light does fine grain waste?
+
+Very little on a well-polished mirror. The link between grain and scattered light is a standard formula, and Harvey's team explains where it applies.[^harvey] We worked it out for green light arriving straight on.
+
+```table
+Surface grain (rms) | Light scattered away
+0.5 nm | 0.01%
+1 nm | 0.05%
+2 nm | 0.2%
+5 nm | 1.3%
+10 nm | 5%
+20 nm | 19%
+```
+
+A good polish reaches one or two nanometers, so grain wastes almost nothing. The loss grows with the square of the roughness. Twice as rough means about four times the scatter.
+
+Dust matters too. A dusty mirror also scatters light, and no certificate can protect you from that. A gentle clean may help more than a better mirror.
+
+## Peak-to-valley, rms and Strehl
+
+These three terms turn up on test reports.
+
+- **Peak-to-valley** is the gap between the highest and lowest points. One bad spot sets the whole number.
+- **Rms** is a kind of average error over the whole surface. It is a fairer guide to how the mirror performs.
+- **Strehl** compares the brightness of the star's center with a perfect telescope. A score of 1 is perfect. By a long-used rule, 0.8 or more counts as very good.
+
+A smooth error of a quarter wave can give a Strehl near 0.8. A rougher mirror with the same peak-to-valley number may do better or worse. It depends on how much of the glass is affected.
+
+Also check if the figure describes the surface or the reflected light. A bump on a mirror counts twice, because light travels down to it and back. So an eighth-wave surface gives a quarter-wave result.
+
+## Five questions to ask a seller
+
+1. Is the figure for the surface or for the reflected wave?
+2. Is it for the main mirror only, or for the whole telescope?
+3. What is the rms or Strehl value?
+4. How was it measured, and at which color?
+5. Can I see the test image of the surface?
+
+The last question is the best one. A picture shows ripple at once. If nobody can answer any of them, treat the number on the box as decoration.
+
+## How to check your own mirror
+
+The star test is free. On a calm night, with a cooled and collimated telescope, look at a bright star slightly inside focus and then slightly outside. The two discs should look alike, with even rings. Fuzzy rings with no clear gaps suggest roughness. Rings that differ from side to side suggest a bend or a pinch.
+
+Be patient before you blame the glass. [Heat in the tube](/articles/mirror-cooling) imitates a rough mirror almost perfectly.
+
+<Note title="When to stop worrying">
+
+If your views are limited by the air on most nights, a better mirror will not show you more. Judge it on your three best nights of the year, not on an average one.
+
+</Note>

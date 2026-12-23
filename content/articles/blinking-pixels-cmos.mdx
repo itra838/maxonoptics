@@ -1,0 +1,100 @@
+---
+title: Some of your pixels lie, but only sometimes
+seo: "Blinking Pixels in CMOS Astro Cameras: How to Fix Them"
+deck: Dark frames remove hot pixels because hot pixels are honest. About one pixel in fifty can jump at random, and need another cure.
+answer: Some CMOS pixels jump between two or three brightness levels at random from frame to frame. Dark frames cannot remove them, because they never match. A 2023 test of two popular astronomy sensors found that around 2% of pixels were noisier than normal, and that simple averaging was not enough. Dither between frames, take many of them, and reject outliers when you stack.
+stop: camera
+goals: [deep-sky]
+number: 2%
+numberLabel: pixels that misbehaved in a 2023 sensor test
+order: 4
+published: "2026-12-23"
+terms: CMOS blinking pixels random telegraph noise RTN salt and pepper hot warm pixels dark frames dithering IMX455 IMX571 amp glow sigma clipping
+gear:
+  - { handle: quorvane-q455m-pro-full-frame-mono-camera, why: "The Sony IMX455 sensor in the 2023 test is a full-frame mono chip of this type." }
+  - { handle: quorvane-q571m-pro-cooled-mono-camera, why: "Cooling tames warm pixels. Blinking pixels need dithering as well." }
+related: [drizzle-integration, lucky-imaging]
+---
+
+You did everything right. You took dark frames at the same temperature and the same exposure. You stacked. And still your background is peppered with tiny specks.
+
+Meet the pixels that lie only some of the time.
+
+## Hot pixels are honest, blinking pixels are not
+
+A warm or hot pixel reads too high in every frame, by about the same amount. A dark frame records that error and subtracts it. Problem solved.
+
+A blinking pixel is different. It sits at the right level for a while, jumps up, drops back, perhaps jumps down. No dark frame can match it, because it is never the same twice.
+
+<Fig id="blink">Three pixels over 60 frames. Simulated data, made to show the pattern and not taken from a real camera.</Fig>
+
+Engineers call this random telegraph noise, because the signal clicks between fixed levels like a telegraph key. Photographers call it salt and pepper.
+
+## What makes a pixel blink?
+
+A tiny flaw in the silicon. In a CMOS sensor, each pixel has its own small amplifier. A defect beside one of its transistors can catch a single electron, hold it for a moment and let it go. Each catch or release nudges the reading.[^alarcon]
+
+You often see three levels, not two. The sensor reads each pixel twice and subtracts, to cancel other noise. If the electron moves between the two readings, the result jumps up or down. If it stays put, the result is normal.[^wang]
+
+It has nothing to do with dust, cosmic rays or your settings. A brand new camera has it.
+
+## How common is it?
+
+Common enough to see. In 2023 a team in the Canary Islands tested two large Sony sensors used in astronomy cameras, the IMX455 and the IMX411.[^alarcon]
+
+```table
+What they measured | Result
+Pixels with more noise than normal | About 2%
+One bad pixel followed for 1,000 frames | Wrong in 19% of them
+Size of its jumps | About 60 counts up or down
+Warm pixels, IMX455 | 0.024%
+Warm pixels, IMX411 | 0.005%
+Dark current at −10 °C, IMX455 | 0.011 electrons per second
+```
+
+Warm pixels were rare, steady and easy to fix with darks. Dark current was tiny. The blinking pixels were the bigger problem of the two.
+
+They also found that the jumps do not depend on exposure time or temperature.[^alarcon] So extra cooling, which works so well on warm pixels, will not cure this one.
+
+## Why stacking alone may not save you
+
+If you average your frames, each jump leaves a small error behind. A pixel that is wrong a fifth of the time pulls the average off by a fifth of its jump.
+
+Rejecting outliers is better. Yet with only a few frames, the software cannot tell a jump from normal noise. The team showed this with just three frames. Common sigma clipping left specks behind. Finding the bad pixels in each frame and masking them first worked better.[^alarcon]
+
+## The fix: dither, take many, reject
+
+1. **Dither every frame or two.** Move the telescope by several pixels each time. A bad pixel then lands on a different bit of sky in each frame, and becomes a lone outlier.
+2. **Take plenty of frames.** With 20 or more, rejection has something to work with. That number is our rule of thumb.
+3. **Use a rejection method when you stack.** Sigma clipping, Winsorized clipping and similar tools all help once you have enough dithered frames.
+4. **Try cosmetic correction.** Many programs can find single pixels that stand out from their neighbors in each frame. This is close to what the researchers did.
+5. **Still take darks.** They remove the warm pixels and any fixed pattern.
+
+If you do only one of these, dither. It also helps with [drizzle](/articles/drizzle-integration).
+
+## Longer frames help too
+
+The jumps have a fixed size. If the sky and the target give a stronger signal, the jumps matter less. The researchers point out that bright areas hide the effect, and dark backgrounds show it.[^alarcon]
+
+So very short frames through a narrow filter are the worst case. Going from 60 to 300 seconds can bury many specks under normal sky noise. Do not go so long that bright stars burn out.
+
+## Is it amp glow?
+
+No. Glow is a smooth brightening, often at an edge or corner. It comes from the sensor's own electronics giving off a little light, and it grows with exposure time.[^alexani] Matching dark frames remove most of it.
+
+The two sensors in the 2023 test showed no such glow at the edges.[^alarcon] Older designs often do.
+
+```table
+What you see | What it is | What removes it
+Same bright dots in every frame | Warm or hot pixels | Darks
+Dots that come and go | Blinking pixels | Dithering and rejection
+Smooth glow in a corner | Glow from the electronics | Darks with the same exposure and temperature
+Short streaks or worms, once only | Cosmic rays | Rejection
+Diagonal streaks in the final stack | Fixed pattern plus slow drift | Dithering
+```
+
+<Note title="Do not return your camera for this">
+
+A scattering of blinking pixels is normal for CMOS. Contact the seller if you see whole rows or columns jump, or if large clusters blink together.
+
+</Note>

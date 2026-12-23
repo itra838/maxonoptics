@@ -85,7 +85,7 @@ function MobileMenu({ pillars }: { pillars: MenuPillar[] }) {
               </details>
             ))}
             <ul>
-              {[['/setups', 'Complete setups'], ['/rig', 'My rig'], ['/setup-check', 'Ask for a setup check'], ...TOOLS.map((t) => [t.href, t.title]), ['/help', 'Help and policies']].map(([h, l]) => <li key={h} className="border-b border-[var(--line)]"><Link href={h} onClick={close} className="flex min-h-[52px] items-center font-[600]">{l}</Link></li>)}
+              {[['/setups', 'Complete setups'], ['/rig', 'My rig'], ['/setup-check', 'Ask for a setup check'], ['/articles', 'Articles'], ...TOOLS.map((t) => [t.href, t.title]), ['/help', 'Help and policies']].map(([h, l]) => <li key={h} className="border-b border-[var(--line)]"><Link href={h} onClick={close} className="flex min-h-[52px] items-center font-[600]">{l}</Link></li>)}
             </ul>
           </nav>
         </div>
@@ -141,7 +141,8 @@ function MainNav({ pillars }: { pillars: MenuPillar[] }) {
           </li>
         ))}
         <li><Link href="/setups" onPointerEnter={() => later(null, 100)}>Complete setups</Link></li>
-        <li className="ml-auto"><Link href="/tools">Free tools</Link></li>
+        <li className="ml-auto"><Link href="/articles">Articles</Link></li>
+        <li><Link href="/tools">Free tools</Link></li>
         <li><Link href="/setup-check">Setup check</Link></li>
       </ul>
     </nav>

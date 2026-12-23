@@ -1,0 +1,78 @@
+---
+title: Why low planets have a blue edge and a red edge
+seo: "Atmospheric Dispersion: Why Low Planets Show Color Fringes"
+deck: That fringe is not a fault in your telescope. The air is a prism, and below 45 degrees it can cost you more detail than your optics do.
+answer: Air bends blue light more than red, so a planet low in the sky is smeared into a tiny vertical rainbow. At 30 degrees up, blue and red land about 1.5 arcseconds apart, nearly three times the finest detail an 8-inch telescope can split. Waiting for the planet to climb is the best fix. A red filter or a dispersion corrector helps when you cannot wait.
+stop: sky
+goals: [planets]
+number: 1.5″
+numberLabel: gap between blue and red at 30° up
+order: 4
+published: "2026-12-23"
+terms: atmospheric dispersion corrector ADC color fringe prism altitude Jupiter Saturn Mars Venus refraction airmass infrared filter
+gear:
+  - { handle: quorvane-q678c-color-planetary-camera, why: A color camera lets you line up the red, green and blue images in software. }
+  - { handle: velmora-mak-180-maksutov, why: "At 180 mm of aperture, dispersion starts to show below about 55 degrees up." }
+related: [lucky-imaging, central-obstruction]
+---
+
+Saturn sits just above the rooftops. You focus with care, and still one edge of the planet looks blue and the opposite edge looks red. You start to wonder about your optics.
+
+Leave the telescope alone. You are looking through a prism about ten kilometers thick.
+
+## The air splits light like a prism
+
+Air bends starlight upward, so everything in the sky appears slightly higher than it really is. It bends blue light a little more than red. The two colors part ways and land in different places.
+
+Straight overhead there is no bending and no split. The lower you look, the worse it gets. The smear always runs up and down, with blue on the side nearest the zenith. Your telescope may flip that upside down.
+
+<Dial id="prism" />
+
+## How bad is it at each height?
+
+In 1982 Alexei Filippenko published tables of this effect and warned astronomers that it was quietly spoiling their measurements.[^filippenko] We ran his formulas for sea level and for the colors your eye uses most.
+
+```table
+Height above the horizon | Blue to red gap | Against an 8-inch telescope's limit of 0.57″
+75° or more | Under 0.3″ | Smaller, no problem
+60° | 0.5″ | About the same
+45° | 0.9″ | 1.6 times larger
+30° | 1.5″ | 2.7 times larger
+20° | 2.4″ | 4 times larger
+15° | 3.3″ | Nearly 6 times larger
+```
+
+The blue here is 450 nm and the red is 650 nm. From a mountaintop the gaps are smaller, because less air lies above you.
+
+A bigger telescope suffers more. It can show finer detail, so it has more to lose to the same smear.
+
+## You lose detail even without seeing color
+
+Color fringes are the loud symptom. The quiet one is softness. Every small feature on the planet is stretched along one direction, and low-contrast details fade into each other.
+
+Big observatories feel it too. At 60 degrees from the zenith, one team calculated that a star seen by the 6.5 m Magellan telescope would be stretched to about 1.7 arcseconds between green and near-infrared light. They needed a specially designed corrector to bring it back to a point.[^kopon]
+
+## Four ways to fix it
+
+**Wait.** It costs nothing, and it also cuts the blur from rough air. Plan for the hour when the planet is highest. Our [Sky Explorer](/tools/sky-planner) shows you when.
+
+**Use a filter.** A filter keeps only a slice of the rainbow, so there is less to smear. At 30 degrees, a red filter from 600 to 700 nm cuts the gap from 1.5 to about 0.4 arcseconds. You pay with light and with color.
+
+**Fix it in software.** A color camera records red, green and blue separately. Stacking programs can slide them back into line. This helps a lot, though each color is still slightly smeared on its own.
+
+**Use a dispersion corrector.** An ADC is a pair of weak prisms that you turn until their split cancels the sky's. It fixes the light before it reaches the camera or your eye, so it is the most complete cure. You must reset it as the planet moves.
+
+## Do you need a corrector?
+
+- **Your planets reach 50 degrees or more:** probably not. Spend the money elsewhere.
+- **Your planets stay below 40 degrees, with a telescope of 8 inches or more:** it is one of the best upgrades you can make.
+- **You shoot in one narrow color with a mono camera:** no. A filter does most of the work.
+- **Your telescope is under 5 inches:** not until targets drop below about 30 degrees.
+
+These cutoffs are our judgment, based on when the gap passes the telescope's own limit.
+
+<Note title="Is it dispersion or your optics?">
+
+Watch the fringe as the planet climbs. If it fades with height, it was the air. If it stays the same, or if it circles the planet evenly instead of sitting on two sides, suspect the lens or the eyepiece.
+
+</Note>

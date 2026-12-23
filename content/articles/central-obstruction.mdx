@@ -1,0 +1,80 @@
+---
+title: What does that secondary mirror really cost you?
+seo: "Central Obstruction: How Much Contrast Do You Lose?"
+deck: The mirror in the middle of your telescope does not dim the view much. It robs contrast from details of one size, and leaves the finest ones alone.
+answer: A secondary mirror one third as wide as your telescope blocks 11% of the light, which you will not notice. The real cost is contrast. Medium-size details, such as the bands and festoons on Jupiter, keep about 70% of the contrast an unobstructed telescope of the same size would give. The finest details lose nothing, and even gain slightly. Under 20%, the loss is hard to see. Aperture and good air matter more.
+stop: telescope
+goals: [planets, looking]
+number: 70%
+numberLabel: contrast kept at worst with a 33% obstruction
+order: 1
+published: "2026-12-23"
+terms: central obstruction secondary mirror contrast MTF planets refractor versus reflector SCT maksutov newtonian Jupiter
+gear:
+  - { handle: velmora-vt-102-f-7-apo-triplet, why: "A refractor has no obstruction at all, at the price of a smaller aperture." }
+  - { handle: velmora-sc-8-schmidt-cassegrain, why: Compact tubes like this one need a large secondary. }
+  - { handle: tarnfield-classic-8in-dobsonian, why: A slower Newtonian can use a small secondary. }
+related: [curved-spider-vanes, big-telescope-bad-seeing]
+---
+
+Look down the front of a reflector and there it is: a dark disc parked right where the light comes in. It looks like a terrible idea. Refractor owners will happily agree.
+
+The truth is stranger. That disc hurts some details, spares others and actually sharpens a few.
+
+## The light you lose is not the problem
+
+A secondary that spans a third of the width covers only a ninth of the area. You lose 11% of the light. No eye can spot that.
+
+The trouble comes from how light behaves as a wave. A star in a telescope is not a point. It is a bright core with faint rings. A hole in the middle of the aperture moves some light from the core into the rings. That light then spills over nearby details and washes them out.
+
+## Which details suffer?
+
+The medium ones. The effect depends on the size of the detail, and it has a clear worst spot.
+
+Edward O'Neill worked out the exact curve for a ring-shaped aperture in 1956.[^oneill] The calculator below runs the same calculation for any size of secondary.
+
+<Dial id="obstruction" />
+
+On the left are large, coarse details. On the right are the finest your aperture can show. The gap between the lines is what the secondary costs you. It is widest at about a third of the way across. Then the lines meet and swap places.
+
+```table
+Secondary width | Light blocked | Contrast kept at the worst point | Finer than this, you gain
+20% | 4% | 88% | 0.55 of the way to the limit
+25% | 6% | 82% | 0.57
+33% | 11% | 70% | 0.59
+40% | 16% | 59% | 0.62
+47% | 22% | 51% | 0.64
+```
+
+## Why planets feel it and double stars do not
+
+Planet detail is soft and low in contrast. Jupiter's belts differ only slightly from the zones beside them. If you take away 30% of a weak contrast, the faintest markings slip below what your eye can catch.
+
+Double stars are the opposite. They are bright points on black, and splitting them needs the finest detail. That is the zone where an obstructed telescope does slightly better. The Moon's shadows are high in contrast too, so they survive well.
+
+## Is a small refractor better, then?
+
+Sometimes, for medium details. We compared the curves. At its worst point, a 200 mm telescope with a 33% obstruction shows about the same contrast as a clear aperture of 140 mm.
+
+That is only at one size of detail. For anything finer, the 200 mm pulls ahead, and it gathers nearly twice the light. A 140 mm refractor is also heavier and costs far more than most 200 mm reflectors.
+
+So the obstruction is a real cost, not a deal breaker. Three other things can cost you more:
+
+- **A warm mirror.** [One or two degrees](/articles/mirror-cooling) can blur far more than the secondary does.
+- **Poor collimation.** It moves light into a lopsided flare.
+- **Rough air.** On most nights the sky sets the limit, not the secondary.
+
+## How to choose
+
+- **Under 20%:** do not think about it again. Long, slow Newtonians live here.
+- **20% to 30%:** a small loss you may notice on the best nights. Many Newtonians and Dobsonians are here.
+- **30% to 40%:** the price of a short tube. Common in Schmidt-Cassegrains. Worth it if portability means you observe more often.
+- **Over 40%:** built for cameras. Imaging software can restore contrast, so photographers lose less than observers do.
+
+Compare designs in our [telescope section](/collections/telescopes), and look at the secondary size as a share of the width, not of the area. Makers sometimes quote the smaller-looking number.
+
+<Note title="What this curve does not include">
+
+It assumes perfect glass, perfect focus and no air. Your real curve is lower everywhere. The spider that holds the secondary adds its own small effect, which we cover in [curved spider vanes](/articles/curved-spider-vanes).
+
+</Note>

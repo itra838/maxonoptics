@@ -1,0 +1,88 @@
+---
+title: Drizzle cannot invent detail. Here is when it finds some
+seo: "Drizzle Integration: When It Helps and When It Does Not"
+deck: The checkbox promises a sharper image. For some setups it delivers. For many it only makes the file four times bigger. Two questions decide it.
+answer: Drizzle recovers sharpness lost to pixels that are too big, and only when your frames were shifted by fractions of a pixel between shots. If your stars are less than about 2.5 pixels wide and you dithered, use it. If your stars are wider than that, or you never dithered, skip it. It cannot restore detail that the air or your optics have already blurred away.
+stop: camera
+goals: [deep-sky]
+number: 2.5 px
+numberLabel: star width below which drizzle can help
+order: 3
+published: "2026-12-23"
+terms: drizzle integration stacking PixInsight Siril undersampling dithering pixfrac drop shrink scale pixel size FWHM sampling
+gear:
+  - { handle: quorvane-q571c-pro-cooled-color-camera, why: "With 3.76 µm pixels, short telescopes under about 300 mm tend to undersample." }
+  - { handle: quorvane-q533c-pro-cooled-color-camera, why: The same pixel size on a smaller sensor. }
+related: [blinking-pixels-cmos, narrowband-filters-fast-telescopes]
+---
+
+Somewhere in your stacking software sits a checkbox called Drizzle. Tick it and you get twice the resolution. At least, that is how it sounds.
+
+The people who invented it promised nothing of the kind. They had a very specific problem, and it was in orbit.
+
+## Drizzle was built to rescue Hubble
+
+Hubble's optics were sharper than one of its cameras could record. Stars fell on pixels so large that much of the detail was lost between them. Andrew Fruchter and Richard Hook created Drizzle for the famous Hubble Deep Field, to win some of it back.[^fruchter]
+
+Their paper is blunt about the limits. Drizzle does not try to restore detail that the optics or the detector have wiped out.[^fruchter] It is a careful way to combine frames, not a sharpening filter.
+
+## How it works, without the math
+
+Imagine pixels as buckets in the rain. Big buckets tell you how much rain fell, but not exactly where. Now move the buckets by half a width and collect again. Compare the two and you learn more about where the rain fell.
+
+<Fig id="drizzle">Three frames, each shifted by part of a pixel. Drizzle shrinks every pixel to a smaller drop, then lets the drops fall onto a finer grid.</Fig>
+
+Drizzle shrinks each pixel into a drop before it lands. Small drops blur the picture less than whole pixels would. Two settings control it:
+
+- **Scale** sets how fine the new grid is. At 2×, each old pixel becomes four new ones.
+- **Drop size**, often called pixfrac, sets how much each pixel shrinks. At 1 it does not shrink at all. Near 0 it becomes a point.
+
+## Question 1: are your pixels too big?
+
+They are if a star's width covers fewer than about 2.5 pixels.[^fruchter] That is common with short telescopes and camera lenses, and rare with long ones.
+
+<Dial id="sampling" />
+
+```table
+Focal length, 3.76 µm pixels | One pixel covers | Drizzle can help if stars are narrower than
+250 mm | 3.1″ | 7.8″
+400 mm | 1.9″ | 4.8″
+600 mm | 1.3″ | 3.2″
+1,000 mm | 0.8″ | 1.9″
+```
+
+Read the last column against your own sky. Most backyards give stars of 2 to 4 arcseconds. At 250 mm you are far inside the zone. At 1,000 mm you are almost never in it.
+
+## Question 2: did you dither?
+
+Dithering means moving the telescope slightly between frames. Without it, every frame samples the same spots on the sky. There is nothing new to combine, and drizzle has nothing to work with.
+
+Small random moves are fine. The shifts do not need to be exact, as long as they land on different fractions of a pixel. Natural drift between frames sometimes does the job for you.
+
+You also need enough frames. Small drops leave gaps, and it takes many frames to fill them. For 2× scale we suggest at least 20 to 30 well-dithered frames. That is a rule of thumb, not a figure from the paper.
+
+## The hidden cost: noise that lies to you
+
+A drizzled image can look smoother than it is. One input pixel spreads over several output pixels, so neighboring pixels share the same noise. Measure the noise pixel by pixel and you get a number that is too low.[^fruchter]
+
+With drops of 0.6 on a 2× grid, the paper's formula gives a factor of about 1.7 between the noise you measure and the real noise over larger areas.[^fruchter] So do not compare a drizzled and a normal stack by their noise readings. Compare them at the same size on the screen.
+
+The team behind a second Hubble deep field had to handle this same effect when they measured faint galaxies.[^casertano]
+
+## Settings to start with
+
+1. Stack once without drizzle. This is your reference.
+2. Stack again at 2× with a drop size of 0.7 to 0.9.
+3. If you have 50 or more well-dithered frames, try 0.6.
+4. Check the coverage map if your software makes one. A grid or checkerboard pattern means that your drops are too small for the number of frames.
+5. Shrink the drizzled image to the size of the first one and flip between them. If the stars are not rounder or tighter, keep the first.
+
+## What about color cameras?
+
+There is a second use. A color camera puts a tiny red, green or blue filter over each pixel, and software normally guesses the missing colors. With enough dithered frames, a version called Bayer or CFA drizzle can use only the colors that were really measured. It can give cleaner color even when you leave the scale at 1×.
+
+<Note title="Skip drizzle if">
+
+Your stars are more than 2.5 pixels wide, you did not dither, or you have only a handful of frames. You would get a file four times larger, a slower computer and the same picture.
+
+</Note>

@@ -7,6 +7,7 @@ import { FitHero } from '@/components/store/FitHero'
 import { Photo } from '@/components/store/Photo'
 import { isCooled, n, payload, usd, type StoreItem } from '@/lib/store/item'
 import { photo, PILLAR_PHOTO, SETUP_PHOTO } from '@/lib/store/photos'
+import { getArticle } from '@/lib/articles/content'
 import { getSampleRatings } from '@/lib/store/reviews'
 import { buildSetups } from '@/lib/store/setups'
 import { RIG_MIN, RIG_PARTS, RIG_RETURN_DAYS } from '@/lib/store/shipping'
@@ -20,6 +21,8 @@ const FACE: Record<string, string[]> = {
   accessories: ['quorvane-filter-wheel-7-36-mm', 'optolong-l-extreme-2in-7nm'],
 }
 const pickOne = (all: StoreItem[], handles: string[]) => handles.map((h) => all.find((i) => i.handle === h)).find(Boolean)
+
+const READS = ['averted-vision', 'mirror-cooling', 'narrowband-filters-fast-telescopes']
 
 export default async function Home() {
   const [all, menu, ratings] = await Promise.all([getItems(), getMenu(), getSampleRatings()])
@@ -122,6 +125,13 @@ export default async function Home() {
       <section className="wrap pb-14" aria-labelledby="ready-h">
         <h2 id="ready-h" className="h-sec mb-5">In stock now</h2>
         <div className="grid-cards">{ready.map((i) => <ProductCard key={i.handle} item={i} rating={ratings[i.handle]} />)}</div>
+      </section>
+
+      <section className="rule" aria-labelledby="reads-h">
+        <div className="wrap sec grid gap-x-14 gap-y-6 lg:grid-cols-[0.62fr_1fr]">
+          <div><h2 id="reads-h" className="h-sec">What happens to starlight on its way to you</h2><p className="dim mt-2 max-w-[44ch]">Plain-language articles built on published research, with the sources listed and calculators for your own gear.</p><Link href="/articles" className="btn btn-line mt-5">All articles</Link></div>
+          <ul>{READS.map((slug) => getArticle(slug)).filter((a) => a !== undefined).map((a) => <li key={a.slug} className="border-b border-[var(--line)] first:border-t"><Link href={`/articles/${a.slug}`} className="group flex items-center justify-between gap-6 py-4"><span><span className="block text-[17px] font-[650] leading-snug group-hover:underline">{a.title}</span><span className="dim">{a.deck}</span></span><ArrowRight className="size-5 shrink-0 text-[var(--act)]" strokeWidth={1.75} aria-hidden /></Link></li>)}</ul>
+        </div>
       </section>
 
       <section className="night relative isolate overflow-hidden bg-[var(--night-2)] text-white" aria-labelledby="tools-h">

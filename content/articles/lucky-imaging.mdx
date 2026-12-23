@@ -1,0 +1,87 @@
+---
+title: Throw away 98 out of 100 frames. That is the trick
+seo: "Lucky Imaging for Planets: Why Discarding Frames Works"
+deck: The air goes still for a few thousandths of a second at a time. Record thousands of frames, keep the best, and you can beat the seeing.
+answer: Lucky imaging works because rough air now and then goes still for an instant. You record thousands of very short frames, keep the sharpest few percent and stack them. The odds depend on how many calm patches of air fit across your telescope. At six patches, about 1 frame in 50 is sharp. At eight, only 1 in 3,800. Keep frames near 10 milliseconds or less, and use red or infrared light in poor air.
+stop: camera
+goals: [planets]
+number: 1 in 50
+numberLabel: sharp frames at six air patches across
+order: 2
+published: "2026-12-23"
+terms: lucky imaging planetary video frames stacking AutoStakkert exposure frame rate seeing Jupiter Saturn Mars Moon percent
+gear:
+  - { handle: quorvane-q678c-color-planetary-camera, why: Small sensors like this can record many short frames per second. }
+  - { handle: quorvane-q662c-color-planetary-camera, why: Good sensitivity in red and near-infrared helps on rough nights. }
+  - { handle: velmora-barlow-lens, why: It spreads the planet over more pixels so that sharp frames can show their detail. }
+related: [big-telescope-bad-seeing, atmospheric-dispersion]
+---
+
+The sharpest photos of Jupiter taken from backyards share a secret. Nearly all of the video that made them went in the trash.
+
+It sounds wasteful. It is one of the best bargains in astronomy. You are not taking a picture of Jupiter. You are panning for gold.
+
+## Why a short frame can beat the air
+
+Rough air blurs a star because it keeps changing. In a few thousandths of a second it has no time to change. Each frame then catches one arrangement of the air. Most arrangements are bad. A few are nearly perfect.
+
+David Fried worked out the odds in 1978.[^fried78] Everything depends on one number: how many calm patches of air fit across your telescope. In typical 2 arcsecond seeing a patch is about 5 cm wide in green light, and about 7 cm in red.
+
+```table
+Calm patches across the telescope | Chance of a sharp frame
+5 | About 1 in 9
+6 | About 1 in 50
+7 | About 1 in 370
+8 | About 1 in 3,800
+```
+
+The odds fall off a cliff. That is why a big telescope on a bad night gives you nothing, however long you record.
+
+<Dial id="lucky" />
+
+## What it does in practice
+
+Astronomers have tested this on real telescopes. In 2006 a Cambridge team put a fast camera on a 2.5 m telescope. By keeping the best 10% of frames, they shrank stars in one cluster from 0.63 to 0.26 arcseconds.[^law]
+
+An Australian group tried a wider range in 2009, including a 40 cm telescope of the kind sold to amateurs. Keeping the best 1% made star centers 4 to 6 times brighter than a normal long exposure did. The gain peaked at about seven patches across.[^smith]
+
+Just lining up every frame, with no selection, gave a gain of 2 to 3 times.[^smith] So about half of the magic is in the alignment. The rest is in the trash can.
+
+## How short should each frame be?
+
+Aim for 10 milliseconds or less. The Australian team got their best results there. Longer frames still helped. Even at 640 milliseconds, picking the best ones doubled the peak brightness.[^smith]
+
+So if your planet is too dim for 10 ms, do not give up. Try 20 ms before you raise the gain to the limit. Below about 5 ms you often add noise without gaining sharpness, unless the wind is strong.
+
+## How many frames should you keep?
+
+There is no perfect percentage. Keeping fewer gives you sharper frames. Keeping more gives you a smoother picture.
+
+- **Steady night:** keep 20% to 50%. Most frames are good, so use them.
+- **Average night:** keep 5% to 15%.
+- **Rough night:** keep 1% to 5%, and record more to make up for it.
+
+These ranges are a starting point from us, not a finding from the papers. Try three versions and compare. Your software does the hard part.
+
+## Why red light helps
+
+Air bends red light a little less, so calm patches are larger in red. Go from 500 to 650 nm and each patch grows by about 37%. In 2 arcsecond air, a 400 mm telescope sees about eight patches in green light but under six in red. That takes the odds from hopeless to about 1 in 34.
+
+This is why many people shoot detail in red or infrared on rough nights, and then add color from a separate recording.
+
+## A recipe for your next clear night
+
+1. Let the telescope cool, then [collimate it](/articles/collimation-off-axis). Luck cannot fix optics.
+2. Wait until the planet is high. Low planets suffer from rough air and [color smear](/articles/atmospheric-dispersion).
+3. Focus on the edge of the planet or on a moon. Refocus every few minutes.
+4. Set the exposure to 10 ms or less, and raise the gain until the planet is about half to two thirds of full brightness.
+5. Record two to three minutes for Jupiter. It spins fast, and longer clips smear its detail unless you correct for that.
+6. Repeat five or more times. The air changes from minute to minute.
+
+You can compare fast cameras in our [planetary camera section](/collections/astrophotography?cooling=uncooled).
+
+<Note title="Where lucky imaging fails">
+
+It needs a bright target. A faint nebula gives almost no light in 10 ms. It also cannot beat your aperture. A lucky frame shows what your telescope can do and nothing more.
+
+</Note>

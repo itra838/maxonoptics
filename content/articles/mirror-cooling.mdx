@@ -1,0 +1,92 @@
+---
+title: The worst air on Earth may be the centimeter above your mirror
+seo: "Telescope Mirror Cooling: How Much One Degree Matters"
+deck: A mirror one degree warmer than the night can blur a star by 0.4 arcseconds. Tests show what moves that warm air, and which fan setup does nothing.
+answer: A mirror that is warmer than the air grows a skin of warm, churning air about 10 to 15 mm thick, and all your light passes through it twice. Measurements at a large telescope put the blur at about 0.4 arcseconds for the first degree Celsius and 0.9 for two. Get the mirror within a degree of the air. If you use a fan, aim for a brisk flow across the glass, since a gentle draft can make things worse.
+stop: telescope
+goals: [planets, looking]
+number: 0.4″
+numberLabel: blur from a mirror 1 °C too warm
+order: 4
+published: "2026-12-23"
+terms: mirror cooldown cooling fan boundary layer thermal tube currents newtonian dobsonian acclimate temperature seeing
+gear:
+  - { handle: tarnfield-truss-12in-dobsonian, why: "An open frame lets warm air escape, though a thick mirror still needs time." }
+  - { handle: tarnfield-classic-8in-dobsonian, why: "A solid tube traps warm air. Take it outside early." }
+related: [big-telescope-bad-seeing, twinkling-vs-seeing]
+---
+
+You carry your telescope from a warm house into a cold garden. You aim at Jupiter and see a boiling mess. You blame the sky, pack up and go in.
+
+An hour later the view would have been fine. The bad air was never up there. It was lying on your mirror like steam on soup.
+
+## A warm mirror grows its own bad weather
+
+Glass holds heat. When the mirror is warmer than the night, it heats the air that touches it. That air rises in lumps, and each lump bends light.
+
+In 1979 C. M. Lowne made this visible with an optical setup that shows air currents. Over a mirror a few degrees too warm, he saw a warm layer 10 to 15 mm thick with streams rising from it. He could still see the effect with the mirror only 1 to 2 °C above the air.[^lowne]
+
+Your light crosses that layer twice, once on the way in and once on the way out.
+
+## How much does one degree matter?
+
+About 0.4 arcseconds of blur for the first degree, and it climbs fast after that. That figure comes from a study of a 3.6 m telescope in Hawaii, where a team compared star sizes with mirror temperatures on many nights.[^racine91]
+
+```table
+Mirror warmer than air by | Blur from the mirror alone | Star size when the sky gives 2.0″
+0.5 °C (0.9 °F) | 0.2″ | 2.0″
+1 °C (1.8 °F) | 0.4″ | 2.1″
+2 °C (3.6 °F) | 0.9″ | 2.3″
+3 °C (5.4 °F) | 1.5″ | 2.7″
+5 °C (9 °F) | 2.8″ | 3.6″
+```
+
+The last column is our own sum, using the standard rule for adding layers of rough air. It shows something useful. On a poor night, one degree hardly matters. On your best night, it can be the thing that ruins it.
+
+<Dial id="cooling" />
+
+One warning about these figures. Lowne's small 254 mm test mirror gave roughly half as much blur per degree as the big telescope did.[^racine91] Your telescope may sit nearer to his. The direction is certain. The exact size is not.
+
+## Which fan setup works?
+
+Lowne tested moving air too, and the result surprises people. More air is not always better. It has to be fast enough, and in the right place.[^lowne]
+
+<Fig id="mirror-air">What moving air does to the warm layer, simplified from Lowne's description. A gentle draft stirs the layer. A brisk flow strips it away.</Fig>
+
+```table
+What he tried | What happened to the image
+No fan, mirror flat | The worst case for still air
+No fan, mirror tilted | Better, because warm air slides off the high edge
+Gentle air at 0.1 m/s, mirror flat | Some improvement
+Gentle air at 0.1 m/s, mirror tilted | Worse than no fan
+Brisk air at about 1 m/s across the glass | Best and most consistent result
+Mirror at the bottom of a solid tube | Very poor, with a bad flare
+Air blown across the mouth of the tube | Little improvement
+```
+
+A speed of 1 m/s is a slow walking pace. You can feel it on wet skin. It has to sweep across the face of the mirror, not just stir the tube.
+
+A fan behind the mirror does a different job. It pulls heat out of the glass so that the layer weakens sooner. Many owners run one while the telescope cools. Lowne's tests did not cover that setup.
+
+## Is a mirror that is too cold a problem?
+
+Hardly. Cold air is heavy and lies still. The Hawaii team found that a mirror colder than the air did at most a third of the harm, and their evidence for even that was weak.[^racine91]
+
+This gives you a trick. If the night will get colder, start with the mirror a little cooler than the evening air. Store the telescope in a garage or shed, not in a heated room. Watch for dew, though. A mirror that is too cold will fog.
+
+## Your cooling routine
+
+1. Store the telescope somewhere unheated and dry.
+2. Put it outside 60 to 90 minutes before you observe. Give mirrors of 12 inches or more even longer.
+3. Take off the caps so that air can move.
+4. Run a rear fan during cooldown if you have one.
+5. Check the air. Point at a bright star, defocus it and look at the disc. Slow swirls that rise in one direction mean the mirror is still warm.
+6. Check again later. If the night cools quickly, a thick mirror never catches up, and a fan across the glass earns its place.
+
+The times are common practice, not lab results. A cheap thermometer on the back of the mirror beats any rule.
+
+<Note title="When you can skip the wait">
+
+At low power on star clusters and nebulae, a degree or two of blur is hard to notice. Start with those while the mirror cools, and save the planets for later.
+
+</Note>

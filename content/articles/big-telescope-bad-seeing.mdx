@@ -1,0 +1,81 @@
+---
+title: Does rough air punish big telescopes? Yes, but only for a moment
+seo: "Do Large Telescopes Suffer More From Bad Seeing?"
+deck: Two camps have argued about this for decades. A 1966 paper shows why both are right, and the answer depends on how long you look.
+answer: In long exposures, a bigger telescope is never blurrier than a small one. Its stars level off at the size the air allows. In a single frozen moment it is different. The average instant is sharpest when the aperture is about four times the size of the air's calm patches, which is near 200 mm in 2 arcsecond seeing. Beyond that, a big telescope looks through many patches at once and needs luckier moments to win.
+stop: sky
+goals: [planets, looking]
+number: 5 cm
+numberLabel: width of a calm patch of air in 2″ seeing
+order: 5
+published: "2026-12-23"
+terms: aperture seeing resolution large telescope small refractor r0 Fried parameter dobsonian planets stopping down mask
+gear:
+  - { handle: tarnfield-classic-8in-dobsonian, why: "About 200 mm of aperture, close to the sweet spot for typical backyard air." }
+  - { handle: tarnfield-truss-16in-dobsonian, why: More light on every night, and more detail when the air goes still. }
+related: [lucky-imaging, twinkling-vs-seeing]
+---
+
+At a star party on a rough night, someone with a 4-inch refractor will say it: "My image is cleaner than that 16-inch over there." The owner of the 16-inch will say that is nonsense. They have been having this argument since before you were born.
+
+They are both right. They are talking about different lengths of time.
+
+## Air comes in patches
+
+Picture the air above you as a quilt. Inside each patch, light travels in step. Neighboring patches are slightly out of step with each other.
+
+The size of a patch is called r0, after work by David Fried. When seeing blurs stars to 2 arcseconds, a patch is only about 5 cm wide in green light. In excellent 1 arcsecond air it is about 10 cm.
+
+A 60 mm telescope looks through one patch. A 400 mm telescope looks through dozens. That is where the trouble starts, and also where the argument starts.
+
+## Long exposures: bigger is never worse
+
+Over a few seconds the patches average out, and the star settles into a soft disc. Its width depends on the air. For a big telescope, the width is simply set by the patch size.[^racine96]
+
+A small telescope adds its own blur on top, because small apertures cannot show fine detail. So as aperture grows, stars shrink toward the limit of the air and then stop shrinking. They do not grow again.
+
+<Dial id="seeing" />
+
+For photos of galaxies and nebulae, that settles it. More aperture gives you more light and stars that are just as small.
+
+## A frozen moment is another story
+
+Your eye works fast, and so does a planetary camera. In a few thousandths of a second, the air stands still.
+
+A telescope about as wide as one patch sees a sharp star that wanders around. The eye follows it easily. A telescope many patches wide sees a cluster of flickering specks. The star does not wander much. It breaks up.
+
+Fried worked out both cases in 1966. He found that very short exposures can be far sharper than long ones.[^fried66] Run his formulas and a sweet spot appears, at about four patches across.
+
+```table
+Aperture | Long exposure, 2″ air | Average moment, 2″ air | Average moment, 4″ air
+100 mm | 2.3″ | 1.1″ | 1.4″
+200 mm | 2.1″ | 0.7″ | 2.2″
+300 mm | 2.1″ | 0.9″ | 2.6″
+400 mm | 2.1″ | 1.1″ | 2.8″
+```
+
+These are star widths we calculated from Fried's formulas for perfect telescopes, so smaller is better. Look at the last column. In awful 4 arcsecond air, the average moment really is tighter in the 100 mm telescope. The refractor owner was not imagining it.
+
+## So why buy a big telescope?
+
+Because the average moment is not the best moment. Every so often the patches line up, and for an instant a big telescope shows what it can do. It can show finer detail than the small one ever will.
+
+The price is patience. The more patches you look through, the rarer those instants get. In 2 arcsecond air, a 200 mm telescope gets them often. A 400 mm telescope has to wait. Our article on [lucky imaging](/articles/lucky-imaging) puts odds on it.
+
+A big mirror also gathers more light on every night. Rough air does not touch that.
+
+## What to do on a rough night
+
+- **Watch for longer.** Give a planet ten minutes, not one. The good moments are what you came for.
+- **Look higher.** Low targets sit behind far more air.
+- **Try a mask.** Cover the front with card that has a round hole of 100 to 150 mm, placed clear of the secondary mirror. On a bad night the view may look calmer. You lose light and fine detail, so take it off when the air settles.
+- **Change targets.** Star clusters and galaxies suffer less than planets.
+- **Rule out your own heat.** Big mirrors cool slowly, and a [warm mirror](/articles/mirror-cooling) looks just like bad air.
+
+That last point matters. Some of the bad name of big telescopes comes from glass that never cooled down, not from the sky.
+
+<Note title="What the numbers leave out">
+
+These are averages for perfect optics and a simple model of the air. They say nothing about any single night, and nothing about how a wobbling image feels to a human eye.
+
+</Note>

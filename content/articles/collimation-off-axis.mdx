@@ -1,0 +1,80 @@
+---
+title: Sharp in the middle, wrong at the edge. Is your telescope really aligned?
+seo: "Telescope Collimation: Why You Must Check Off-Axis Stars"
+deck: A two-mirror telescope can pass the star test in the center and still be out of line. The proof is hiding near the edges of your field.
+answer: A perfect star in the center does not prove your telescope is collimated. In a telescope with two curved mirrors, a tilted secondary can cancel the error of a shifted one, so the center looks fine while the edges do not match. Check stars all around the field as well. If they stretch evenly on every side, you are aligned. If one side is worse than the other, you are not finished.
+stop: telescope
+goals: [deep-sky, planets]
+number: 8 stars
+numberLabel: around the field, plus one in the center
+order: 3
+published: "2026-12-23"
+terms: collimation collimate coma astigmatism star test Ritchey-Chretien RC Cassegrain SCT secondary tilt laser corner stars binodal sensor tilt
+gear:
+  - { handle: velmora-rc-8-f-8-ritchey-chr-tien, why: Two curved mirrors that both need aligning. This is the design where the center star fools people most. }
+  - { handle: tarnfield-laser-collimator-1-25in, why: Good for a rough start indoors. A laser cannot check the edges of your field. }
+  - { handle: brackwater-tilt-adjuster-m54, why: "For the other cause of uneven corners, a camera that is not square to the light." }
+related: [central-obstruction, mirror-cooling]
+---
+
+You spend an hour on the screws. The star in the center is a perfect little bullseye. You take a photo, zoom in, and the stars on the left are eggs.
+
+You did nothing wrong. You just asked one star a question that takes nine.
+
+## How the center star can fool you
+
+A misplaced secondary mirror can go wrong in two ways. It can sit off to one side, and it can lean. Each mistake makes stars in the center look like small comets. That defect is called coma.
+
+Here is the trap. A lean in one direction can cancel the coma from a shift in the other. Two wrongs make a clean center star.[^mcleod] You turn the screws until the comet disappears, and you may have only balanced one error against another.
+
+The leftover trouble shows up as astigmatism, which turns points into short lines or ovals. It is close to zero in the center and grows steadily toward the edge.[^mcleod] So the one star you checked is the one star that looks fine.
+
+## What a good field looks like
+
+Even a perfect telescope of this kind stretches stars slightly near the edge. What matters is the pattern. In an aligned telescope it is the same on every side.
+
+<Fig id="collimation-field">Nine stars across the field, out of focus on purpose. Left: the dark hole is off center everywhere, which is coma. Middle: the center star is clean, but the stretching is lopsided. Right: the stretching is even all the way round. Simplified drawing, with the effects enlarged.</Fig>
+
+Brian McLeod described this check in 1996 for a 1.2 m telescope. He measured the shape of slightly defocused stars at eight points on a circle around the center, then used the shapes to work out how far the secondary leaned.[^mcleod] By eye, he could judge the direction of each oval to about 15 degrees. That was good enough.
+
+Later work turned the idea into general formulas for any two-mirror telescope, so the uneven stretching can be calculated and not only seen.[^noethe]
+
+## The nine-star check
+
+1. **Fix the center first.** Defocus a bright star in the middle of the field until you see a small disc with a dark hole. Adjust until the hole is centered.
+2. **Move to the edges.** Place the star at eight spots around the field, one at a time. With a camera, one frame of a rich star field does it all at once.
+3. **Write down two things for each spot.** Which way does the oval point? How long is it compared with its width?
+4. **Compare opposite sides.** Left should match right. Top should match bottom.
+5. **Adjust in small steps.** If the field is lopsided, the secondary needs a lean and a shift together. After each change, go back and check the center.
+6. **Focus the other way and repeat.** Ovals should turn by 90 degrees when you go from inside focus to outside. If they do not turn, look for something else.
+
+Make tiny moves. Note each one, so that you can undo it.
+
+## Five problems that look alike
+
+```table
+What you see | Likely cause | How to tell
+Center star is a comet | Mirrors out of line | It improves as you turn the secondary screws
+Center clean, edges uneven | Lean balanced against shift | Ovals differ from side to side
+Center clean, edges even but stretched | Normal for the design, or wrong spacing to a corrector | All corners match
+Center star is an oval too | Bent or pinched mirror | The oval stays the same everywhere in the field
+One corner soft | Camera not square to the light | Rotate the camera. If the bad corner turns with it, it is the camera
+```
+
+A bent mirror muddies the picture, since its ovals add to those from misalignment. McLeod's telescope had exactly that problem, and his method could separate the two.[^mcleod] A 2022 lab study on a Cassegrain telescope confirmed that the two can be pulled apart by studying how the pattern changes across the field.[^karci]
+
+## Does this apply to your telescope?
+
+**Ritchey-Chrétien and other Cassegrains with two adjustable mirrors:** yes, this is written for you. The curved secondary is what makes the trap possible.
+
+**Schmidt-Cassegrain:** partly. You can usually adjust only the lean of the secondary, so you cannot make every correction. The check still tells you how good your alignment is.
+
+**Newtonian:** less so. The secondary is flat, so it cannot create this pair of errors. The edges still suffer from coma if the main mirror is off. Do the center star, then look at the corners.
+
+**Refractor:** you normally cannot adjust it. Uneven corners usually mean camera tilt or [wrong spacing](/tools/backfocus).
+
+<Note title="When the center star is enough">
+
+If you only look at planets in the middle of the field, stop after step 1. The rest is for people who photograph wide fields and care about the corners.
+
+</Note>

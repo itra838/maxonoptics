@@ -9,6 +9,7 @@ import { getItems, slim } from '@/components/store/data'
 import { Drawing, drawingNote } from '@/components/store/Drawing'
 import { ReviewForm } from '@/components/store/ReviewForm'
 import { Reviews } from '@/components/store/Reviews'
+import { articlesFor } from '@/lib/articles/content'
 import { getCommerce } from '@/lib/commerce'
 import { keySpecs, readListing } from '@/lib/store/item'
 import { getSampleReviews, summarize } from '@/lib/store/reviews'
@@ -73,6 +74,7 @@ async function ProductPage({ handle }: { handle: string }) {
   const note = drawingNote(item)
   const stand = Boolean(item.image?.small)
   const policies = POLICIES.filter((p) => p.short)
+  const reads = articlesFor(handle)
   const finalSale = item.o.final_sale === true
 
   return (
@@ -161,6 +163,13 @@ async function ProductPage({ handle }: { handle: string }) {
               </details>
             ))}
           </div>
+        </section>
+      )}
+
+      {reads.length > 0 && (
+        <section className="rule sec" aria-labelledby="reads-h">
+          <h2 id="reads-h" className="h-sec">Worth reading first</h2>
+          <ul className="mt-3 max-w-[78ch]">{reads.map((a) => <li key={a.slug} className="border-b border-[var(--line)] py-3"><Link href={`/articles/${a.slug}`} className="link font-[600]">{a.title}</Link><p className="small dim mt-0.5">{a.deck}</p></li>)}</ul>
         </section>
       )}
 

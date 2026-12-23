@@ -1,0 +1,88 @@
+---
+title: Your 3 nm filter may be missing the nebula
+seo: "Narrowband Filters at f/2 and f/3: Why Fast Optics Shift"
+deck: In a fast telescope, light hits the filter at a slant and the filter's color window slides toward blue. At f/2 it can slide right off the target.
+answer: A narrowband filter shifts toward blue when light arrives at an angle, and fast telescopes send light in at steep angles. By one maker's model, an ordinary 3 nm hydrogen filter passes only 72% of the target light at f/3 and 33% at f/2. At f/5 or slower you can ignore the effect. At f/3 or faster, buy a filter made for your focal ratio, or choose a wider band.
+stop: camera
+goals: [deep-sky]
+number: 33%
+numberLabel: target light passed at f/2 by an ordinary 3 nm filter
+order: 1
+published: "2026-12-23"
+terms: narrowband filter bandpass shift fast telescope f/2 f/3 hydrogen alpha oxygen OIII SII RASA Hyperstar preshifted high speed filter reducer
+gear:
+  - { handle: lumenwick-h-alpha-3-nm-narrowband-filter, why: "A band this narrow suits f/4 and slower. At f/3 or faster, ask for a version made for your focal ratio." }
+  - { handle: lumenwick-duoband-7-nm-filter, why: A wider band gives you room for the shift. }
+  - { handle: tarnfield-astrograph-8in-f-4-carbon-newtonian, why: "At f/4 the shift is about 0.6 nm, close to where 3 nm filters start to feel it." }
+related: [moonlight-astrophotography, drizzle-integration]
+---
+
+You bought the fastest telescope you could afford. You bought the narrowest filter you could afford. You put them together, and your nebula looks weaker than your friend's, who paid half as much.
+
+Neither part is faulty. They just do not like each other.
+
+## Why the filter slides toward blue
+
+A narrowband filter is a stack of very thin layers. Light bounces between them, and only one color survives. That color depends on the distance light travels between bounces.
+
+When light comes in at a slant, the sums change, and the filter passes a slightly bluer color. The steeper the slant, the bigger the slide. Physicists had measured and explained this by the 1950s and 60s.[^lissberger59, lissberger68]
+
+A telescope sends light to the filter as a cone. At f/8 the cone is slim, and the light is almost straight. At f/2 the outer rays arrive at 14 degrees.
+
+<Dial id="shift" />
+
+## How much light do you lose?
+
+At f/4 and slower, not much. At f/3 it starts to hurt. At f/2 an ordinary 3 nm filter misses most of its target.
+
+```table
+Focal ratio | Steepest light | Average shift at hydrogen-alpha | Share of a 3 nm band used up
+f/5 | 5.7° | 0.3 nm | 11%
+f/4 | 7.1° | 0.6 nm | 21%
+f/3 | 9.5° | 1.1 nm | 37%
+f/2.5 | 11.3° | 1.6 nm | 52%
+f/2 | 14.0° | 2.4 nm | 78%
+```
+
+The target sits in the middle of the band, so once the shift passes 50% of the width, the average ray misses it. That is what happens at f/2, where only 33% of the light gets through. At f/3 it is still 72%.
+
+These figures come from a guide by the filter maker Chroma, and the last column is our own division.[^chroma] They are the company's own model, not independent tests, and the company sells the cure. The shifts agree with the standard formula when we check them, so we trust the pattern. Treat the exact percentages as estimates.
+
+## The two ways out
+
+**Use a filter made for fast light.** The maker starts with the window slightly too far to the red. The slant then slides it into place. In Chroma's model, a 3 nm filter designed for f/3 passes 99% at f/3 and 92% at f/2.5.[^chroma] The catch is that it suits only a range of focal ratios. Move it to a slow telescope and it sits too far to the red.
+
+**Use a wider filter.** An 8 nm filter still passes about 81% at f/2.[^chroma] You let in more skyglow, but you keep your nebula. Under a dark sky that can be the better and cheaper choice.
+
+## Which number counts as your focal ratio?
+
+The one the filter sees. A 0.7× reducer turns an f/7 telescope into f/4.9, and a filter behind it works at f/4.9. A filter in front of the reducer sees the original f/7.
+
+So check where the filter sits in your setup, not only what is printed on the tube.
+
+## Do all colors shift the same?
+
+No. The shift grows with wavelength, so red filters move more. At f/3, hydrogen and sulfur filters move about 1.1 nm. Oxygen and hydrogen-beta filters move about 0.7 nm.[^chroma] If you can replace only one filter in your set, start with a red one.
+
+Temperature moves the window too, but far less. Tests in 1966 found between 0.01 and 0.03 nm per degree Celsius.[^blifford] A 20 degree drop shifts it by 0.6 nm at the very most. That is worth knowing at 3 nm and safe to ignore at 7.
+
+## What should you buy?
+
+- **f/5 or slower:** any good filter. Spend your money on a narrower band if your sky is bright.
+- **f/4:** ordinary filters of 4 nm or wider are comfortable. For 3 nm, ask the maker for a curve at f/4.
+- **f/3:** get a version made for f/3, or use 5 nm or wider.
+- **f/2 to f/2.2:** use only filters designed for that ratio, or 7 nm and wider.
+
+Our [narrowband section](/collections/accessories?bandpass=3-nm-and-under) lists filters by bandwidth. Ask any seller one question before you pay: "What does this filter pass at my focal ratio?"
+
+## How to spot the problem in your own images
+
+Shoot the same nebula with your narrow filter and with a wider one, for the same time. The sky will be darker with the narrow filter. The nebula should be about as bright. If it is clearly fainter, your filter is sliding off.
+
+Look at the corners as well. If the nebula fades there more than your flat frames explain, the light may be hitting the filter at a steeper angle near the edges.
+
+<Note title="Skip this whole problem if">
+
+You shoot without filters, or with broadband color filters. Their windows are so wide that a shift of 1 or 2 nm changes nothing you could see.
+
+</Note>
