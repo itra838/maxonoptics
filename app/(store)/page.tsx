@@ -36,7 +36,7 @@ const CATEGORIES: { title: string; pillar: string; params?: string; photo: Photo
   { title: 'Filters', pillar: 'accessories', params: 'category=filters', photo: 'filters-mounted', is: (i) => i.kind === 'filter' && i.pillar === 'accessories' },
   { title: 'Solar', pillar: 'solar', photo: 'solar-telescope', is: (i) => i.pillar === 'solar' },
 ]
-const BUDGETS = [['Under $300', 'price=under-100&price=100-to-299'], ['$300 to $749', 'price=300-to-749'], ['$750 to $1,499', 'price=750-to-1-499']]
+const BUDGETS = [['For beginners', 'for=beginners'], ['Under $300', 'price=under-100&price=100-to-299'], ['$300 to $749', 'price=300-to-749'], ['$750 to $1,499', 'price=750-to-1-499']]
 
 const GOALS = ['backyard-visual', 'planet-video-rig', 'city-nebula-rig', 'watch-the-sun']
 
@@ -56,8 +56,8 @@ export default async function Home() {
 
   const pick = (handles: string[]) => handles.map((h) => all.find((i) => i.handle === h)).filter((i) => i !== undefined)
   const saved = (i: StoreItem) => (i.was ?? 0) - i.price
-  // The biggest saving in each kind of product, so the row isn't five versions of one thing.
-  const deals = all.filter((i) => saved(i) > 0 && i.stock.mode === 'in_stock').sort((a, b) => saved(b) - saved(a)).filter((i, k, l) => l.findIndex((j) => j.kind === i.kind) === k).slice(0, 5)
+  // The biggest saving in each kind of product under $1,500, so the row has variety and stays within reach.
+  const deals = all.filter((i) => saved(i) > 0 && i.price < 1500 && i.stock.mode === 'in_stock').sort((a, b) => saved(b) - saved(a)).filter((i, k, l) => l.findIndex((j) => j.kind === i.kind) === k).slice(0, 5)
   const shelves = [
     { id: 'top', title: 'Most popular', items: pick(TOP_PICKS) },
     { id: 'telescopes', title: 'Telescopes', items: pick(BEST_SELLERS.telescopes) },
