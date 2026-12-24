@@ -1,5 +1,6 @@
 // Structured data (schema.org) for search engines. Google's rules: mark up only what the page shows and only what is true.
 // So sample reviews, ratings and invented products never appear here, and stock appears only when it is real.
+import { thumbFor } from '@/lib/articles/thumbs'
 import type { Article } from '@/lib/articles/content'
 import { hasLiveStock, isConceptStore } from '@/lib/commerce'
 import type { Listing, StoreItem } from '@/lib/store/item'
@@ -37,7 +38,7 @@ export function siteLd(): Ld[] {
 
 export const articleLd = (a: Article): Ld => ({
   '@context': CONTEXT, '@type': 'Article', headline: a.title, description: a.deck, inLanguage: 'en-US',
-  mainEntityOfPage: absolute(`/articles/${a.slug}`), image: [absolute(`/og/articles/${a.slug}.png`)],
+  mainEntityOfPage: absolute(`/articles/${a.slug}`), image: [absolute(thumbFor(a.slug).url), absolute(`/og/articles/${a.slug}.png`)],
   datePublished: isoDate(a.published), dateModified: isoDate(a.updated ?? a.published),
   author: { ...org, url: absolute('/help#about') }, publisher: org,
   citation: a.sources.map((s) => ({ '@type': 'CreativeWork', name: s.title, url: s.url })),

@@ -111,7 +111,7 @@ describe('structured data', () => {
     const { getArticles } = await import('@/lib/articles/content')
     for (const a of getArticles()) {
       expect((a.updated ?? a.published) >= a.published, a.slug).toBe(true)
-      expect(articleLd(a)).toMatchObject({ datePublished: `${a.published}T12:00:00Z`, image: [expect.stringMatching(/^https:.*\.png$/)] })
+      expect(articleLd(a)).toMatchObject({ datePublished: `${a.published}T12:00:00Z`, image: [expect.stringMatching(/^https:.*\/articles\/[a-z0-9-]+\.webp$/), expect.stringMatching(/^https:.*\.png$/)] })
     }
   })
   it('leaves page sections out of breadcrumbs', async () => {

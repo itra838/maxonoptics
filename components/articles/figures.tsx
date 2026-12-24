@@ -1,6 +1,7 @@
 // Still figures for the articles, drawn from the formulas and measurements the text cites.
 import * as f from '@/lib/articles/formulas'
 import { LineChart, HUES } from './Chart'
+import { Bars, CONCEPTS } from './concepts'
 
 const range = (a: number, b: number, k: number) => Array.from({ length: k + 1 }, (_, i) => a + ((b - a) * i) / k)
 
@@ -13,11 +14,6 @@ const Eyes = ({ marks }: { marks: { at: number; label: string }[] }) => (
   <LineChart title="Sensitivity of day and night vision by color" x={{ label: 'Wavelength, nm (blue on the left, red on the right)', min: 400, max: 700, ticks: [400, 450, 500, 550, 600, 650, 700], unit: ' nm' }} y={{ label: 'Sensitivity, each eye’s best = 1', min: 0.00001, max: 1, log: true, ticks: [0.00001, 0.0001, 0.001, 0.01, 0.1, 1] }}
     series={[{ name: 'Night vision (rods)', points: curve(NIGHT) }, { name: 'Day vision (cones)', points: curve(DAY) }]} marks={marks} />
 )
-
-function Bars({ data, unit, label }: { data: [string, number][]; unit: string; label: string }) {
-  const max = Math.max(...data.map((d) => d[1]))
-  return <dl className="bars" aria-label={label}>{data.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><span style={{ width: `${(v / max) * 78}%` }} />{v}{/^[″%]/.test(unit) ? '' : ' '}{unit}</dd></div>)}</dl>
-}
 
 const T = ({ x, y, children, end, mid, night }: { x: number; y: number; children: React.ReactNode; end?: boolean; mid?: boolean; night?: boolean }) => <text x={x} y={y} textAnchor={end ? 'end' : mid ? 'middle' : 'start'} className={night ? '!fill-[#dbe6ff]' : 'axis'}>{children}</text>
 
@@ -49,6 +45,7 @@ function Trace({ y, title, data }: { y: number; title: string; data: number[] })
 const phases: [string, number, 0 | 1 | 2][] = [['93% lit', 30, 0], ['Half lit', 90, 1], ['25% lit', 120, 2]]
 
 export const FIGURES = {
+  ...CONCEPTS,
   'eye-red': () => <Eyes marks={[{ at: 650, label: '650 nm' }]} />,
   'eye-nebula': () => <Eyes marks={[{ at: 501, label: 'oxygen, 501' }, { at: 656, label: 'hydrogen, 656' }]} />,
   'moon-distance': () => (
@@ -149,7 +146,7 @@ export const FIGURES = {
       series={[{ name: 'Signal against noise', points: range(0, 50, 100).map((k): [number, number] => [k, f.swampShare(k) * 100]) }]} marks={[{ at: 10, label: '10×: 95%' }]} />
   ),
   double: () => (
-    <LineChart title="Light passed by one and by two hydrogen-alpha filters" x={{ label: 'Distance from the center of the line, ångströms', min: -3, max: 3, ticks: [-3, -2, -1, 0, 1, 2, 3], unit: ' Å' }} y={{ label: 'Light passed, peak = 1', min: 0.0001, max: 1, log: true, ticks: [0.0001, 0.001, 0.01, 0.1, 1] }}
+    <LineChart title="Light passed by one and by two hydrogen-alpha filters" x={{ label: 'Distance from the center of the line, ångströms', min: -3, max: 3, ticks: [-3, -2, -1, 0, 1, 2, 3], unit: ' Å' }} y={{ label: 'Light passed, peak = 1', min: 0.00001, max: 1, log: true, ticks: [0.00001, 0.0001, 0.001, 0.01, 0.1, 1] }}
       series={[1, 2].map((c) => ({ name: c === 1 ? 'One filter' : 'Two filters', points: range(-3, 3, 120).map((x): [number, number] => [x, f.etalon(x, 0.7) ** c]) }))} />
   ),
   'corner-patterns': () => (

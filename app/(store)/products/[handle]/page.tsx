@@ -10,6 +10,7 @@ import { getItems, slim } from '@/components/store/data'
 import { Drawing, drawingNote } from '@/components/store/Drawing'
 import { ReviewForm } from '@/components/store/ReviewForm'
 import { Reviews } from '@/components/store/Reviews'
+import { Thumb } from '@/components/articles/Thumb'
 import { articlesFor } from '@/lib/articles/content'
 import { getCommerce } from '@/lib/commerce'
 import { pageMeta } from '@/lib/seo/meta'
@@ -187,7 +188,7 @@ async function ProductPage({ handle }: { handle: string }) {
       {reads.length > 0 && (
         <section className="rule sec" aria-labelledby="reads-h">
           <h2 id="reads-h" className="h-sec">Worth reading first</h2>
-          <ul className="mt-3 max-w-[78ch]">{reads.map((a) => <li key={a.slug} className="border-b border-[var(--line)] py-3"><Link href={`/articles/${a.slug}`} className="link font-[600]">{a.title}</Link><p className="small dim mt-0.5">{a.deck}</p></li>)}</ul>
+          <ul className="mt-3 max-w-[78ch]">{reads.map((a) => <li key={a.slug} className="flex items-start gap-4 border-b border-[var(--line)] py-3"><Thumb slug={a.slug} sizes="112px" className="!w-28 shrink-0 rounded" /><div className="min-w-0"><Link href={`/articles/${a.slug}`} className="link font-[600]">{a.title}</Link><p className="small dim mt-0.5">{a.deck}</p></div></li>)}</ul>
         </section>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { DIALS } from '@/components/articles/dials'
 import { FIGURES } from '@/components/articles/figures'
@@ -6,6 +6,7 @@ import { PINS, SLICE } from '@/components/articles/LightPath'
 import { articlesFor, getArticles, toCard } from '@/lib/articles/content'
 import { SOURCES } from '@/lib/articles/sources'
 import { filterArticles, STOPS } from '@/lib/articles/stops'
+import { thumbCredits, thumbFor, THUMB_SLUGS } from '@/lib/articles/thumbs'
 import { getCommerce } from '@/lib/commerce'
 import { PHOTO_IDS } from '@/lib/store/photos'
 
@@ -56,4 +57,13 @@ describe('articles', () => {
     expect(find('', 'bogus')).toHaveLength(52)
   })
   it('ship their computed pictures', () => { for (const k of [1, 2, 3, 4]) expect(existsSync(`public/figures/spider-${k}.webp`)).toBe(true) })
+  it('have a picture in both sizes, small enough to load fast, with a credit when it is not ours', () => {
+    expect([...THUMB_SLUGS].sort()).toEqual(all.map((a) => a.slug).sort())
+    for (const slug of THUMB_SLUGS) {
+      const t = thumbFor(slug)
+      expect(t.alt.length, slug).toBeGreaterThan(20)
+      for (const [f, max] of [[t.url, 420], [t.small, 130]] as const) { expect(existsSync(`public${f}`), f).toBe(true); expect(statSync(`public${f}`).size / 1024, f).toBeLessThan(max) }
+    }
+    for (const { slug, credit: c } of thumbCredits()) { expect(c.source, slug).toMatch(/^https:\/\/images\.nasa\.gov\/details\//); expect(c.author, slug).toMatch(/NASA/); expect(c.changes, slug).toMatch(/\S/) }
+  })
 })

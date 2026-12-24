@@ -1,4 +1,4 @@
-// The path of starlight as one tall drawing. The index scrolls along it as you read, an article shows its own slice.
+// The path of starlight as one tall drawing. The index scrolls along it as you read, and shows one slice at each stop on a phone.
 import { useId } from 'react'
 import type { StopId } from '@/lib/articles/stops'
 

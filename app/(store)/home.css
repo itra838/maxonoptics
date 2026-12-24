@@ -78,8 +78,8 @@
 }
 
 .posters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 619px) { .posters .poster { min-height: 250px; padding: 14px; } .posters .poster-n { font-size: 25cqi; } .posters .poster-t { font-size: 15.5px; } }
-@media (min-width: 1000px) { .posters { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } .posters .poster { min-height: 360px; } }
+@media (max-width: 619px) { .posters .poster-body { gap: 14px; padding: 12px 14px 14px; } .posters .poster-t { font-size: 15.5px; } }
+@media (min-width: 1000px) { .posters { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
 
 @media (hover: hover) and (pointer: fine) {
   .tile:hover img { scale: 1.035; }

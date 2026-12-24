@@ -1,0 +1,494 @@
+{
+  "airglow-sky-brightness": {
+    "alt": "A thin red and yellow glow above the curve of the Earth at night, seen from orbit",
+    "caption": "The glowing layer of air, seen edge-on from the International Space Station.",
+    "credit": {
+      "title": "Star trails glitter above Earth's atmosphere",
+      "author": "NASA",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/54054828189_08b2de91bc_o",
+      "changes": "cropped and resized"
+    }
+  },
+  "asiair-or-mini-pc": {
+    "alt": "A telescope with a camera and cables, lit red, green and blue under the stars",
+    "caption": "A telescope at work, with its cameras, cables and status lights.",
+    "photo": "rig-mono"
+  },
+  "atmospheric-dispersion": {
+    "alt": "Saturn with a blue fringe along its upper edges and a red fringe along the lower ones",
+    "caption": "Saturn from the Cassini spacecraft. We slid the colors apart to show what low air does.",
+    "credit": {
+      "title": "The Greatest Saturn Portrait ...Yet",
+      "author": "NASA/JPL/Space Science Institute",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/PIA06193",
+      "changes": "cropped and resized, colors shifted apart"
+    }
+  },
+  "averted-vision": {
+    "alt": "The Andromeda Galaxy in gray with a dark hole where the eye is pointed",
+    "caption": "Stare, and the middle of your night vision goes blank. Our picture of the idea.",
+    "photo": "sky-andromeda"
+  },
+  "big-telescope-bad-seeing": {
+    "alt": "Telescope domes in the mountains under a violet night sky",
+    "caption": "Table Mountain, California, in infrared light. The faint beam is a laser sent to a spacecraft.",
+    "credit": {
+      "title": "Table Mountain Facility Sends DSOC Laser Beacon to NASA's Psyche (Infrared Image)",
+      "author": "NASA/JPL-Caltech",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/PIA26661",
+      "changes": "cropped and resized"
+    }
+  },
+  "blinking-pixels-cmos": {
+    "alt": "A small light sensor in the middle of a green circuit board on a pink background",
+    "caption": "A NASA light detector on its test board.",
+    "credit": {
+      "title": "DSOC's Downlink Detector Prototype",
+      "author": "NASA/JPL-Caltech",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/PIA25840",
+      "changes": "cropped and resized"
+    }
+  },
+  "blurxterminator-order": {
+    "alt": "A pillar of gas in the Carina Nebula, blurred on the left and sharp on the right",
+    "caption": "Hubble took the sharp half. We blurred the other.",
+    "credit": {
+      "title": "Starry-Eyed Hubble Celebrates 20 Years of Awe and Discovery",
+      "author": "NASA, ESA, M. Livio and the Hubble 20th Anniversary Team (STScI)",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002074",
+      "changes": "cropped and resized, left half blurred"
+    }
+  },
+  "calcium-k-telescope": {
+    "alt": "The upper half of the Sun with bright violet active regions",
+    "caption": "Active regions in far ultraviolet, from a NASA satellite. Calcium light shows the same regions lower down.",
+    "credit": {
+      "title": "NASA's SDO Shows Images of Significant Solar Flare",
+      "author": "NASA/SDO",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001209",
+      "changes": "cropped and resized"
+    }
+  },
+  "camera-cooling": {
+    "alt": "The back of a red cooled astronomy camera with its fan and sockets",
+    "caption": "A cooled camera. The fan carries away the heat.",
+    "photo": "camera-cooled"
+  },
+  "central-obstruction": {
+    "alt": "Jupiter’s cloud belts, faded on the left half and crisp on the right",
+    "caption": "Jupiter by Hubble. We lowered the contrast on the left to show the kind of loss. The amount is exaggerated.",
+    "credit": {
+      "title": "NASA's Hubble Shows Jupiter's Great Red Spot is Smaller than Ever",
+      "author": "NASA/ESA",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001094",
+      "changes": "cropped and resized, contrast lowered on the left half"
+    }
+  },
+  "city-exit-pupil": {
+    "alt": "The same star cluster in three round views, with the sky darker in each one",
+    "caption": "One cluster at three powers. The sky fades, the stars stay. Our picture, made from a Hubble photo.",
+    "credit": {
+      "title": "Hubble Sees an Ancient Globular Cluster",
+      "author": "ESA/Hubble and NASA. Acknowledgement: Gilles Chapdelaine",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000846",
+      "changes": "cropped and resized, three round crops with sky glow added"
+    }
+  },
+  "collimation-off-axis": {
+    "alt": "Looking down the front of a two-mirror telescope at its small mirror and vanes",
+    "caption": "The two mirrors that must agree.",
+    "photo": "ritchey-chretien"
+  },
+  "coma-corrector-f5": {
+    "alt": "Stars that are sharp in the middle of the view and grow tails toward the edges",
+    "caption": "Sharp in the center, tails at the edge. A drawing, with the effect enlarged."
+  },
+  "counterweight-free-tripod": {
+    "alt": "A telescope leaning out from its mount at dusk",
+    "caption": "A telescope with its weight out to one side.",
+    "photo": "rig-city"
+  },
+  "curved-spider-vanes": {
+    "alt": "Two computed star images: six spikes on the left, a soft round glow on the right",
+    "caption": "The same star through three straight vanes and three curved ones, calculated by us."
+  },
+  "dew-heater-banding": {
+    "alt": "A colorful nebula crossed by thin, bright horizontal stripes",
+    "caption": "A nebula with the kind of stripes a pulsing heater can cause. We added the stripes.",
+    "credit": {
+      "title": "Young Stars in Their Baby Blanket of Dust",
+      "author": "NASA/JPL-Caltech/Harvard-Smithsonian CfA",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/PIA10181",
+      "changes": "cropped and resized, stripes added"
+    }
+  },
+  "double-stack-solar": {
+    "alt": "A twisted cloud of red gas hanging beside the edge of the Sun",
+    "caption": "A prominence seen by a NASA satellite in ultraviolet.",
+    "credit": {
+      "title": "Delicate Ballet",
+      "author": "NASA/GSFC/Solar Dynamics Observatory",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/PIA21552",
+      "changes": "cropped and resized"
+    }
+  },
+  "drizzle-integration": {
+    "alt": "Distant galaxies, as coarse blocks on the left and in fine detail on the right",
+    "caption": "Coarse pixels against fine ones. Made from the Hubble Ultra Deep Field.",
+    "credit": {
+      "title": "Hubble Team Unveils Most Colorful View of Universe Captured by Space Telescope",
+      "author": "NASA/ESA",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001061",
+      "changes": "cropped and resized, left half reduced to large pixels"
+    }
+  },
+  "eyepiece-kidney-beans": {
+    "alt": "The Moon filling an eyepiece, with two dark bean shapes covering parts of it",
+    "caption": "What you see when your eye is at the wrong height. We drew in the beans.",
+    "credit": {
+      "title": "Supermoon",
+      "author": "NASA/Bill Ingalls",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/201408100002HQ",
+      "changes": "cropped and resized, tinted, round frame and shadows added"
+    }
+  },
+  "filter-thickness-backfocus": {
+    "alt": "A thick round glass filter reflecting pink and green light",
+    "caption": "Glass with a coating. Its thickness moves the focus.",
+    "photo": "filter-dichroic"
+  },
+  "guiding-numbers": {
+    "alt": "Stars drawn into circles above the glowing edge of the Earth",
+    "caption": "What happens to stars when nobody follows them, from the space station.",
+    "credit": {
+      "title": "ISS-30 Star trail composite",
+      "author": "NASA/Don Pettit",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/jsc2012e051505_alt",
+      "changes": "cropped and resized"
+    }
+  },
+  "harmonic-mount-guiding": {
+    "alt": "Drawing of a strain wave gear: an oval ring of teeth inside a round one",
+    "caption": "A strain wave gear. The orange cup is pressed into an oval, and its teeth meet the outer ring on two sides."
+  },
+  "herschel-wedge-or-film": {
+    "alt": "A close view of a large group of dark sunspots on an orange Sun",
+    "caption": "A giant sunspot group in October 2014.",
+    "credit": {
+      "title": "NASA's SDO Observes Largest Sunspot of the Solar Cycle",
+      "author": "NASA/SDO",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000923",
+      "changes": "cropped and resized"
+    }
+  },
+  "imx585-full-well": {
+    "alt": "Bright young stars glowing through clouds of gas",
+    "caption": "Very bright stars beside very faint gas: a hard test for any pixel.",
+    "credit": {
+      "title": "Hubble Discovery of Runaway Star Yields Clues to Breakup of Multiple-Star System",
+      "author": "NASA",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000118",
+      "changes": "cropped and resized"
+    }
+  },
+  "insulate-schmidt-cassegrain": {
+    "alt": "A white Schmidt-Cassegrain telescope outdoors at night",
+    "caption": "A closed tube under a cold, clear sky.",
+    "photo": "sct-night"
+  },
+  "light-pollution-filters-led": {
+    "alt": "City streets forming a golden grid of lights, seen from above at night",
+    "caption": "City lights from the International Space Station.",
+    "credit": {
+      "title": "Earth Observations taken by the Expedition 35 Crew",
+      "author": "NASA",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/iss035e005438",
+      "changes": "cropped and resized"
+    }
+  },
+  "lrgb-city-galaxies": {
+    "alt": "The spiral galaxy Messier 81 in blue, violet and pink",
+    "caption": "Messier 81, a good target from the city, here in ultraviolet, visible and infrared light.",
+    "credit": {
+      "title": "M81 Galaxy is Pretty in Pink",
+      "author": "NASA/JPL-Caltech/ESA/Harvard-Smithsonian CfA",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/PIA09579",
+      "changes": "cropped and resized"
+    }
+  },
+  "lucky-imaging": {
+    "alt": "Three small, blurry views of Mars beside one large, sharp one",
+    "caption": "Throw away the wobbly ones. Made from a Hubble photo.",
+    "credit": {
+      "title": "Hubble Takes Mars Portrait Near Close Approach",
+      "author": "NASA, ESA, the Hubble Heritage Team (STScI/AURA), J. Bell (ASU) and M. Wolff (Space Science Institute)",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000332",
+      "changes": "cropped and resized, three blurred copies added"
+    }
+  },
+  "magnification-for-faint-objects": {
+    "alt": "The Sombrero Galaxy, a bright disc with a dark band of dust",
+    "caption": "The Sombrero Galaxy by Hubble.",
+    "credit": {
+      "title": "The Sombrero Galaxy (Hubble Space Telescope)",
+      "author": "NASA and the Hubble Heritage Team (STScI/AURA)",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/0700065",
+      "changes": "cropped and resized"
+    }
+  },
+  "mirror-cooling": {
+    "alt": "An out-of-focus star: a bright ring crossed by wavy shadows",
+    "caption": "An out-of-focus star over a warm mirror. The swirls are rising air. A simulation."
+  },
+  "mirror-smoothness": {
+    "alt": "A gold-coated telescope mirror reflecting the lights of a clean room",
+    "caption": "The small mirror of the James Webb Space Telescope.",
+    "credit": {
+      "title": "Being \"Secondary\" is Important for a Webb Telescope Mirror",
+      "author": "NASA/Ball Aerospace/Tinsley",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001823",
+      "changes": "cropped and resized"
+    }
+  },
+  "moonlight-astrophotography": {
+    "alt": "A huge red Moon rising behind a crane over city buildings",
+    "caption": "A full Moon rising over Washington.",
+    "credit": {
+      "title": "Supermoon",
+      "author": "NASA/Bill Ingalls",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/NHQ201712030002",
+      "changes": "cropped and resized"
+    }
+  },
+  "mount-encoders": {
+    "alt": "Drawing of a disc with rings of fine marks and a red beam reading them",
+    "caption": "Fine marks on a disc tell the mount where it really is. A drawing."
+  },
+  "narrowband-filters-fast-telescopes": {
+    "alt": "The Bubble Nebula, a blue sphere of gas among orange clouds",
+    "caption": "The Bubble Nebula, photographed by Hubble through narrow filters.",
+    "credit": {
+      "title": "Hubble Sees a Star ‘Inflating’ a Giant Bubble",
+      "author": "NASA, ESA and the Hubble Heritage Team (STScI/AURA)",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000383",
+      "changes": "cropped and resized"
+    }
+  },
+  "nebula-filters-city": {
+    "alt": "Tangled violet and orange threads of glowing gas",
+    "caption": "Part of the Veil Nebula, shown in 3D from Hubble data.",
+    "credit": {
+      "title": "Hubble Zooms in on Shrapnel from an Exploded Star",
+      "author": "NASA, ESA, F. Summers, G. Bacon, Z. Levay and L. Frattare (Viz 3D Team, STScI)",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000607",
+      "changes": "cropped and resized"
+    }
+  },
+  "newtonian-collimation-mistakes": {
+    "alt": "A metal laser collimator with a red beam",
+    "caption": "A laser collimator. It says what it sees, and no more.",
+    "photo": "laser-collimator"
+  },
+  "newtons-rings": {
+    "alt": "Dark and bright rings spreading across an orange solar surface",
+    "caption": "Interference rings across the Sun. We calculated the rings and laid them over a NASA photo.",
+    "credit": {
+      "title": "Delicate Ballet",
+      "author": "NASA/GSFC/Solar Dynamics Observatory",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/PIA21552",
+      "changes": "cropped and resized, computed rings added"
+    }
+  },
+  "off-axis-guider-or-guide-scope": {
+    "alt": "A telescope with a smaller guide telescope and camera mounted beside it",
+    "caption": "A small guide scope beside the main telescope.",
+    "photo": "rig-first"
+  },
+  "polar-alignment-accuracy": {
+    "alt": "Star trails in circles around one still point in the sky",
+    "caption": "Everything turns around one point.",
+    "credit": {
+      "title": "Circular arcs of star trails viewed from International Space Station",
+      "author": "NASA",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/iss073e0427643",
+      "changes": "cropped and resized"
+    }
+  },
+  "rain-sensor-safety": {
+    "alt": "A bolt of lightning seen through a window covered in raindrops",
+    "caption": "Not the night to find out that the Wi-Fi was down.",
+    "credit": {
+      "title": "Lightning Strikes at Pad 39B",
+      "author": "NASA",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/KSC-20140329-PH-NAS01_0001",
+      "changes": "cropped and resized"
+    }
+  },
+  "red-light-night-vision": {
+    "alt": "A telescope under the stars with small red lights on it",
+    "caption": "Red lights at a telescope.",
+    "photo": "hero"
+  },
+  "sensor-tilt-or-backfocus": {
+    "alt": "A star cluster that is sharp on the left and blurred on the right",
+    "caption": "One side sharp, one side soft: the mark of a tilted camera. We added the blur.",
+    "credit": {
+      "title": "Hubble Sees a Youthful Cluster",
+      "author": "ESA/Hubble and NASA. Acknowledgement: Judy Schmidt",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000635",
+      "changes": "cropped and resized, blur added toward the right"
+    }
+  },
+  "siril-or-pixinsight": {
+    "alt": "Orange cliffs of gas under a blue sky full of stars",
+    "caption": "The Carina Nebula. Even Webb’s pictures start out as plain gray data.",
+    "credit": {
+      "title": "James Webb Space Telescope NIRCam Image of the “Cosmic Cliffs” in Carina Nebula",
+      "author": "NASA, ESA, CSA and STScI",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/carina_nebula",
+      "changes": "cropped and resized"
+    }
+  },
+  "skip-dark-frames": {
+    "alt": "The Horsehead Nebula, peppered with colored dots on the left and clean on the right",
+    "caption": "Warm pixels on the left, none on the right. We added the dots.",
+    "credit": {
+      "title": "Horsehead Nebula",
+      "author": "NASA, ESA and the Hubble Heritage Team (STScI/AURA)",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001518",
+      "changes": "cropped and resized, colored dots added on the left half"
+    }
+  },
+  "smart-telescope-eq-mode": {
+    "alt": "A spiral galaxy in a frame, with other frames turned behind it",
+    "caption": "Each frame is turned a little from the last. Made from a Hubble photo.",
+    "credit": {
+      "title": "Barred Spiral Galaxy",
+      "author": "NASA, ESA and the Hubble Heritage Team (STScI/AURA). Acknowledgment: P. Knezek (WIYN)",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002154",
+      "changes": "cropped and resized, turned copies added"
+    }
+  },
+  "solar-etalon-tuning": {
+    "alt": "The edge of the Sun in six vertical strips of different colors",
+    "caption": "One flare in six different colors of light. Each shows a different Sun.",
+    "credit": {
+      "title": "NASA's SDO Shows Images of Significant Solar Flare",
+      "author": "NASA/SDO",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001208",
+      "changes": "cropped and resized"
+    }
+  },
+  "solar-heat-filters": {
+    "alt": "The blazing red surface of the Sun against black space",
+    "caption": "The Sun in ultraviolet, from a NASA satellite.",
+    "credit": {
+      "title": "NASA’s SDO Watches Bursts of Solar Material",
+      "author": "NASA/SDO/Goddard Space Flight Center/Joy Ng",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000264",
+      "changes": "cropped and resized"
+    }
+  },
+  "swamp-read-noise": {
+    "alt": "The Whirlpool Galaxy in four strips, from very grainy on the left to clean on the right",
+    "caption": "More light in each strip, from left to right. The last step hardly shows. We added the noise to a Hubble photo.",
+    "credit": {
+      "title": "The Two-faced Whirlpool Galaxy",
+      "author": "NASA, ESA, S. Beckwith (STScI) and the Hubble Heritage Team (STScI/AURA)",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001925",
+      "changes": "cropped and resized, noise added in strips"
+    }
+  },
+  "telescope-balance": {
+    "alt": "A silver equatorial mount with its round counterweights",
+    "caption": "A counterweight on its shaft.",
+    "photo": "mount-eq-silver"
+  },
+  "twinkling-vs-seeing": {
+    "alt": "A wavy trail of light that changes from blue to red to green",
+    "caption": "Swing a camera past a twinkling star, and it draws its color changes. A simulation."
+  },
+  "voltage-drop": {
+    "alt": "A black power supply with red and black terminals",
+    "caption": "Power leaves here at full strength. What arrives is another matter.",
+    "photo": "power-supply"
+  },
+  "why-nebulae-look-gray": {
+    "alt": "The Orion Nebula, gray on the left and in full color on the right",
+    "caption": "Your eye and the camera, side by side. The color half combines visible light and infrared.",
+    "credit": {
+      "title": "Chaos at the Heart of Orion",
+      "author": "NASA/JPL-Caltech/STScI",
+      "license": "NASA image, free to use",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "source": "https://images.nasa.gov/details/PIA01322",
+      "changes": "cropped and resized, left half turned gray"
+    }
+  }
+}

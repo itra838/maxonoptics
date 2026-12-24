@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { filterArticles, GOALS, STOPS, type ArticleCard, type StopId } from '@/lib/articles/stops'
 import { LENGTH, LightPath, PINS, SLICE } from './LightPath'
+import { Thumb } from './Thumb'
 
 interface Props { articles: ArticleCard[] }
 
@@ -74,11 +75,12 @@ function View({ articles, goal, q, onChange }: Props & { goal: string; q: string
             <ul className="mt-4">
               {shown.filter((a) => a.stop === s.id).map((a) => (
                 <li key={a.slug} className="art-row" data-hot={hot === a.slug || undefined} onPointerEnter={() => setHot(a.slug)} onPointerLeave={() => setHot(null)}>
-                  <p className="art-num"><b>{a.number}</b><span>{a.numberLabel}</span></p>
-                  <div className="min-w-0">
-                    <h3><Link href={`/articles/${a.slug}`} onFocus={() => setHot(a.slug)} onBlur={() => setHot(null)}>{a.title}</Link></h3>
-                    <p className="dim mt-1.5">{a.deck}</p>
-                    <p className="small dim mt-1.5">{a.minutes} minute read</p>
+                  <Thumb slug={a.slug} sizes="(min-width: 640px) 240px, 128px" className="art-pic" />
+                  <h3><Link href={`/articles/${a.slug}`} onFocus={() => setHot(a.slug)} onBlur={() => setHot(null)}>{a.title}</Link></h3>
+                  <div className="art-row-text">
+                    <p className="dim">{a.deck}</p>
+                    <p className="art-num"><b>{a.number}</b> <span>{a.numberLabel}</span></p>
+                    <p className="small dim mt-1">{a.minutes} minute read</p>
                   </div>
                 </li>
               ))}

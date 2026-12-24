@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { LightPath } from '@/components/articles/LightPath'
 import { renderArticle } from '@/components/articles/mdx'
+import { Thumb } from '@/components/articles/Thumb'
 import { Toc } from '@/components/articles/Toc'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { Crumbs } from '@/components/store/bits'
@@ -12,6 +12,7 @@ import { getItems } from '@/components/store/data'
 import { Drawing } from '@/components/store/Drawing'
 import { getArticle, getArticles } from '@/lib/articles/content'
 import { STOPS } from '@/lib/articles/stops'
+import { thumbFor } from '@/lib/articles/thumbs'
 import { isConceptStore } from '@/lib/commerce'
 import { pageMeta, shareImage } from '@/lib/seo/meta'
 import { breadcrumbLd } from '@/lib/seo/breadcrumb'
@@ -44,6 +45,7 @@ async function ArticlePage({ slug }: { slug: string }) {
   const next = all[(all.findIndex((x) => x.slug === slug) + 1) % all.length]
   const related = a.related.map((s) => all.find((x) => x.slug === s)).filter((x) => x !== undefined)
   const gear = a.gear.flatMap((g) => { const item = items.find((i) => i.handle === g.handle); return item ? [{ item, why: g.why }] : [] })
+  const pic = thumbFor(slug)
 
   return (
     <article>
@@ -56,7 +58,10 @@ async function ArticlePage({ slug }: { slug: string }) {
             <h1 className="h-hero mt-3 !text-[clamp(1.9rem,4vw,3.1rem)]">{a.title}</h1>
             <p className="mt-5 text-[var(--night-ink)]">By MaxonOptics, {day(a.published)}{a.updated && `, updated ${day(a.updated)}`}. {a.minutes} minute read, {a.sources.length} {a.sources.length === 1 ? 'source' : 'sources'}.</p>
           </div>
-          <div className="art-slice" aria-hidden><LightPath slice={a.stop} hot={slug} /></div>
+          <figure className="art-photo">
+            <Thumb slug={slug} alt={pic.alt} eager sizes="(min-width: 1240px) 550px, (min-width: 900px) 46vw, 100vw" />
+            <figcaption>{pic.caption} {pic.by === 'MaxonOptics' ? 'Picture: MaxonOptics.' : <>Photo: {pic.by.replace(/\.$/, '')}. <Link href="/help/photos">Credits</Link></>}</figcaption>
+          </figure>
         </div>
       </header>
 
@@ -90,7 +95,7 @@ async function ArticlePage({ slug }: { slug: string }) {
           <nav className="mt-12" aria-label="More articles">
             <h2 className="h-sec">Read next</h2>
             <ul className="mt-3">{[...related, ...(related.includes(next) ? [] : [next])].map((r) => (
-              <li key={r.slug} className="border-b border-[var(--line)] first:border-t"><Link href={`/articles/${r.slug}`} className="group flex items-center justify-between gap-5 py-3.5"><span><span className="block text-[16.5px] font-[650] leading-snug group-hover:underline">{r.title}</span><span className="dim">{r.deck}</span></span><ArrowRight className="size-5 shrink-0 text-[var(--act)]" strokeWidth={1.75} aria-hidden /></Link></li>
+              <li key={r.slug} className="border-b border-[var(--line)] first:border-t"><Link href={`/articles/${r.slug}`} className="group flex items-center gap-4 py-3.5"><Thumb slug={r.slug} sizes="112px" className="next-pic self-start" /><span className="min-w-0 flex-1"><span className="block text-[16.5px] font-[650] leading-snug group-hover:underline">{r.title}</span><span className="dim hidden sm:block">{r.deck}</span></span><ArrowRight className="size-5 shrink-0 text-[var(--act)]" strokeWidth={1.75} aria-hidden /></Link></li>
             ))}</ul>
             <Link href="/articles" className="btn btn-line mt-5">All articles</Link>
           </nav>
