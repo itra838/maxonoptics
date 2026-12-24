@@ -50,6 +50,8 @@ npm run deploy:cloudflare
 
 `npm run preview:cloudflare` runs the same build on your computer.
 
+To publish every push to `main` by itself, connect the repository to the Worker in Cloudflare under Settings > Builds, with `npm run build:cloudflare` as the build command and `npx wrangler deploy` as the deploy command.
+
 ## Data and image credits
 
 These belong to their owners and keep their own terms.
