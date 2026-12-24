@@ -16,7 +16,8 @@ import {
   X,
 } from "lucide-react";
 import type { ObjectInfo } from "@/app/api/object-info/route";
-import { displayId, TYPE_LABEL } from "@/lib/astronomy/catalog";
+import { BODY_PHOTO } from "@/lib/astronomy/body-photos";
+import { displayId, SOLAR_SYSTEM, TYPE_LABEL } from "@/lib/astronomy/catalog";
 import {
   imagingDifficulty,
   rarity,
@@ -53,7 +54,7 @@ function GradeChip({
         </span>
         <span className="flex items-center gap-1.5 text-[12.5px] font-medium">
           {grade.label}
-          <span className="flex gap-[3px]" aria-label={`${grade.level} of 5`}>
+          <span className="flex gap-[3px] max-[400px]:sr-only" aria-label={`${grade.level} of 5`}>
             {[1, 2, 3, 4, 5].map((i) => (
               <span
                 key={i}
@@ -121,6 +122,8 @@ export function ObjectSheet({
   const rare = rarity(target, ctx.latitude);
   const vis = visibilityNow(target, ctx);
   const info = load.state === "ok" ? load.info : null;
+  const solar = SOLAR_SYSTEM.find((s) => s.id === target.id);
+  const photo = solar ? BODY_PHOTO[solar.body] : null;
 
   return (
     <dialog
@@ -142,7 +145,21 @@ export function ObjectSheet({
         </button>
       </div>
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--sp-panel-2)]">
-        {info?.image ? (
+        {photo ? (
+          // The whole disk, clear of the edges and of the chips above it.
+          <div className="absolute inset-0 bg-[#04060c]">
+            <div className="absolute inset-x-4 top-[58px] bottom-3 min-[440px]:top-14">
+              <Image
+                src={photo.card ?? photo.src}
+                alt={`${target.name}, photographed by a spacecraft`}
+                fill
+                unoptimized
+                className="object-contain"
+                priority
+              />
+            </div>
+          </div>
+        ) : info?.image ? (
           <Image
             src={info.image.src}
             alt={`${target.name}, from Wikipedia`}
@@ -263,6 +280,14 @@ export function ObjectSheet({
         <p className="mt-2 text-[11.5px] text-[var(--sp-text-3)]">
           {diff.note}
         </p>
+        {photo && (
+          <p className="mt-2 text-[11.5px] text-[var(--sp-text-3)]">
+            Photo:{" "}
+            <a href={photo.source} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+              {photo.credit}
+            </a>
+          </p>
+        )}
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-3 max-sm:flex-row-reverse">
           {info ? (

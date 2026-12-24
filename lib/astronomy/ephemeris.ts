@@ -181,14 +181,6 @@ export function moonInfo(date: Date, obs: Observer, searchFrom: Date): MoonInfo 
   }
 }
 
-export function planetMagnitude(body: SolarBodyName, date: Date): number {
-  try {
-    return Illumination(Body[body], date).mag
-  } catch {
-    return 0
-  }
-}
-
 export function sunAltitude(date: Date, obs: Observer): number {
   return bodyAltAz('Sun', date, obs).alt
 }

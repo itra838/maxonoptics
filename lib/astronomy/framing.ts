@@ -2,7 +2,7 @@
 // (true apparent size, phase, Saturn's ring tilt, Jupiter's moons), the frames a user can choose
 // (their telescope, camera lenses on their own sensor, binoculars), and mosaic panel layouts.
 // Pure functions; positions come from astronomy-engine (VSOP87 / ELP), sizes from IAU radii.
-import { Body, Equator, Illumination, JupiterMoons, type Observer } from 'astronomy-engine'
+import { Body, Equator, Illumination, JupiterMoons, RotationAxis, type Observer } from 'astronomy-engine'
 import type { OpticsReadout } from './optics'
 import { offsetToRaDec } from './visibility'
 import type { Hardware, SolarBodyName } from './types'
@@ -47,6 +47,8 @@ export interface SolarView {
   phaseFraction: number
   /** position angle of the bright limb's midpoint, degrees from north through east */
   brightLimbPa: number
+  /** position angle of the body's own north pole, degrees from north through east (−180–180) */
+  northPa: number
   mag: number
   /** Saturn only: tilt of the rings towards us, degrees */
   ringTilt: number | null
@@ -69,6 +71,8 @@ export function solarView(body: SolarBodyName, date: Date, obs: Observer): Solar
   const a0 = sun.ra * 15 * D
   const d0 = sun.dec * D
   const chi = Math.atan2(Math.cos(d0) * Math.sin(a0 - a), Math.sin(d0) * Math.cos(d) - Math.cos(d0) * Math.sin(d) * Math.cos(a0 - a)) / D
+  const axis = RotationAxis(b, date).north
+  const northPa = Math.atan2(-Math.sin(a) * axis.x + Math.cos(a) * axis.y, -Math.sin(d) * Math.cos(a) * axis.x - Math.sin(d) * Math.sin(a) * axis.y + Math.cos(d) * axis.z) / D
   const moons: MoonOffset[] = []
   if (body === 'Jupiter') {
     const jm = JupiterMoons(date)
@@ -94,6 +98,7 @@ export function solarView(body: SolarBodyName, date: Date, obs: Observer): Solar
     diameterArcsec,
     phaseFraction: ill.phase_fraction,
     brightLimbPa: ((chi % 360) + 360) % 360,
+    northPa,
     mag: ill.mag,
     ringTilt: body === 'Saturn' && ill.ring_tilt != null ? ill.ring_tilt : null,
     moons,
@@ -147,6 +152,27 @@ export function defaultFrame(options: FrameOption[], extent: [number, number]): 
   const lenses = options.filter((o) => o.kind === 'lens')
   const fit = [...lenses].reverse().find((o) => Math.max(o.w, o.h) >= big * 1.1 && Math.min(o.w, o.h) >= Math.min(...extent) * 1.1)
   return fit ?? scope ?? lenses[0]
+}
+
+/** Angle in the unit that suits it: degrees, arcminutes or arcseconds. */
+export const fmtAngle = (deg: number) => (deg >= 1 ? `${deg.toFixed(deg >= 10 ? 1 : 2)}°` : deg * 60 >= 1 ? `${(deg * 60).toFixed(1)}′` : `${(deg * 3600).toFixed(1)}″`)
+
+/**
+ * When the Moon spills over a frame, or only just fits: why, and what would show all of it with a
+ * little sky around it. Null when it fits comfortably.
+ */
+export function moonTooBig(diameterArcsec: number, frame: Pick<FrameOption, 'w' | 'h' | 'circular' | 'focalMm'>, eyepieceMm: number): string | null {
+  const moon = diameterArcsec / 3600
+  const side = Math.min(frame.w, frame.h)
+  if (moon <= side * 0.95) return null
+  const over = moon > side
+  const start = over
+    ? `The Moon really is wider than this view: it spans ${fmtAngle(moon)} and the ${frame.circular ? 'field' : 'frame’s short side'} is ${fmtAngle(side)}.`
+    : `The Moon fills this view almost edge to edge: it spans ${fmtAngle(moon)} of ${fmtAngle(side)}.`
+  if (!frame.focalMm) return start
+  const room = side / (moon * 1.15)
+  if (frame.circular) return `${start} To see all of it, use an eyepiece of about ${Math.ceil(eyepieceMm / room)} mm or longer with the same apparent field.`
+  return `${start} To fit all of it on this camera, use about ${Math.floor((frame.focalMm * room) / 10) * 10} mm of focal length or less (a focal reducer or a shorter telescope)${over ? ', or shoot a mosaic' : ''}.`
 }
 
 // ── Mosaics ──────────────────────────────────────────────────────────────────────────────────

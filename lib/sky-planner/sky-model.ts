@@ -7,10 +7,10 @@ import {
   makeObserver,
   moonInfo,
   nightWindow,
-  planetMagnitude,
   type MoonInfo,
   type NightWindow,
 } from '@/lib/astronomy/ephemeris'
+import { solarView } from '@/lib/astronomy/framing'
 import { computeOptics, fieldOfView, type OpticsReadout } from '@/lib/astronomy/optics'
 import { bestOf, scoreTargets, type ScoredTarget } from '@/lib/astronomy/scoring'
 import type { SkyScene } from '@/lib/astronomy/sky-renderer'
@@ -110,10 +110,10 @@ export function buildSkyModel(args: {
     eqjToHor: eqjToHorMatrix(viewingTime, obs),
     horToGal: horToGalMatrix(viewingTime, obs),
     sun: { alt: sun.alt, az: sun.az },
-    moon: { alt: moon.alt, az: moon.az, illumination: moon.illumination },
+    moon: { alt: moon.alt, az: moon.az, view: solarView('Moon', viewingTime, obs) },
     planets: SOLAR_SYSTEM.filter((s) => s.type === 'planet').map((s) => {
       const p = bodyAltAz(s.body, viewingTime, obs)
-      return { id: s.id, name: s.name, alt: p.alt, az: p.az, mag: planetMagnitude(s.body, viewingTime) }
+      return { id: s.id, name: s.name, alt: p.alt, az: p.az, view: solarView(s.body, viewingTime, obs) }
     }),
     targets: bestOf(targets.filter((tg) => tg.type !== 'planet' && tg.type !== 'moon'), 24)
       .concat(targets.filter((tg) => tg.id === args.selectedId && (tg.type === 'planet' || tg.type === 'moon')))

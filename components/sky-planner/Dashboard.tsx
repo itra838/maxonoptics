@@ -404,7 +404,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:max-h-[calc(100dvh-170px)]">
-          <TargetDetail target={selected} optics={model.optics} tz={tz} onCenter={() => {
+          <TargetDetail target={selected} optics={model.optics} hardware={hardware} tz={tz} onCenter={() => {
               if (!selected) return
               skyRef.current?.lookAt(selected.altNow, selected.azNow, fovFor(selected))
               showSky()
@@ -459,7 +459,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
       {searchOpen && <SkySearch targets={model.targets} eqjToHor={model.scene.eqjToHor} onGo={goTo} onClose={() => setSearchOpen(false)} />}
       {(tourOpen || tourSeen === false) && <Tour focus={tourFocus} sky={tourSky} onDone={() => setTourOpen(false)} />}
       <p className="text-center text-[11px] text-[var(--sp-text-3)]">
-        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars and constellations: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · Ephemeris computed in your browser · Light pollution is an estimate you can adjust
+        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars and constellations: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · Moon and planet photos: <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA</a>, credited on each card · Ephemeris computed in your browser · Light pollution is an estimate you can adjust
       </p>
     </div>
   )

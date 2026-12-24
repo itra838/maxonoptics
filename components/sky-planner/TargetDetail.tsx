@@ -1,10 +1,12 @@
 'use client'
 import { Crosshair, Frame, Info } from 'lucide-react'
 import { displayId, TYPE_LABEL } from '@/lib/astronomy/catalog'
+import { moonTooBig } from '@/lib/astronomy/framing'
 import { fieldOfView, type OpticsReadout } from '@/lib/astronomy/optics'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
 import { CONSTELLATION_FACTS } from '@/lib/astronomy/sky-index'
 import { formatTime } from '@/lib/astronomy/time'
+import type { Hardware } from '@/lib/astronomy/types'
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -19,12 +21,13 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
 const fmtDeg = (d: number) => (d >= 1 ? `${d.toFixed(1)}°` : `${Math.round(d * 60)}′`)
 
 function fmtSize(arcmin: number): string {
-  return arcmin >= 60 ? `${(arcmin / 60).toFixed(1)}°` : arcmin >= 1 ? `${arcmin.toFixed(arcmin < 10 ? 1 : 0)}′` : `${Math.round(arcmin * 60)}″`
+  return arcmin >= 60 ? `${(arcmin / 60).toFixed(1)}°` : arcmin >= 1 ? `${arcmin.toFixed(arcmin < 10 ? 1 : 0)}′` : `${(arcmin * 60).toFixed(arcmin * 60 < 10 ? 1 : 0)}″`
 }
 
 export function TargetDetail({
   target,
   optics,
+  hardware,
   tz,
   onCenter,
   onAbout,
@@ -32,6 +35,7 @@ export function TargetDetail({
 }: {
   target: ScoredTarget | null
   optics: OpticsReadout
+  hardware: Hardware
   tz: string
   onCenter: () => void
   onAbout: () => void
@@ -45,6 +49,11 @@ export function TargetDetail({
   const fov = fieldOfView(optics)
   const fill = (target.sizeArcmin[0] / 60 / Math.min(fov.w, fov.h)) * 100
   const solar = target.type === 'planet' || target.type === 'moon'
+  // A long telescope can truly be too narrow for the whole Moon: say so, so the sky view doesn't look wrong.
+  const tooBig =
+    target.type === 'moon' && optics.kind !== 'naked-eye'
+      ? moonTooBig(target.sizeArcmin[0] * 60, { ...fov, circular: optics.kind === 'visual', focalMm: hardware.focalLengthMm }, hardware.eyepieceFocalMm)
+      : null
   return (
     <section aria-labelledby="sp-detail-h" className="sp-panel p-4">
       <div className="flex items-start justify-between gap-3">
@@ -76,8 +85,8 @@ export function TargetDetail({
         <Stat label="Altitude now" value={`${Math.round(target.altNow)}°`} note={`Az ${Math.round(target.azNow)}°`} />
         <Stat label="Best tonight" value={target.maxAlt > 0 ? formatTime(target.bestTime, tz) : '—'} note={target.maxAlt > 0 ? `peaks ${Math.round(target.maxAlt)}°` : 'not up while dark'} />
         <Stat label="Score" value={`${target.score}/100`} note={target.type === 'moon' ? undefined : `Moon ${Math.round(target.moonSepDeg)}° away`} />
-        <Stat label="Magnitude" value={target.magKnown === false ? 'n/a' : target.mag <= -9 ? '−12.7' : target.mag.toFixed(1)} />
-        <Stat label="Size" value={solar ? (target.type === 'moon' ? '31′' : '<1′') : fmtSize(target.sizeArcmin[0])} />
+        <Stat label="Magnitude" value={target.magKnown === false ? 'n/a' : target.mag.toFixed(1).replace('-', '−')} />
+        <Stat label="Size" value={fmtSize(target.sizeArcmin[0])} />
         <Stat label="Hours > 30°" value={`${target.hoursUp.toFixed(1)} h`} />
       </dl>
 
@@ -104,14 +113,14 @@ export function TargetDetail({
                 note={optics.sampling === 'well-sampled' ? 'Well sampled' : optics.sampling === 'oversampled' ? 'Oversampled' : 'Undersampled'}
               />
               <Stat label="Field" value={`${fmtDeg(optics.fovWidthDeg)}×${fmtDeg(optics.fovHeightDeg)}`} note={`f/${optics.focalRatio.toFixed(1)}`} />
-              <Stat label="Target fills" value={`${Math.round(fill)}%`} note={fill > 100 ? 'Mosaic needed' : fill < 10 ? 'Small in frame' : 'of frame'} />
+              <Stat label="Target fills" value={`${fill < 1 ? fill.toFixed(1) : Math.round(fill)}%`} note={fill > 100 ? 'Bigger than the frame' : fill < 10 ? 'Small in frame' : 'of frame'} />
             </>
           )}
           {optics.kind === 'visual' && (
             <>
               <Stat label="Magnification" value={`${Math.round(optics.magnification)}×`} note={`max useful ${Math.round(optics.maxUsefulMag)}×`} />
               <Stat label="Exit pupil" value={`${optics.exitPupilMm.toFixed(1)} mm`} note={optics.exitPupilMm > 7 ? 'Wider than your pupil' : optics.exitPupilMm < 0.7 ? 'Dim, very high power' : undefined} />
-              <Stat label="True field" value={`${optics.trueFovDeg.toFixed(2)}°`} note={solar ? undefined : fill > 100 ? 'object overflows' : `object fills ${Math.round(fill)}%`} />
+              <Stat label="True field" value={`${optics.trueFovDeg.toFixed(2)}°`} note={target.type === 'planet' ? undefined : fill > 100 ? 'object overflows' : `object fills ${Math.round(fill)}%`} />
               <Stat label="Dawes limit" value={`${optics.dawesArcsec.toFixed(2)}″`} />
               <Stat label="Reach" value={`mag ${optics.limitingMag.toFixed(1)}`} note="dark-sky limit" />
             </>
@@ -124,6 +133,7 @@ export function TargetDetail({
             </>
           )}
         </dl>
+        {tooBig && <p className="mt-3 text-[12.5px] text-pretty text-[var(--sp-text-2)]">{tooBig}</p>}
       </div>
     </section>
   )

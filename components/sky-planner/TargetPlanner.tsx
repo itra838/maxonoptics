@@ -9,8 +9,10 @@ import type { Observer } from "astronomy-engine";
 import type { NightWindow } from "@/lib/astronomy/ephemeris";
 import {
   defaultFrame,
+  fmtAngle,
   frameOptions,
   boxAlongCamera,
+  moonTooBig,
   mosaicPanels,
   planetaryFRatio,
   rotationLimitSec,
@@ -21,7 +23,8 @@ import {
   type SolarView,
 } from "@/lib/astronomy/framing";
 import type { OpticsReadout } from "@/lib/astronomy/optics";
-import type { PlanSubject } from "@/lib/astronomy/plan-subject";
+import { BODY_PHOTO } from "@/lib/astronomy/body-photos";
+import { ellipseBox, type PlanSubject } from "@/lib/astronomy/plan-subject";
 import { npfSeconds } from "@/lib/astronomy/sky-index";
 import {
   eyepieceFor,
@@ -47,12 +50,6 @@ import { FovSkyView } from "./FovSkyView";
 import { FrameChart, type Orientation } from "./FrameChart";
 import { AltitudeChart, BestMonthsChart, MONTH_NAMES } from "./PlannerCharts";
 
-const fmtAngle = (deg: number) =>
-  deg >= 1
-    ? `${deg.toFixed(deg >= 10 ? 1 : 2)}°`
-    : deg * 60 >= 1
-      ? `${(deg * 60).toFixed(1)}′`
-      : `${(deg * 3600).toFixed(1)}″`;
 /** Split a value into whole units, minutes and seconds, rounding the seconds first so 59.6″ carries over. */
 function sexagesimal(v: number): [number, number, number] {
   const total = Math.round(Math.abs(v) * 3600);
@@ -124,8 +121,9 @@ export function TargetPlanner({
     if (!body) return subject.extent;
     const d = body.diameterArcsec / 3600;
     if (body.ringTilt == null) return [d, d];
+    // Rings lie along Saturn's equator, 90° from its pole.
     const tilt = Math.abs(Math.sin((body.ringTilt * Math.PI) / 180));
-    return [d * SATURN_RING_RATIO, Math.max(d, d * SATURN_RING_RATIO * tilt)];
+    return ellipseBox(d * SATURN_RING_RATIO, Math.max(d, d * SATURN_RING_RATIO * tilt), body.northPa + 90);
   }, [body, subject.extent]);
   const big = Math.max(...extent);
 
@@ -218,6 +216,7 @@ export function TargetPlanner({
   const availableSurveys = (Object.keys(SURVEYS) as SurveyKey[]).filter(
     (k) => (dec ?? 0) >= SURVEYS[k].minDec,
   );
+  const tooBig = subject.body === "Moon" && body ? moonTooBig(body.diameterArcsec, frame, hardware.eyepieceFocalMm) : null;
   const sensor = sensorFor(hardware);
   const pixelUm = sensor.own ? hardware.pixelUm : 5.9;
   const cols = showMosaic ? Math.max(...panels.map((p) => p.col)) : 1;
@@ -374,9 +373,14 @@ export function TargetPlanner({
               />
               <p className="mt-1.5 text-[11px] text-[var(--sp-text-3)]">
                 {body
-                  ? `${subject.name} drawn at its true size${body.phaseFraction < 0.995 ? " and phase" : ""} for ${formatTime(viewingTime, tz)}${body.moons.length ? ", with Jupiter’s four large moons" : ""}. Change the time in the sky view to see another moment. Zoom in for a closer look.`
+                  ? `${subject.name} shown at its true size${body.phaseFraction < 0.995 ? " and phase" : ""} for ${formatTime(viewingTime, tz)}${body.moons.length ? ", with Jupiter’s four large moons" : ""}. Change the time in the sky view to see another moment. Zoom in for a closer look. Photo: ${BODY_PHOTO[body.body].credit}.`
                   : "Star chart from the Hipparcos-based catalogue, north up and east left. The corner shows how faint the stars go."}
               </p>
+              {tooBig && (
+                <p role="status" className="mt-2 rounded-lg border border-[color-mix(in_srgb,var(--sp-warn)_40%,transparent)] bg-[color-mix(in_srgb,var(--sp-warn)_8%,transparent)] px-3 py-2 text-[12.5px] text-[var(--sp-text-2)]">
+                  {tooBig}
+                </p>
+              )}
             </>
           ) : (
             <div className="grid aspect-[4/3] place-items-center rounded-xl border border-[var(--sp-border)] bg-[var(--sp-panel-2)] p-6 text-center text-[13px] text-[var(--sp-text-2)]">
@@ -913,10 +917,6 @@ function planTips({
     return out;
   }
   if (subject.body === "Moon" && body) {
-    if (!fits && frame.kind === "scope")
-      out.push(
-        "The whole Moon doesn’t fit at this focal length: shoot a mosaic, or use a shorter focal length or a reducer.",
-      );
     out.push(
       body.phaseFraction > 0.95
         ? "Near full the Moon looks flat; the most relief is along the terminator a few days either side of first or last quarter."

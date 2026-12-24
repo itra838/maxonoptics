@@ -6,18 +6,15 @@ import { formatTime } from '@/lib/astronomy/time'
 import type { SkyVariables } from '@/lib/astronomy/types'
 import type { SourceStatus } from '@/lib/astronomy/weather'
 import type { HourCell } from '@/lib/sky-planner/sky-model'
+import { BodyDisk } from './BodyDisk'
 
+/** Tonight's Moon: the photo with its unlit part shaded, waxing lit on the right, inside a thin rim. */
 export function MoonGlyph({ illumination, waxing, size = 28 }: { illumination: number; waxing: boolean; size?: number }) {
-  const r = size / 2 - 1
   const c = size / 2
-  const k = Math.max(0, Math.min(1, illumination))
-  const rx = Math.abs(1 - 2 * k) * r
-  const sweep = k > 0.5 ? 1 : 0
-  const d = `M ${c} ${c - r} A ${r} ${r} 0 0 1 ${c} ${c + r} A ${rx} ${r} 0 0 ${sweep} ${c} ${c - r} Z`
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
-      <circle cx={c} cy={c} r={r} fill="var(--sp-panel-2)" stroke="var(--sp-border-strong)" />
-      <path d={d} fill="var(--sp-text)" transform={waxing ? undefined : `translate(${size} 0) scale(-1 1)`} opacity={0.92} />
+    <svg width={size} height={size} viewBox={`${-c} ${-c} ${size} ${size}`} className="shrink-0" aria-hidden>
+      <BodyDisk body={{ body: 'Moon', phaseFraction: Math.max(0, Math.min(1, illumination)), brightLimbPa: waxing ? 270 : 90, northPa: 0, ringTilt: null }} r={c - 1} />
+      <circle r={c - 0.5} fill="none" stroke="var(--sp-border-strong)" />
     </svg>
   )
 }

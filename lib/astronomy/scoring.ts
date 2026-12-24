@@ -2,8 +2,9 @@
 // Factors: altitude through the dark window, time near the viewing instant, Moon separation × phase,
 // light-pollution feasibility per object type, and hardware fit (resolving power / framing).
 import type { Observer } from 'astronomy-engine'
-import { bodyAltAz, eqjToHorMatrix, eqjVector, fixedAltAz, planetMagnitude, separationDeg } from './ephemeris'
+import { bodyAltAz, eqjToHorMatrix, eqjVector, fixedAltAz, separationDeg } from './ephemeris'
 import type { NightWindow } from './ephemeris'
+import { solarView } from './framing'
 import { fieldOfView, telescopeLimitingMag, type OpticsReadout } from './optics'
 import type { DeepSkyObject, Hardware, SkyVariables, SolarSystemEntry, TargetType } from './types'
 import { clamp } from './sky-variables'
@@ -108,9 +109,10 @@ export function scoreTargets(
   for (const s of solar) {
     const track = times.map((t) => bodyAltAz(s.body, t, ctx.obs).alt)
     const now = bodyAltAz(s.body, ctx.viewingTime, ctx.obs)
-    const mag = s.body === 'Moon' ? -10 : planetMagnitude(s.body, ctx.viewingTime)
+    const view = solarView(s.body, ctx.viewingTime, ctx.obs)
+    const size = view.diameterArcsec / 60
     results.push(
-      finish({ id: s.id, name: s.name, type: s.type, mag, sizeArcmin: s.body === 'Moon' ? [31, 31] : [0.3, 0.3], constellation: null }, track, times, now, ctx),
+      finish({ id: s.id, name: s.name, type: s.type, mag: view.mag, sizeArcmin: [size, size], constellation: null }, track, times, now, ctx),
     )
   }
 

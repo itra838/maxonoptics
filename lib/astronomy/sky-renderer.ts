@@ -12,10 +12,12 @@
 //      lanes, planetary rings, resolved cluster stars), at real angular size and orientation-free.
 //   3. Real stars (5,044 to V≈6.5, d3-celestial) with B–V colour, magnitude-scaled point-spread
 //      function, airmass extinction, scintillation and cloud occlusion.
-//   4. Moon with maria texture and true phase/terminator; planets as points that resolve into
-//      disks (Jupiter's belts, Saturn's rings, Mars' cap) when zoomed.
+//   4. Moon and planets: spacecraft photos at true size, tilt and phase; planets are points until
+//      they are big enough to resolve into disks
 //   5. Overlays: constellation figures and names, star names, horizon grid, targets, camera frame.
 import type { RotationMatrix } from 'astronomy-engine'
+import { BODY_PHOTO, RING_PHOTO } from './body-photos'
+import { SATURN_RING_RATIO, type SolarView } from './framing'
 import { altAzToHor, eqjVector, horToAltAz, rotate, type Vec3 } from './ephemeris'
 import { CONSTELLATIONS, STARS } from './star-catalog'
 import { clamp, limitingMagnitude } from './sky-variables'
@@ -28,7 +30,8 @@ export interface SceneBody {
   name: string
   alt: number
   az: number
-  mag: number
+  /** size, phase, tilt and brightness at the viewing time */
+  view: SolarView
 }
 
 export interface SceneTarget {
@@ -46,7 +49,7 @@ export interface SkyScene {
   eqjToHor: RotationMatrix
   horToGal: RotationMatrix
   sun: { alt: number; az: number }
-  moon: { alt: number; az: number; illumination: number }
+  moon: { alt: number; az: number; view: SolarView }
   planets: SceneBody[]
   targets: SceneTarget[]
   selectedId: string | null
@@ -227,14 +230,14 @@ const binOf = (bv: number) => clamp(Math.round(((bv + 0.3) / 2.3) * (BV_BINS - 1
 const BIN_RGB: RGB[] = Array.from({ length: BV_BINS }, (_, i) => bvToRgb(-0.3 + (i / (BV_BINS - 1)) * 2.3))
 const rgba = (c: RGB, a: number) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`
 
-const PLANET: Record<string, { color: RGB; diam: number }> = {
-  Mercury: { color: [232, 222, 205], diam: 7 },
-  Venus: { color: [255, 250, 232], diam: 25 },
-  Mars: { color: [255, 160, 110], diam: 9 },
-  Jupiter: { color: [250, 238, 215], diam: 42 },
-  Saturn: { color: [246, 226, 176], diam: 17 },
-  Uranus: { color: [175, 228, 235], diam: 3.6 },
-  Neptune: { color: [140, 170, 255], diam: 2.3 },
+const PLANET_COLOR: Record<string, RGB> = {
+  Mercury: [232, 222, 205],
+  Venus: [255, 250, 232],
+  Mars: [255, 160, 110],
+  Jupiter: [250, 238, 215],
+  Saturn: [246, 226, 176],
+  Uranus: [175, 228, 235],
+  Neptune: [140, 170, 255],
 }
 
 function makeCanvas(w: number, h: number) {
@@ -263,7 +266,9 @@ export class SkyRenderer {
   private segHits: SegHit[] = []
   private starSprites: HTMLCanvasElement[] = []
   private dsoSprites = new Map<string, HTMLCanvasElement>()
-  private moonTex: HTMLCanvasElement | null = null
+  private photos = new Map<string, HTMLCanvasElement[]>()
+  /** Called when a Moon or planet photo has loaded, so a still view can be drawn again. */
+  onPhoto: (() => void) | null = null
   // atmosphere cache
   private bufs = new Map<number, AtmoBuf>()
   private active: AtmoBuf | null = null
@@ -915,13 +920,10 @@ export class SkyRenderer {
     if (s.moon.alt > horizonAt(s.moon.az) - 0.3) {
       const p = this.project(altAzToHor(s.moon.alt, s.moon.az), b)
       if (p) {
-        const rad = Math.max(4.5, b.F * Math.tan(0.259 * DEG))
+        // True size once it is more than a few pixels across.
+        const rad = Math.max(4.5, b.F * Math.tan((s.moon.view.diameterArcsec / 7200) * DEG))
         const occl = 1 - this.cloudAt(p[0], p[1]) * 0.75
-        const sd = altAzToHor(s.sun.alt, s.sun.az)
-        const sx = sd[0] * b.r[0] + sd[1] * b.r[1] + sd[2] * b.r[2]
-        const sy = sd[0] * b.u[0] + sd[1] * b.u[1] + sd[2] * b.u[2]
-        const ang = Math.atan2(-sy, sx)
-        const k = s.moon.illumination
+        const k = s.moon.view.phaseFraction
         ctx.save()
         ctx.translate(p[0], p[1])
         // Glare halo (scales with phase).
@@ -932,26 +934,8 @@ export class SkyRenderer {
         ctx.fillStyle = halo
         ctx.fillRect(-rad * 6, -rad * 6, rad * 12, rad * 12)
         ctx.globalCompositeOperation = 'source-over'
-        // Disk with maria texture.
-        ctx.save()
-        ctx.beginPath()
-        ctx.arc(0, 0, rad, 0, Math.PI * 2)
-        ctx.clip()
-        ctx.globalAlpha = occl
-        ctx.drawImage(this.moonTexture(), -rad, -rad, rad * 2, rad * 2)
-        // Night side (earthshine ≈ 6 %), terminator from the true Sun direction.
-        ctx.rotate(ang)
-        ctx.fillStyle = 'rgba(7,9,15,0.94)'
-        ctx.beginPath()
-        ctx.arc(0, 0, rad + 1, 0, Math.PI * 2)
-        ctx.moveTo(0, -rad)
-        ctx.arc(0, 0, rad, -Math.PI / 2, Math.PI / 2, false)
-        const tx = rad * (1 - 2 * k)
-        ctx.ellipse(0, 0, Math.abs(tx), rad, 0, Math.PI / 2, -Math.PI / 2, tx > 0)
-        ctx.fill('evenodd')
         ctx.restore()
-        ctx.restore()
-        ctx.globalAlpha = 1
+        this.drawBody(s.moon.view, p[0], p[1], rad, this.northAngle(s.moon.view, p, s, b), [214, 212, 204], occl)
         this.hits.push({ id: 'moon', x: p[0], y: p[1], r: rad + 4 })
         this.label('Moon', p[0], p[1] + rad + 14, 0.85)
       }
@@ -965,9 +949,9 @@ export class SkyRenderer {
       if (!p || p[0] < -40 || p[0] > this.w + 40 || p[1] < -40 || p[1] > this.h + 40) continue
       const occl = 1 - this.cloudAt(p[0], p[1]) * 0.95
       if (occl < 0.05) continue
-      const info = PLANET[pl.name] ?? { color: [255, 248, 230] as RGB, diam: 5 }
-      const diskR = (info.diam / 2) * pxPerArcsec
-      const seen = clamp((plLimit - pl.mag) / 1.5, 0, 1)
+      const color = PLANET_COLOR[pl.name] ?? ([255, 248, 230] as RGB)
+      const diskR = (pl.view.diameterArcsec / 2) * pxPerArcsec
+      const seen = clamp((plLimit - pl.view.mag) / 1.5, 0, 1)
       if (seen <= 0.02) {
         // Too faint to see from here (e.g. Neptune by eye): mark where it is, draw nothing.
         this.hits.push({ id: pl.id, x: p[0], y: p[1], r: 12 })
@@ -975,21 +959,21 @@ export class SkyRenderer {
         continue
       }
       ctx.globalCompositeOperation = 'lighter'
-      const rc = clamp(1.4 + (1.5 - pl.mag) * 0.38, 0.8, 3.6)
+      const rc = clamp(1.4 + (1.5 - pl.view.mag) * 0.38, 0.8, 3.6)
       if (diskR < 3) {
         // Unresolved: a steady (non-twinkling) point, brighter than nearby stars.
         const S = rc * 18
         const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], S / 2)
         const pa = occl * seen
         g.addColorStop(0, `rgba(255,255,255,${pa})`)
-        g.addColorStop(0.08, rgba(info.color, pa))
-        g.addColorStop(0.2, rgba(info.color, 0.25 * pa))
-        g.addColorStop(1, rgba(info.color, 0))
+        g.addColorStop(0.08, rgba(color, pa))
+        g.addColorStop(0.2, rgba(color, 0.25 * pa))
+        g.addColorStop(1, rgba(color, 0))
         ctx.fillStyle = g
         ctx.fillRect(p[0] - S / 2, p[1] - S / 2, S, S)
       } else {
         ctx.globalCompositeOperation = 'source-over'
-        this.drawPlanetDisk(pl.name, p[0], p[1], diskR, info.color, occl)
+        this.drawBody(pl.view, p[0], p[1], diskR, this.northAngle(pl.view, p, s, b), color, occl)
       }
       ctx.globalCompositeOperation = 'source-over'
       this.hits.push({ id: pl.id, x: p[0], y: p[1], r: Math.max(12, diskR * 1.2) })
@@ -997,131 +981,92 @@ export class SkyRenderer {
     }
   }
 
-  private drawPlanetDisk(name: string, x: number, y: number, R: number, c: RGB, a: number) {
+  /** Canvas angle (radians, clockwise from +x) pointing to celestial north at a body drawn at `p`. */
+  private northAngle(v: SolarView, p: [number, number], s: SkyScene, b: Basis): number {
+    const at = (dec: number) => this.project(rotate(s.eqjToHor, eqjVector(v.ra, dec)), b)
+    // The body itself is drawn with refraction, so compare two unrefracted points instead.
+    const from = at(v.dec - 0.1)
+    const to = at(v.dec + 0.1)
+    return from && to ? Math.atan2(to[1] - from[1], to[0] - from[0]) : -Math.PI / 2
+  }
+
+  /** Photo disk of equatorial radius R at (x, y), turned to its real tilt, with phase and rings. */
+  private drawBody(v: SolarView, x: number, y: number, R: number, north: number, color: RGB, alpha: number) {
     const ctx = this.ctx
+    const photo = BODY_PHOTO[v.body]
     ctx.save()
     ctx.translate(x, y)
-    ctx.globalAlpha = a
-    const ringTilt = 0.09 // ring opening in late 2026 (nearly edge-on after the 2025 crossing)
-    if (name === 'Saturn') {
+    // East is counterclockwise from north on the sky: turn the body's own north pole to point up.
+    ctx.rotate(north + Math.PI / 2 - v.northPa * DEG)
+    ctx.globalAlpha = alpha
+    const ringR = R * SATURN_RING_RATIO
+    const open = v.ringTilt == null ? 0 : Math.max(0.012, Math.abs(Math.sin(v.ringTilt * DEG)))
+    const ring = (near: boolean) => {
+      const img = open ? this.photo(RING_PHOTO, ringR * 2) : null
+      if (!img) return
+      // The near half passes south of the centre when we see the rings' north face.
+      const south = near === (v.ringTilt ?? 0) >= 0
       ctx.save()
-      ctx.rotate(-0.42)
-      ctx.strokeStyle = 'rgba(214,196,152,0.75)'
-      ctx.lineWidth = R * 0.42
       ctx.beginPath()
-      ctx.ellipse(0, 0, R * 1.9, R * 1.9 * ringTilt + R * 0.04, 0, Math.PI, Math.PI * 2)
-      ctx.stroke()
+      ctx.rect(-ringR, south ? 0 : -ringR, ringR * 2, ringR)
+      ctx.clip()
+      ctx.drawImage(img, -ringR, -ringR * open, ringR * 2, ringR * 2 * open)
       ctx.restore()
     }
+    ring(false)
     ctx.save()
-    const flat = name === 'Jupiter' ? 0.935 : name === 'Saturn' ? 0.9 : 1
-    ctx.scale(1, flat)
+    ctx.scale(1, photo.flat)
     ctx.beginPath()
     ctx.arc(0, 0, R, 0, Math.PI * 2)
     ctx.clip()
-    const g = ctx.createRadialGradient(-R * 0.15, -R * 0.15, 0, 0, 0, R)
-    g.addColorStop(0, rgba(c, 1))
-    g.addColorStop(0.85, rgba([c[0] * 0.86, c[1] * 0.84, c[2] * 0.8], 1))
-    g.addColorStop(1, rgba([c[0] * 0.6, c[1] * 0.58, c[2] * 0.55], 1))
-    ctx.fillStyle = g
-    ctx.fillRect(-R, -R, R * 2, R * 2)
-    if (name === 'Jupiter' || name === 'Saturn') {
-      // Cloud belts (Jupiter: NEB/SEB dark brown; Saturn: subtle ochre bands).
-      const belts = name === 'Jupiter' ? [[-0.32, 0.13, 0.42], [0.2, 0.14, 0.45], [-0.62, 0.08, 0.25], [0.55, 0.08, 0.25]] : [[-0.25, 0.16, 0.18], [0.3, 0.12, 0.12]]
-      for (const [cy, hgt, op] of belts) {
-        ctx.fillStyle = `rgba(150,100,70,${op})`
-        ctx.fillRect(-R, R * (cy - hgt / 2), R * 2, R * hgt)
-      }
-      if (name === 'Jupiter') {
-        ctx.fillStyle = 'rgba(190,110,80,0.5)'
-        ctx.beginPath()
-        ctx.ellipse(R * 0.25, R * 0.34, R * 0.13, R * 0.07, 0, 0, Math.PI * 2)
-        ctx.fill()
-      }
-    } else if (name === 'Mars') {
-      ctx.fillStyle = 'rgba(120,60,40,0.45)'
-      for (const [mx, my, mr] of [[-0.2, 0.05, 0.3], [0.3, -0.1, 0.22], [0.05, 0.35, 0.18]]) {
-        ctx.beginPath()
-        ctx.ellipse(R * mx, R * my, R * mr, R * mr * 0.6, 0.4, 0, Math.PI * 2)
-        ctx.fill()
-      }
-      ctx.fillStyle = 'rgba(255,250,245,0.9)'
+    const img = this.photo(photo.src, R * 2)
+    if (img) ctx.drawImage(img, -R, -R, R * 2, R * 2)
+    else {
+      ctx.fillStyle = rgba(color, 1)
+      ctx.fillRect(-R, -R, R * 2, R * 2)
+    }
+    if (v.phaseFraction < 0.998) {
+      // Night side (a trace of earthshine), with the bright limb at its position angle.
+      ctx.rotate(-Math.PI / 2 - (v.brightLimbPa - v.northPa) * DEG)
+      const tx = 1 - 2 * v.phaseFraction
+      ctx.fillStyle = 'rgba(7,9,15,0.94)'
       ctx.beginPath()
-      ctx.ellipse(0, -R * 0.86, R * 0.36, R * 0.16, 0, 0, Math.PI * 2)
+      ctx.arc(0, 0, R + 1, -Math.PI / 2, Math.PI / 2, true)
+      ctx.ellipse(0, 0, Math.abs(tx) * R, R + 1, 0, Math.PI / 2, -Math.PI / 2, tx > 0)
       ctx.fill()
     }
     ctx.restore()
-    if (name === 'Saturn') {
-      // Front half of the rings crosses the globe.
-      ctx.rotate(-0.42)
-      ctx.strokeStyle = 'rgba(226,208,164,0.85)'
-      ctx.lineWidth = R * 0.42
-      ctx.beginPath()
-      ctx.ellipse(0, 0, R * 1.9, R * 1.9 * ringTilt + R * 0.04, 0, 0, Math.PI)
-      ctx.stroke()
-    }
+    ring(true)
     ctx.restore()
-    ctx.globalAlpha = 1
   }
 
-  /** Procedural full-Moon albedo map (maria at their true positions, Tycho & Copernicus rays). */
-  private moonTexture(): HTMLCanvasElement {
-    if (this.moonTex) return this.moonTex
-    const S = 256
-    const { c, ctx } = makeCanvas(S, S)
-    const img = ctx.createImageData(S, S)
-    const d = img.data
-    // [x, y, rx, ry] in disk units (x east-limb right as seen from the northern hemisphere, y north up).
-    const maria: [number, number, number, number][] = [
-      [-0.34, 0.47, 0.27, 0.22], // Imbrium
-      [0.2, 0.42, 0.16, 0.15], // Serenitatis
-      [0.38, 0.1, 0.21, 0.17], // Tranquillitatis
-      [0.74, 0.3, 0.11, 0.09], // Crisium
-      [0.64, -0.15, 0.13, 0.17], // Fecunditatis
-      [0.42, -0.27, 0.09, 0.09], // Nectaris
-      [-0.16, -0.36, 0.17, 0.13], // Nubium
-      [-0.62, 0.12, 0.27, 0.4], // Oceanus Procellarum
-      [-0.47, -0.4, 0.09, 0.08], // Humorum
-      [0.03, 0.22, 0.09, 0.06], // Vaporum
-      [-0.05, 0.78, 0.38, 0.06], // Frigoris
-      [-0.4, -0.16, 0.12, 0.1], // Cognitum
-    ]
-    const craters: [number, number, number][] = [
-      [-0.12, -0.74, 0.045], // Tycho
-      [-0.33, 0.17, 0.035], // Copernicus
-      [-0.72, 0.18, 0.025], // Aristarchus
-      [-0.5, 0.12, 0.02], // Kepler
-    ]
-    for (let j = 0; j < S; j++) {
-      for (let i = 0; i < S; i++) {
-        const x = ((i + 0.5) / S) * 2 - 1
-        const y = 1 - ((j + 0.5) / S) * 2
-        const r2 = x * x + y * y
-        let alb = 0.78 + 0.1 * fbm(x * 6 + 3, y * 6, 4)
-        let mar = 0
-        for (const [mx, my, rx, ry] of maria) {
-          const q = ((x - mx) / rx) ** 2 + ((y - my) / ry) ** 2
-          mar = Math.max(mar, smooth(1.35, 0.45, q + (fbm(x * 7, y * 7, 3) - 0.5) * 0.35))
+  /**
+   * A body photo at a size close to `px` CSS pixels (halved in steps, so small disks stay smooth), or
+   * null until it has loaded.
+   */
+  private photo(src: string, px: number): HTMLCanvasElement | null {
+    let levels = this.photos.get(src)
+    if (!levels) {
+      const list: HTMLCanvasElement[] = []
+      levels = list
+      this.photos.set(src, list)
+      const img = new Image()
+      img.onload = () => {
+        let from: CanvasImageSource = img
+        for (let n = img.naturalWidth; n >= 8; n = Math.floor(n / 2)) {
+          const { c, ctx } = makeCanvas(n, n)
+          ctx.drawImage(from, 0, 0, n, n)
+          list.push(c)
+          from = c
         }
-        alb -= mar * 0.3
-        for (const [cx, cy, cr] of craters) {
-          const dd = Math.hypot(x - cx, y - cy)
-          alb += 0.22 * Math.exp(-(dd * dd) / (cr * cr))
-          // Ray systems: faint bright streaks radiating outward.
-          const ang = Math.atan2(y - cy, x - cx)
-          alb += 0.06 * Math.exp(-dd / 0.35) * Math.pow(Math.max(0, Math.sin(ang * 9 + cx * 20)), 12) * (cr > 0.04 ? 1 : 0.4)
-        }
-        alb *= 0.82 + 0.18 * Math.sqrt(Math.max(0, 1 - r2)) // gentle limb darkening
-        const k = (j * S + i) * 4
-        d[k] = clamp(alb * 246, 0, 255)
-        d[k + 1] = clamp(alb * 244, 0, 255)
-        d[k + 2] = clamp(alb * 236, 0, 255)
-        d[k + 3] = 255
+        this.onPhoto?.()
       }
+      img.src = src
     }
-    ctx.putImageData(img, 0, 0)
-    this.moonTex = c
-    return c
+    const need = px * this.dpr
+    let best: HTMLCanvasElement | null = null
+    for (const c of levels) if (!best || c.width >= need) best = c
+    return best
   }
 
   private label(text: string, x: number, y: number, alpha: number, align: CanvasTextAlign = 'center', strong = false, color: RGB = [196, 210, 240], size = 11, spacing = 0) {
@@ -1145,7 +1090,7 @@ export class SkyRenderer {
     const ctx = this.ctx
     const v = s.variables
     const lp = (v.lightPollutionLevel - 1) / 9
-    const moonG = s.moon.alt > 0 ? ((v.moonGlowLevel - 1) / 9) * s.moon.illumination : 0
+    const moonG = s.moon.alt > 0 ? ((v.moonGlowLevel - 1) / 9) * s.moon.view.phaseFraction : 0
     const tw = smooth(-18, -4, s.sun.alt)
     const amb = 3 + lp * 10 + moonG * 14 + tw * 16
     const fov = this.fovDeg(b)

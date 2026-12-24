@@ -74,6 +74,9 @@ export function SkyView({
       return
     }
     rendererRef.current = r
+    r.onPhoto = () => {
+      dirty.current = true
+    }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
     const fit = () => {
       r.resize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio || 1)

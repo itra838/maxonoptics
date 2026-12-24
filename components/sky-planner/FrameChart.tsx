@@ -2,15 +2,15 @@
 // Our own framing chart, used where survey photos can't help: wide fields (constellations, star
 // patterns, camera-lens framing), anywhere the photo surveys don't cover, and the Moon and planets,
 // which move against the stars. Catalogue stars to V 6.5, constellation figures, the user's frame
-// (rotated), mosaic panels, and Solar System bodies at true apparent size with phase, Saturn's
-// rings and Jupiter's moons. North up, east left, as seen facing the sky.
+// (rotated), mosaic panels, and photos of Solar System bodies at true apparent size with phase,
+// Saturn's rings and Jupiter's moons. North up, east left, as seen facing the sky.
 import { useMemo, useState } from 'react'
 import { Minus, Plus, RotateCcw } from 'lucide-react'
 import type { Panel, SolarView } from '@/lib/astronomy/framing'
-import { SATURN_RING_RATIO } from '@/lib/astronomy/framing'
 import type { Poly } from '@/lib/astronomy/sky-index'
 import { STARS } from '@/lib/astronomy/star-catalog'
 import { frameCorners } from '@/lib/astronomy/visibility'
+import { BodyDisk } from './BodyDisk'
 import { useIsPhone } from './use-media'
 
 const D = Math.PI / 180
@@ -24,32 +24,6 @@ function tint(bv: number): string {
   if (bv < 0.8) return '#fff0cf'
   if (bv < 1.4) return '#ffd9a4'
   return '#ffbd86'
-}
-
-/** A Moon or planet disk centred on the origin: phase from the bright-limb angle, Saturn's rings. */
-function Disk({ body, r }: { body: SolarView; r: number }) {
-  // Lit part, built with the bright limb pointing along +x, then turned to its position angle.
-  const kf = body.phaseFraction
-  const pts: string[] = []
-  for (let t = -90; t <= 90; t += 6) pts.push(`${(r * Math.cos(t * D)).toFixed(2)},${(r * Math.sin(t * D)).toFixed(2)}`)
-  for (let t = 90; t >= -90; t -= 6) pts.push(`${(-(2 * kf - 1) * r * Math.cos(t * D)).toFixed(2)},${(r * Math.sin(t * D)).toFixed(2)}`)
-  const chi = body.brightLimbPa * D
-  // On screen, north is up (−y) and east is left (−x).
-  const angle = Math.atan2(-Math.cos(chi), -Math.sin(chi)) / D
-  const ring = body.ringTilt != null ? { rx: r * SATURN_RING_RATIO, ry: Math.max(0.6, r * SATURN_RING_RATIO * Math.abs(Math.sin(body.ringTilt * D))) } : null
-  const sw = Math.max(1, r * 0.35)
-  return (
-    <>
-      {ring && <ellipse rx={ring.rx} ry={ring.ry} fill="none" stroke="#d8c9a0" strokeWidth={sw} opacity="0.8" />}
-      <circle r={r} fill="#2a2d36" />
-      <polygon points={pts.join(' ')} fill={body.body === 'Mars' ? '#e2a27a' : body.body === 'Moon' ? '#e9e6dc' : '#f1e6c8'} transform={`rotate(${angle})`} />
-      {ring && (
-        // The near half of the rings passes in front of the globe: south of it when we see the rings'
-        // north face (positive tilt), north of it otherwise.
-        <path d={`M ${-ring.rx} 0 A ${ring.rx} ${ring.ry} 0 0 ${(body.ringTilt ?? 0) >= 0 ? 0 : 1} ${ring.rx} 0`} fill="none" stroke="#d8c9a0" strokeWidth={sw} opacity="0.9" />
-      )}
-    </>
-  )
 }
 
 export type Orientation = 'sky' | 'mirror' | 'inverted'
@@ -216,7 +190,7 @@ export function FrameChart({
               ),
             )}
             <g transform={`translate(${W / 2} ${H / 2})`}>
-              <Disk body={body!} r={bodyEl.r} />
+              <BodyDisk body={body!} r={bodyEl.r} />
             </g>
           </g>
         )}
@@ -239,7 +213,7 @@ export function FrameChart({
           <g transform={`translate(${W - 14 - 156 * (u > 1 ? 1.5 : 1)} ${H - 14 - 156 * (u > 1 ? 1.5 : 1)}) scale(${u > 1 ? 1.5 : 1})`}>
             <rect width="156" height="156" rx="10" fill="rgba(6,9,19,0.85)" stroke="rgba(120,150,220,0.35)" />
             <g transform={`translate(78 74) ${orient === 'mirror' ? 'scale(-1 1)' : orient === 'inverted' ? 'rotate(180)' : ''}`}>
-              <Disk body={body} r={body.ringTilt != null ? 26 : 44} />
+              <BodyDisk body={body} r={body.ringTilt != null ? 26 : 44} />
             </g>
             <text x="78" y="148" textAnchor="middle" fontSize={u > 1 ? 16 : 11} fill="rgba(190,205,240,0.8)" fontFamily="system-ui, sans-serif">
               {u > 1 ? 'Enlarged' : 'Disk enlarged'} · {body.diameterArcsec.toFixed(1)}″

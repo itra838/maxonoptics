@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { BODY_PHOTO, RING_PHOTO } from '@/lib/astronomy/body-photos'
 import { makeObserver } from '@/lib/astronomy/ephemeris'
-import { defaultFrame, frameOptions, lensField, mosaicPanels, rotationLimitSec, solarView } from '@/lib/astronomy/framing'
+import { defaultFrame, frameOptions, lensField, moonTooBig, mosaicPanels, rotationLimitSec, solarView } from '@/lib/astronomy/framing'
 import { computeOptics } from '@/lib/astronomy/optics'
 import { planSubject } from '@/lib/astronomy/plan-subject'
 import type { Hardware } from '@/lib/astronomy/types'
@@ -31,6 +33,39 @@ describe('solarView', () => {
     expect(v.phaseFraction).toBeLessThan(0.2)
     expect(v.brightLimbPa).toBeGreaterThan(200)
     expect(v.brightLimbPa).toBeLessThan(320)
+  })
+})
+
+describe('Moon and planet photos', () => {
+  const size = (file: string) => {
+    // Extended WebP header: canvas width and height minus one, 24 bits each.
+    const b = readFileSync(`public${file}`)
+    expect(b.toString('latin1', 12, 16)).toBe('VP8X')
+    return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1]
+  }
+  it('has a square, transparent photo, a credit and a source for every body', () => {
+    for (const [name, p] of Object.entries(BODY_PHOTO)) {
+      const [w, h] = size(p.src)
+      expect(w, name).toBe(h)
+      expect(p.credit).toMatch(/NASA/)
+      expect(p.source).toMatch(/^https:\/\/images\.nasa\.gov\/details\/\w+$/)
+    }
+    const [w, h] = size(RING_PHOTO)
+    expect(w).toBe(h)
+  })
+  it('gives the tilt of each body’s north pole on the sky', () => {
+    // The Moon's axis stays within about 25° of celestial north; Uranus lies on its side.
+    for (const day of ['2026-01-05', '2026-04-12', '2026-08-20', '2026-12-24']) expect(Math.abs(solarView('Moon', new Date(`${day}T05:00:00Z`), obs).northPa)).toBeLessThan(26)
+    expect(Math.abs(solarView('Uranus', new Date('2026-12-24T05:00:00Z'), obs).northPa)).toBeGreaterThan(60)
+  })
+  it('says when the Moon truly does not fit, and what would show it all', () => {
+    const v = solarView('Moon', new Date('2026-12-24T05:00:00Z'), obs).diameterArcsec // 34′
+    expect(moonTooBig(v, { w: 1.5, h: 1.5, circular: false, focalMm: 430 }, 0)).toBeNull()
+    const s = moonTooBig(v, { w: 0.319, h: 0.319, circular: false, focalMm: 2032 }, 0)!
+    expect(s).toMatch(/really is wider/)
+    const mm = Number(/about (\d+) mm/.exec(s)![1])
+    expect((0.319 * 2032) / mm).toBeGreaterThan(v / 3600)
+    expect(moonTooBig(v, { w: 0.3, h: 0.3, circular: true, focalMm: 1200 }, 6)).toMatch(/eyepiece of about 14 mm/)
   })
 })
 
