@@ -147,6 +147,8 @@ export function SkyView({
     let down: { x: number; y: number; t: number; moved: boolean } | null = null
     let pinch: { d: number; fov: number } | null = null
     let lastMove = { x: 0, y: 0, t: 0 }
+    // A finger wobbles more than a mouse, so a tap may drift further and still count.
+    const slop = (e: PointerEvent) => (e.pointerType === 'touch' ? 10 : 4)
 
     const onDown = (e: PointerEvent) => {
       el.setPointerCapture(e.pointerId)
@@ -176,7 +178,7 @@ export function SkyView({
       if (pts.size !== 1 || !down) return
       const dx = e.clientX - prev.x
       const dy = e.clientY - prev.y
-      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) down.moved = true
+      if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > slop(e)) down.moved = true
       const d = screenDelta(cam.current, el.clientHeight, dx, dy)
       cam.current.az += d.daz
       cam.current.alt = clampAlt(cam.current.alt + d.dalt)

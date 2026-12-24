@@ -156,6 +156,15 @@ export function SkySearch({
     const d = ref.current
     if (d && !d.open) d.showModal()
   }, [])
+  // A phone's keyboard covers the page without resizing it: keep the whole list above it.
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const fit = () => ref.current?.style.setProperty('--sp-visible-h', `${Math.round(vv.height)}px`)
+    fit()
+    vv.addEventListener('resize', fit)
+    return () => vv.removeEventListener('resize', fit)
+  }, [])
   // The full NGC/IC list loads in the background the first time search opens.
   const [ngc, setNgc] = useState<Entry[] | null>(NGC_ENTRIES)
   const [ngcFailed, setNgcFailed] = useState(false)
@@ -228,7 +237,7 @@ export function SkySearch({
       aria-label="Search the sky"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && close()}
-      className="sp-sheet mx-auto mt-[8vh] mb-auto flex max-h-[min(640px,84dvh)] w-[min(560px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)] [&:not([open])]:hidden"
+      className="sp-sheet sp-sheet-search mx-auto mb-auto flex w-[min(560px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)] [&:not([open])]:hidden"
     >
       <div className="flex items-center gap-2 border-b border-[var(--sp-border)] px-3">
         <Search className="size-4 shrink-0 text-[var(--sp-text-3)]" aria-hidden />
@@ -251,15 +260,15 @@ export function SkySearch({
               go(results[active])
             }
           }}
-          placeholder="Star, constellation, M42, Saturn, or RA Dec…"
+          placeholder="Vega, Orion, M42, RA Dec…"
           aria-label="Search stars, constellations, patterns, deep-sky objects and planets"
           role="combobox"
           aria-expanded="true"
           aria-controls="sp-search-list"
           aria-activedescendant={results[active] ? `sp-sr-${active}` : undefined}
-          className="h-12 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-[var(--sp-text-3)]"
+          className="sp-search-input h-12 min-w-0 flex-1 bg-transparent text-[15px] outline-none pointer-coarse:text-[16px] placeholder:text-[var(--sp-text-3)]"
         />
-        <button type="button" onClick={close} aria-label="Close search" className="sp-btn sp-btn-sm !size-8 !p-0">
+        <button type="button" onClick={close} aria-label="Close search" className="sp-btn sp-btn-icon">
           <X className="size-4" aria-hidden />
         </button>
       </div>
@@ -274,7 +283,7 @@ export function SkySearch({
         {!query && tab === 'deep' && ngc && <span className="text-[12px] text-[var(--sp-text-3)]">Listing objects to mag 9. Type a name or number to search all {ngc.length.toLocaleString('en-US')}.</span>}
         {!ngc && !ngcFailed && <span className="text-[12px] text-[var(--sp-text-3)]">Loading 12,000+ NGC and IC objects…</span>}
         {ngcFailed && <span className="text-[12px] text-[var(--sp-text-3)]">The full NGC/IC list didn’t load; the main targets are still here.</span>}
-        <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-[12px] text-[var(--sp-text-2)]">
+        <label className="ml-auto flex cursor-pointer items-center pointer-coarse:min-h-9 gap-1.5 text-[12px] text-[var(--sp-text-2)]">
           <input type="checkbox" checked={upOnly} onChange={(e) => (setUpOnly(e.target.checked), setActive(0))} className="accent-[var(--sp-accent)]" />
           Up now only
         </label>
@@ -295,7 +304,7 @@ export function SkySearch({
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13.5px] font-medium">{e.name}</span>
-                <span className="block truncate text-[11.5px] text-[var(--sp-text-3)]">{e.detail}</span>
+                <span className="block text-[11.5px] text-[var(--sp-text-3)]">{e.detail}</span>
               </span>
               <span className="sp-num shrink-0 text-[11.5px]" style={{ color: alt > 0 ? 'var(--sp-good)' : 'var(--sp-text-3)' }}>
                 {alt > 0 ? `Up ${Math.round(alt)}°` : 'Below horizon'}

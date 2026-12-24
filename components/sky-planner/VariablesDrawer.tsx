@@ -42,21 +42,21 @@ export function VariablesDrawer({
       aria-label="Sky simulator variables"
       data-open={open}
       inert={!open}
-      className="sp-drawer absolute right-3 bottom-3 left-3 z-20 max-h-[78%] overflow-y-auto rounded-xl border border-[var(--sp-border-strong)] bg-[color-mix(in_srgb,var(--sp-panel)_94%,transparent)] p-4 shadow-[0_18px_40px_-12px_rgb(0_0_0_/_0.8)] backdrop-blur-md md:top-14 md:bottom-3 md:left-auto md:max-h-none md:w-[320px]"
+      className="sp-drawer absolute right-3 bottom-3 left-3 z-20 max-h-[60%] overflow-y-auto overscroll-contain rounded-xl border border-[var(--sp-border-strong)] bg-[color-mix(in_srgb,var(--sp-panel)_94%,transparent)] px-4 pb-4 shadow-[0_18px_40px_-12px_rgb(0_0_0_/_0.8)] backdrop-blur-md md:top-14 md:bottom-3 md:left-auto md:max-h-none md:w-[320px]"
     >
-      <div className="flex items-center justify-between">
+      <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between bg-[var(--sp-panel)] px-4 pt-3 pb-1">
         <h2 className="text-[14px] font-semibold">Sky simulator</h2>
         <div className="flex items-center gap-1">
           <button type="button" className="sp-btn sp-btn-ghost sp-btn-sm" onClick={onReset} disabled={!changed}>
             <RotateCcw className="size-3.5" aria-hidden />
             Live values
           </button>
-          <button type="button" className="sp-btn sp-btn-ghost sp-btn-sm px-2" onClick={onClose} aria-label="Close simulator">
+          <button type="button" className="sp-btn sp-btn-ghost sp-btn-icon" onClick={onClose} aria-label="Close simulator">
             <X className="size-4" aria-hidden />
           </button>
         </div>
       </div>
-      <p className="mt-1 text-[12px] text-[var(--sp-text-3)]">Each scale runs 1–10 and redraws the sky instantly. Target ranking follows.</p>
+      <p className="mt-1 text-[12px] text-[var(--sp-text-3)] max-md:hidden">Each scale runs 1–10 and redraws the sky instantly. Target ranking follows.</p>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         {PRESETS.map((p) => (

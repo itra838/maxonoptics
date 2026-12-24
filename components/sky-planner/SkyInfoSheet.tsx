@@ -319,11 +319,14 @@ export function SkyInfoSheet({
       onClick={(e) => e.target === e.currentTarget && close()}
       className="sp-sheet m-auto max-h-[calc(100dvh-24px)] w-[min(460px,calc(100vw-24px))] overflow-x-hidden overflow-y-auto rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)]"
     >
-      <div className="relative aspect-[2/1] w-full overflow-hidden bg-[var(--sp-panel-2)]">
-        <MiniSkyChart ra={subject.chart.ra} dec={subject.chart.dec} fieldDeg={subject.chart.field} lines={subject.chart.lines} ring={subject.chart.ring} label={`Star chart of ${subject.title}`} />
-        <button type="button" onClick={close} aria-label="Close" className="sp-btn sp-btn-sm absolute top-3 right-3 !size-8 !p-0 backdrop-blur-md">
+      {/* Sticks to the top, so a long card can always be closed. */}
+      <div className="sticky top-0 z-10 flex h-0 justify-end">
+        <button type="button" onClick={close} aria-label="Close" className="sp-btn sp-btn-icon mt-3 mr-3 shrink-0 backdrop-blur-md">
           <X className="size-4" aria-hidden />
         </button>
+      </div>
+      <div className="relative aspect-[2/1] w-full overflow-hidden bg-[var(--sp-panel-2)]">
+        <MiniSkyChart ra={subject.chart.ra} dec={subject.chart.dec} fieldDeg={subject.chart.field} lines={subject.chart.lines} ring={subject.chart.ring} label={`Star chart of ${subject.title}`} />
       </div>
 
       <div className="p-4 sm:p-5">
@@ -381,7 +384,7 @@ export function SkyInfoSheet({
           </Section>
         )}
 
-        <div className="mt-5 flex items-center justify-between gap-2">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-2 gap-y-3 max-sm:flex-row-reverse">
           {info ? (
             <a href={info.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] text-[var(--sp-text-3)] underline-offset-2 hover:text-[var(--sp-text-2)] hover:underline">
               Wikipedia (CC BY-SA) <ExternalLink className="size-3" aria-hidden />
@@ -389,7 +392,7 @@ export function SkyInfoSheet({
           ) : (
             <span className="text-[11px] text-[var(--sp-text-3)]">Catalogue: d3-celestial / Hipparcos</span>
           )}
-          <span className="flex gap-2">
+          <span className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
             <button
               type="button"
               className="sp-btn sp-btn-sm"

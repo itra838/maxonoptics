@@ -11,7 +11,7 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
     <div className="min-w-0">
       <dt className="sp-label truncate">{label}</dt>
       <dd className="sp-num mt-0.5 truncate text-[15px] font-medium">{value}</dd>
-      {note && <dd className="truncate text-[11px] text-[var(--sp-text-3)]">{note}</dd>}
+      {note && <dd className="text-[11px] sm:truncate text-[var(--sp-text-3)]">{note}</dd>}
     </div>
   )
 }
@@ -49,10 +49,10 @@ export function TargetDetail({
     <section aria-labelledby="sp-detail-h" className="sp-panel p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="sp-detail-h" className="truncate text-[18px] font-semibold tracking-[-0.01em]">
+          <h2 id="sp-detail-h" className="text-[18px] sm:truncate font-semibold tracking-[-0.01em]">
             {target.name}
           </h2>
-          <p className="truncate text-[13px] text-[var(--sp-text-2)]">
+          <p className="text-[13px] text-pretty text-[var(--sp-text-2)]">
             {target.type === 'moon' ? 'Earth’s satellite' : (target.label ?? TYPE_LABEL[target.type])}
             {target.constellation ? ` in ${CONSTELLATION_FACTS.get(target.constellation)?.name ?? target.constellation}` : ''}
             {!solar && target.name !== displayId(target.id) ? ` · ${displayId(target.id)}` : ''}
@@ -63,10 +63,10 @@ export function TargetDetail({
             <Frame className="size-3.5" aria-hidden />
             Plan
           </button>
-          <button type="button" className="sp-btn sp-btn-sm !w-8 !px-0" onClick={onAbout} aria-label="About this object" title="About">
+          <button type="button" className="sp-btn sp-btn-icon" onClick={onAbout} aria-label="About this object" title="About">
             <Info className="size-3.5" aria-hidden />
           </button>
-          <button type="button" className="sp-btn sp-btn-sm !w-8 !px-0" onClick={onCenter} disabled={target.altNow < -5} aria-label="Center in the sky view" title="Center in sky">
+          <button type="button" className="sp-btn sp-btn-icon" onClick={onCenter} disabled={target.altNow < -5} aria-label="Center in the sky view" title="Center in sky">
             <Crosshair className="size-3.5" aria-hidden />
           </button>
         </div>

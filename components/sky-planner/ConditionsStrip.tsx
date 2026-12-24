@@ -24,7 +24,7 @@ export function MoonGlyph({ illumination, waxing, size = 28 }: { illumination: n
 
 function Cell({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 px-4 py-3 [&_div]:truncate">
+    <div className="min-w-0 px-3 py-3 min-[380px]:px-4 sm:[&_div]:truncate">
       <div className="sp-label flex items-center gap-1.5">
         {icon}
         {label}
@@ -85,7 +85,7 @@ export function ConditionsStrip({
     <section aria-label="Tonight’s conditions" data-tour="conditions" className="sp-panel grid grid-cols-[minmax(0,1fr)] overflow-hidden xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <div className="grid grid-cols-2 divide-[var(--sp-border)] sm:grid-cols-4 sm:divide-x">
         <Cell icon={<Sunset className="size-3.5" aria-hidden />} label={darkLabel}>
-          <div className="sp-num text-[15px] font-medium">
+          <div className="sp-num text-[14px] font-medium whitespace-nowrap min-[380px]:text-[15px]">
             {formatTime(w.darkStart, tz)}–{formatTime(w.darkEnd, tz)}
           </div>
           <div className="sp-num text-[12px] text-[var(--sp-text-3)]">
@@ -145,13 +145,14 @@ export function ConditionsStrip({
           </span>
         </div>
         <div className="overflow-x-auto">
-          <table className="sp-num w-full min-w-[420px] border-separate border-spacing-[2px] text-[10px]">
+          <table className="sp-num w-full table-fixed border-separate sm:min-w-[420px] sm:table-auto border-spacing-[2px] text-[10px]">
             <thead>
               <tr>
-                <th className="w-[66px]" />
-                {hours.map((h) => (
-                  <th key={h.t.getTime()} scope="col" className="font-normal text-[var(--sp-text-3)]">
-                    {formatTime(h.t, tz).replace(':00', '').replace(' ', '')}
+                <th className="w-[50px] sm:w-[66px]" />
+                {hours.map((h, i) => (
+                  <th key={h.t.getTime()} scope="col" className="p-0 font-normal whitespace-nowrap text-[var(--sp-text-3)] sm:p-px">
+                    {/* Phones fit the whole night, so only every third hour has room for its label. */}
+                    <span className={i % 3 === 1 && i < hours.length - 1 ? '-mx-4 inline-block sm:mx-0' : 'sr-only sm:not-sr-only'}>{formatTime(h.t, tz).replace(':00', '').replace(' ', '')}</span>
                   </th>
                 ))}
               </tr>
@@ -170,7 +171,7 @@ export function ConditionsStrip({
                           className="flex h-[15px] items-center justify-center gap-1 overflow-hidden rounded-[3px] border border-[color-mix(in_srgb,var(--sp-warn)_45%,transparent)] bg-[color-mix(in_srgb,var(--sp-warn)_12%,transparent)] text-[9.5px] font-medium whitespace-nowrap text-[var(--sp-warn)]"
                         >
                           <CloudOff className="size-2.5 shrink-0" aria-hidden />
-                          {r.len >= 3 ? 'Too cloudy' : <span className="sr-only">Too cloudy</span>}
+                          <span className={r.len >= 6 ? undefined : r.len >= 3 ? 'sr-only sm:not-sr-only' : 'sr-only'}>Too cloudy</span>
                         </div>
                       </td>
                     ) : (
@@ -199,7 +200,7 @@ export function ConditionsStrip({
                           type="button"
                           onClick={() => onPickHour(h.t)}
                           aria-label={`${formatTime(h.t, tz)}: ${desc(h) || 'no data'}${tooCloudy(h) ? ', too cloudy to observe' : ''}`}
-                          className="block h-4 w-full rounded-[3px] transition-[outline-color] duration-150"
+                          className="block h-4 w-full rounded-[3px] pointer-coarse:h-[22px] transition-[outline-color] duration-150"
                           style={{
                             background: v == null ? 'repeating-linear-gradient(135deg, var(--sp-panel-2) 0 3px, transparent 3px 6px)' : tone(v),
                             outline: current ? '1.5px solid var(--sp-text)' : '1.5px solid transparent',

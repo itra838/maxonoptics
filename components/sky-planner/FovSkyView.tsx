@@ -219,7 +219,7 @@ export function FovSkyView({
   return (
     <div
       ref={wrap}
-      className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-[var(--sp-border)] bg-black [&:fullscreen]:aspect-auto [&:fullscreen]:rounded-none"
+      className="relative isolate aspect-[4/3] w-full overflow-hidden rounded-xl border border-[var(--sp-border)] bg-black [&:fullscreen]:aspect-auto [&:fullscreen]:rounded-none"
     >
       <div
         ref={host}
@@ -261,21 +261,24 @@ export function FovSkyView({
                 act: "center" as const,
               },
               { icon: Expand, label: "Full screen", act: "full" as const },
-            ].map(({ icon: Icon, label, act }) => (
+            ]
+              // iPhones can't show part of a page full screen.
+              .filter(({ act }) => act !== "full" || document.fullscreenEnabled)
+              .map(({ icon: Icon, label, act }) => (
               <button
                 key={label}
                 type="button"
                 onClick={() => control(act)}
                 aria-label={label}
                 title={label}
-                className="sp-btn sp-btn-sm !size-8 !p-0 backdrop-blur-md"
+                className="sp-btn sp-btn-icon backdrop-blur-md"
               >
                 <Icon className="size-3.5" aria-hidden />
               </button>
             ))}
           </div>
           {frame && (
-            <span className="pointer-events-none absolute top-2 left-2 max-w-[70%] truncate rounded-md bg-black/55 px-2 py-1 text-[11px] text-[#cfe0ff] backdrop-blur-sm">
+            <span className="pointer-events-none absolute top-2 left-2 max-w-[calc(100%-64px)] rounded-md sm:max-w-[70%] sm:truncate bg-black/55 px-2 py-1 text-[11px] text-[#cfe0ff] backdrop-blur-sm">
               {frameLabel}
             </span>
           )}

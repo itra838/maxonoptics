@@ -309,7 +309,7 @@ export function TargetPlanner({
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
       className="sp-sheet m-auto w-[min(1040px,calc(100vw-24px))] rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)]"
     >
-      <header className="flex items-start justify-between gap-3 border-b border-[var(--sp-border)] px-4 py-3 sm:px-5">
+      <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[var(--sp-border)] bg-[var(--sp-panel)] px-4 py-3 sm:px-5">
         <div className="min-w-0">
           <h2
             id="sp-plan-title"
@@ -317,7 +317,7 @@ export function TargetPlanner({
           >
             Frame {subject.name}
           </h2>
-          <p className="truncate text-[12.5px] text-[var(--sp-text-3)]">
+          <p className="text-[12.5px] sm:truncate text-[var(--sp-text-3)]">
             {subject.subtitle}
             {ra != null && dec != null
               ? ` · RA ${fmtRa(ra)} · Dec ${fmtDec(dec)}${body ? ` at ${formatTime(viewingTime, tz)}` : ""}`
@@ -328,7 +328,7 @@ export function TargetPlanner({
           type="button"
           onClick={() => ref.current?.close()}
           aria-label="Close"
-          className="sp-btn sp-btn-sm !size-8 shrink-0 !p-0"
+          className="sp-btn sp-btn-icon shrink-0"
         >
           <X className="size-4" aria-hidden />
         </button>
@@ -351,7 +351,7 @@ export function TargetPlanner({
                 panels={showMosaic ? panels : undefined}
               />
               <p className="mt-1.5 text-[11px] text-[var(--sp-text-3)]">
-                Drag to pan, scroll to zoom. Imagery: {SURVEYS[survey].credit},
+                Drag to pan, scroll or pinch to zoom. Imagery: {SURVEYS[survey].credit},
                 via CDS Aladin Lite v{ALADIN_VERSION}.
               </p>
             </>
@@ -422,7 +422,7 @@ export function TargetPlanner({
 
           {eyepieceView && (
             <div className="mt-2.5">
-              <span className="sp-label">Show it as seen</span>
+              <span className="sp-label block">Show it as seen</span>
               <div className="sp-seg mt-1 flex-wrap" role="radiogroup" aria-label="View orientation">
                 {(
                   [
@@ -580,7 +580,7 @@ export function TargetPlanner({
 
           {view === "photo" && availableSurveys.length > 1 && (
             <div className="mt-3">
-              <span className="sp-label">Survey</span>
+              <span className="sp-label block">Survey</span>
               <div
                 className="sp-seg mt-1 flex-wrap"
                 role="radiogroup"
@@ -679,7 +679,13 @@ export function TargetPlanner({
               ) : (
                 <Copy className="size-3.5" aria-hidden />
               )}
-              {copied ? "Copied" : "Copy coordinates for your mount or capture app"}
+              {copied ? (
+                "Copied"
+              ) : (
+                <span>
+                  Copy coordinates<span className="max-sm:hidden"> for your mount or capture app</span>
+                </span>
+              )}
             </button>
           )}
         </div>

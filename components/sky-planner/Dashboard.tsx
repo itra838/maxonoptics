@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Layers, MapPin, Pencil, RotateCcw, Search, SlidersHorizontal } from 'lucide-react'
 import { defaultViewingTime, eqjVector, horToAltAz, makeObserver, rotate } from '@/lib/astronomy/ephemeris'
 import { ASTERISMS, CONSTELLATION_FACTS, starFacts } from '@/lib/astronomy/sky-index'
@@ -28,21 +28,9 @@ import { SkyView, type SkyViewHandle } from './SkyView'
 import { TargetDetail } from './TargetDetail'
 import { TargetsPanel } from './TargetsPanel'
 import { VariablesDrawer } from './VariablesDrawer'
+import { useMedia } from './use-media'
 
 const STEP = 10 * 60000
-
-const LG = '(min-width: 1024px)'
-function useIsDesktop(): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia(LG)
-      m.addEventListener('change', cb)
-      return () => m.removeEventListener('change', cb)
-    },
-    () => window.matchMedia(LG).matches,
-    () => true,
-  )
-}
 
 export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit: () => void }) {
   const { location, hardware } = profile
@@ -85,7 +73,8 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   const tourSeen = useTourSeen()
   const [tourOpen, setTourOpen] = useState(false)
   const skyRef = useRef<SkyViewHandle>(null)
-  const desktop = useIsDesktop()
+  const skySection = useRef<HTMLElement>(null)
+  const desktop = useMedia('(min-width: 1024px)', true)
 
   // The full NGC/IC catalogue loads after the page, then joins the lists, the sky and the cards.
   const [ngcList, setNgcList] = useState<readonly DeepSkyObject[] | undefined>(undefined)
@@ -298,6 +287,15 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   const pick = (t: ScoredTarget) => {
     setSelectedId(t.id)
     if (t.altNow > -5) skyRef.current?.lookAt(t.altNow, t.azNow, fovFor(t))
+    // In the one-column layout the sky and the details are far above the list, so open the card.
+    if (!desktop) setSheetId(t.id)
+  }
+  /** "Center in sky": in the one-column layout the sky may be scrolled away, so bring it back. */
+  const showSky = () => {
+    if (desktop) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // After the card has closed: the page can't scroll while one is open.
+    requestAnimationFrame(() => skySection.current?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }))
   }
 
   const w = model.window
@@ -313,7 +311,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
         </h1>
         <div className="flex min-w-[200px] flex-1 items-center gap-2 text-[13px] text-[var(--sp-text-2)]">
           <MapPin className="size-3.5 shrink-0" aria-hidden />
-          <span className="truncate">{location.label}</span>
+          <span className="min-w-0 sm:truncate">{location.label}</span>
           <span className="text-[var(--sp-text-3)]" aria-hidden>
             ·
           </span>
@@ -321,9 +319,9 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           <span className="hidden truncate text-[var(--sp-text-3)] md:inline">· {hardware.label}</span>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" className="sp-btn" onClick={() => setTourOpen(true)} aria-label="Replay the guide" data-tour="replay">
+          <button type="button" className="sp-btn" onClick={() => setTourOpen(true)} data-tour="replay">
             <RotateCcw className="size-3.5" aria-hidden />
-            <span className="hidden sm:inline">Replay guide</span>
+            Replay guide
           </button>
           <button type="button" className="sp-btn" onClick={onEdit} data-tour="edit">
             <Pencil className="size-3.5" aria-hidden />
@@ -348,9 +346,9 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-3">
-          <section aria-label="Sky view" data-tour="sky" className="sp-panel relative h-[62vh] min-h-[360px] overflow-clip p-0 lg:h-[calc(100dvh-366px)] lg:min-h-[480px]">
+          <section ref={skySection} aria-label="Sky view" data-tour="sky" className="sp-panel relative h-[62svh] min-h-[min(360px,78svh)] overflow-clip p-0 lg:h-[calc(100dvh-366px)] lg:min-h-[480px]">
             <SkyView ref={skyRef} scene={scene} onPick={(id) => (id ? openAny(id) : setMarkId(null))} />
-            <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+            <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
               <div className="sp-num pointer-events-auto rounded-lg bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] px-2.5 py-1.5 text-[12px] whitespace-nowrap backdrop-blur-sm">
                 <span className="font-medium text-[var(--sp-text)]">{formatDate(viewingTime, tz)}</span>
                 <span className="text-[var(--sp-text-2)]"> · {formatTime(viewingTime, tz)}</span>
@@ -364,9 +362,9 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
                   <Layers className="size-3.5" aria-hidden />
                   <span className="hidden sm:inline">Constellations</span>
                 </button>
-                <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-expanded={drawer} aria-controls="sp-variables" data-tour="simulator" onClick={() => setDrawer((d) => !d)} style={Object.keys(overrides).length ? { borderColor: 'var(--sp-accent)' } : undefined}>
+                <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-label="Sky simulator" aria-expanded={drawer} aria-controls="sp-variables" data-tour="simulator" onClick={() => setDrawer((d) => !d)} style={Object.keys(overrides).length ? { borderColor: 'var(--sp-accent)' } : undefined}>
                   <SlidersHorizontal className="size-3.5" aria-hidden />
-                  Sky simulator
+                  <span className="hidden sm:inline">Sky simulator</span>
                 </button>
               </div>
             </div>
@@ -404,7 +402,11 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:max-h-[calc(100dvh-170px)]">
-          <TargetDetail target={selected} optics={model.optics} tz={tz} onCenter={() => selected && skyRef.current?.lookAt(selected.altNow, selected.azNow, fovFor(selected))} onAbout={() => selected && setSheetId(selected.id)} onPlan={() => selected && setPlanId(selected.id)} />
+          <TargetDetail target={selected} optics={model.optics} tz={tz} onCenter={() => {
+              if (!selected) return
+              skyRef.current?.lookAt(selected.altNow, selected.azNow, fovFor(selected))
+              showSky()
+            }} onAbout={() => selected && setSheetId(selected.id)} onPlan={() => selected && setPlanId(selected.id)} />
           {!desktop && <GearPanel hits={hits} />}
           <div className="flex max-h-[520px] min-h-0 flex-1 flex-col lg:max-h-none">
             <TargetsPanel targets={model.targets} selectedId={effectiveId} tz={tz} ctx={visCtx} onSelect={pick} onOpen={(t) => setSheetId(t.id)} />
@@ -431,7 +433,10 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           target={sheetTarget}
           ctx={visCtx}
           onClose={() => setSheetId(null)}
-          onCenter={() => skyRef.current?.lookAt(sheetTarget.altNow, sheetTarget.azNow, fovFor(sheetTarget))}
+          onCenter={() => {
+            skyRef.current?.lookAt(sheetTarget.altNow, sheetTarget.azNow, fovFor(sheetTarget))
+            showSky()
+          }}
           onPlan={() => setPlanId(sheetTarget.id)}
         />
       )}
@@ -441,7 +446,10 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           id={infoId}
           ctx={infoCtx}
           onOpen={openAny}
-          onCenter={lookAtRaDec}
+          onCenter={(ra, dec, fov) => {
+            lookAtRaDec(ra, dec, fov)
+            showSky()
+          }}
           onPlan={(pid) => setPlanId(pid)}
           onClose={() => setInfoId((cur) => (cur === infoId ? null : cur))}
         />

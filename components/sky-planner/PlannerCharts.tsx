@@ -4,9 +4,8 @@
 import { useState } from "react";
 import type { MonthAltitude, NightCurve } from "@/lib/astronomy/visibility";
 import { formatTime } from "@/lib/astronomy/time";
+import { useIsPhone } from "./use-media";
 
-const W = 640;
-const H = 190;
 const PAD = { l: 30, r: 10, t: 10, b: 24 };
 const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 const MONTH_NAMES = [
@@ -44,6 +43,10 @@ export function AltitudeChart({
   tz: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
+  // Drawn near its real size on a phone, so the labels aren't shrunk with the chart.
+  const phone = useIsPhone();
+  const W = phone ? 330 : 640;
+  const H = phone ? 170 : 190;
   const t0 = curve.start.getTime();
   const t1 = curve.end.getTime();
   const x = (t: number) => PAD.l + ((t - t0) / (t1 - t0)) * (W - PAD.l - PAD.r);
@@ -58,7 +61,7 @@ export function AltitudeChart({
     .join("");
   const area = `${path}L${x(t1)},${y(0)}L${x(t0)},${y(0)}Z`;
   const hours: number[] = [];
-  for (let t = Math.ceil(t0 / 3600000) * 3600000; t <= t1; t += 2 * 3600000)
+  for (let t = Math.ceil(t0 / 3600000) * 3600000; t <= t1; t += (phone ? 4 : 2) * 3600000)
     hours.push(t);
   const hp = hover != null ? pts[hover] : null;
   const nowX =
@@ -68,7 +71,7 @@ export function AltitudeChart({
     <div className="relative">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="block h-auto w-full touch-none select-none"
+        className="block h-auto w-full touch-pan-y select-none"
         role="img"
         aria-label={`Altitude tonight, peaking at ${Math.round(curve.peak.alt)} degrees at ${formatTime(curve.peak.t, tz)}`}
         onPointerMove={(e) => {
@@ -182,7 +185,7 @@ export function AltitudeChart({
             key={t}
             x={x(t)}
             y={H - 6}
-            textAnchor="middle"
+            textAnchor={x(t) > W - 24 ? "end" : x(t) < PAD.l + 12 ? "start" : "middle"}
             fontSize="10"
             fill="var(--sp-text-3)"
             className="sp-num"

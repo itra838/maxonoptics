@@ -52,12 +52,15 @@ const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-we
 const compass = (az: number) => COMPASS[Math.round((((az % 360) + 360) % 360) / 45) % 8]
 
 function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
+  // Touch screens have no "/" key or scroll wheel; phones open the card from the lists.
+  const touch = window.matchMedia('(pointer: coarse)').matches
+  const oneColumn = !window.matchMedia('(min-width: 1024px)').matches
   const steps: (Step | null)[] = [
     {
       anchor: 'sky',
       title: 'This is your sky tonight',
       body: 'Real stars, constellations, planets and the Moon for your place and time, with the forecast clouds and your light pollution. Zoom in and fainter galaxies, nebulae and clusters appear.',
-      try: { hint: 'Try it: drag to look around, scroll or pinch to zoom.', event: 'drag' },
+      try: { hint: touch ? 'Try it: drag to look around, pinch to zoom.' : 'Try it: drag to look around, scroll or pinch to zoom.', event: 'drag' },
     },
     focus
       ? {
@@ -93,7 +96,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
     {
       anchor: 'search',
       title: 'Find anything, A to Z',
-      body: 'Search every star, constellation, star pattern and planet, and over 12,000 galaxies, nebulae and clusters, by name or designation (“Vega”, “alpha Lyr”, “M31”, “NGC 7331”), or browse the lists. Type coordinates (“05h35m -05°23′”) to frame a comet or anything else. Press / to open it.',
+      body: 'Search every star, constellation, star pattern and planet, and over 12,000 galaxies, nebulae and clusters, by name or designation (“Vega”, “alpha Lyr”, “M31”, “NGC 7331”), or browse the lists. Type coordinates (“05h35m -05°23′”) to frame a comet or anything else.' + (touch ? '' : ' Press / to open it.'),
     },
     {
       anchor: 'plan',
@@ -109,12 +112,12 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
     {
       anchor: 'conditions',
       title: 'Tonight’s conditions',
-      body: 'Darkness, the Moon, the live forecast and dew risk. Flagged hours are too cloudy; click any hour to jump to it.',
+      body: 'Darkness, the Moon, the live forecast and dew risk. Flagged hours are too cloudy; pick any hour to jump to it.',
     },
     {
       anchor: 'targets',
       title: 'What to look at',
-      body: '“Tonight’s best” ranks the showpieces for your sky and gear. “All targets” lists all 12,000+ objects, filtered by type and by how faint your gear reaches, with why each isn’t visible now and when it will be.',
+      body: '“Tonight’s best” ranks the showpieces for your sky and gear. “All targets” lists all 12,000+ objects, filtered by type and by how faint your gear reaches, with why each isn’t visible now and when it will be.' + (oneColumn ? ' Tap one to open its card.' : ''),
     },
     { anchor: 'simulator', title: 'Try a different sky', body: 'See what a darker site, a full Moon or a clear night would change.' },
     { anchor: 'gear', title: 'Gear that helps tonight', body: 'Suggestions for tonight’s conditions and your setup, from the MaxonOptics catalog.' },
@@ -186,7 +189,8 @@ export function Tour({ onDone, focus, sky }: { onDone: () => void; focus: TourFo
     const el = document.querySelector<HTMLElement>(`[data-tour="${step?.anchor}"]`)
     if (!el) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
+    // A section taller than the screen starts at its heading, not somewhere in its middle.
+    el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.9 ? 'start' : 'center', behavior: reduce ? 'auto' : 'smooth' })
     const key = step.point
     const target = key ? focusRef.current[key] : null
     if (target) skyRef.current.reveal(target)
@@ -337,7 +341,7 @@ export function Tour({ onDone, focus, sky }: { onDone: () => void; focus: TourFo
           <span className="sp-num text-[11px] tracking-[0.08em] text-[var(--sp-text-3)] uppercase">
             {i + 1} / {steps.length}
           </span>
-          <button type="button" className="text-[12px] text-[var(--sp-text-3)] hover:text-[var(--sp-text-2)]" onClick={finish}>
+          <button type="button" className="-m-2 p-2 text-[12px] text-[var(--sp-text-3)] hover:text-[var(--sp-text-2)] pointer-coarse:-m-3 pointer-coarse:p-3" onClick={finish}>
             Skip guide
           </button>
         </div>

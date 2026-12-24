@@ -46,6 +46,7 @@ export function TargetsPanel({
   selectedId: string | null;
   tz: string;
   ctx: VisibilityContext;
+  /** Click or tap: select it (on phones this also opens the pop-up) */
   onSelect: (t: ScoredTarget) => void;
   /** Double-click: open the object pop-up */
   onOpen: (t: ScoredTarget) => void;
@@ -102,7 +103,7 @@ export function TargetsPanel({
       data-tour="targets"
     >
       <div className="flex flex-col gap-2.5 border-b border-[var(--sp-border)] px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <h2 id="sp-targets-h" className="sr-only">
             Targets
           </h2>
@@ -126,7 +127,7 @@ export function TargetsPanel({
                   setView(id);
                   setShown(PAGE);
                 }}
-                className="relative pb-1 text-[14px] font-semibold transition-colors duration-150"
+                className="relative pb-1 text-[14px] font-semibold whitespace-nowrap pointer-coarse:py-2 transition-colors duration-150"
                 style={{
                   color: view === id ? "var(--sp-text)" : "var(--sp-text-3)",
                 }}
@@ -134,7 +135,7 @@ export function TargetsPanel({
                 {label}
                 <span
                   aria-hidden
-                  className="absolute inset-x-0 -bottom-[13px] h-[2px] rounded-full transition-opacity duration-150"
+                  className="absolute inset-x-0 bottom-0 h-[2px] rounded-full transition-opacity duration-150"
                   style={{
                     background: "var(--sp-accent)",
                     opacity: view === id ? 1 : 0,
@@ -151,7 +152,7 @@ export function TargetsPanel({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className="sp-seg self-start"
+            className="sp-seg sp-seg-sm self-start"
             role="radiogroup"
             aria-label="Filter targets"
           >
@@ -165,7 +166,6 @@ export function TargetsPanel({
                   setFilter(x.id);
                   setShown(PAGE);
                 }}
-                className="!h-6 !px-2 !text-[12px]"
               >
                 {x.label}
               </button>
@@ -180,7 +180,7 @@ export function TargetsPanel({
                   setLimit(e.target.value as Limit);
                   setShown(PAGE);
                 }}
-                className="h-6 rounded-md border border-[var(--sp-border)] bg-[var(--sp-panel)] px-1.5 text-[12px] text-[var(--sp-text)]"
+                className="h-6 rounded-md border pointer-coarse:h-9 pointer-coarse:text-[16px] border-[var(--sp-border)] bg-[var(--sp-panel)] px-1.5 text-[12px] text-[var(--sp-text)]"
               >
                 {LIMITS.map((l) => (
                   <option key={l} value={l}>
@@ -225,12 +225,12 @@ export function TargetsPanel({
                   {i + 1}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[14px] font-medium">
+                  <span className="block text-[14px] font-medium">
                     {t.name}
                     {t.name !== displayId(t.id) &&
                       t.type !== "planet" &&
                       t.type !== "moon" && (
-                        <span className="ml-1.5 text-[12px] font-normal text-[var(--sp-text-3)]">
+                        <span className="ml-1.5 inline-block text-[12px] font-normal text-[var(--sp-text-3)]">
                           {displayId(t.id)}
                         </span>
                       )}
@@ -238,7 +238,7 @@ export function TargetsPanel({
                   {view === "all" ? (
                     <>
                       <span
-                        className="flex items-center gap-1.5 truncate text-[12px]"
+                        className="flex items-baseline gap-1.5 text-[12px]"
                         style={{
                           color: v.visible
                             ? "var(--sp-good)"
@@ -247,38 +247,33 @@ export function TargetsPanel({
                       >
                         <span
                           aria-hidden
-                          className="size-1.5 shrink-0 rounded-full"
+                          className="size-1.5 shrink-0 -translate-y-px rounded-full"
                           style={{
                             background: v.visible
                               ? "var(--sp-good)"
                               : "var(--sp-warn)",
                           }}
                         />
-                        <span className="truncate">
+                        <span className="min-w-0">
                           {v.visible
                             ? `Visible now · ${Math.round(t.altNow)}° up`
                             : v.headline}
                         </span>
                       </span>
                       {!v.visible && v.when && (
-                        <span className="block truncate pl-3 text-[11.5px] text-[var(--sp-text-3)]">
+                        <span className="block pl-3 text-[11.5px] text-[var(--sp-text-3)]">
                           {v.when}
                         </span>
                       )}
                     </>
                   ) : (
-                    <span className="block truncate text-[12px] text-[var(--sp-text-2)]">
+                    <span className="block text-[12px] text-[var(--sp-text-2)]">
                       {t.label ?? TYPE_LABEL[t.type]}
-                      {t.constellation ? ` · ${t.constellation}` : ""} ·{" "}
-                      <span className="sp-num">
+                      {t.constellation ? ` · ${t.constellation}` : ""}
+                      <span className="sp-num block">
                         {up ? `${Math.round(t.altNow)}° up` : "below horizon"}
+                        {t.maxAlt > 0 && ` · best ${formatTime(t.bestTime, tz)}`}
                       </span>
-                      {t.maxAlt > 0 && (
-                        <span className="sp-num">
-                          {" "}
-                          · best {formatTime(t.bestTime, tz)}
-                        </span>
-                      )}
                     </span>
                   )}
                 </span>
@@ -311,7 +306,7 @@ export function TargetsPanel({
             <button
               type="button"
               onClick={() => setShown((n) => n + PAGE * 2)}
-              className="h-8 w-full rounded-lg border border-[var(--sp-border)] text-[12.5px] text-[var(--sp-text-2)] transition-colors duration-150 hover:text-[var(--sp-text)]"
+              className="h-8 w-full rounded-lg border pointer-coarse:h-11 border-[var(--sp-border)] text-[12.5px] text-[var(--sp-text-2)] transition-colors duration-150 hover:text-[var(--sp-text)]"
             >
               Show more ({(all.length - shown).toLocaleString("en-US")} left)
             </button>

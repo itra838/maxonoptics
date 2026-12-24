@@ -98,7 +98,7 @@ export function planSubject(id: string, targets: readonly ScoredTarget[]): PlanS
   if (!t) return null
   const solar = SOLAR_SYSTEM.find((s) => s.id === t.id)
   if (solar) return { id, kind: 'solar', name: t.name, subtitle: t.type === 'moon' ? 'Earth’s satellite' : 'Planet', ra: null, dec: null, extent: [0, 0], lines: [], body: solar.body, mag: t.mag, type: t.type }
-  const con = t.constellation
+  const con = t.constellation && (CONSTELLATION_FACTS.get(t.constellation)?.name ?? t.constellation)
   const d = DEEP_SKY.find((x) => x.id === t.id)
   const maj = t.sizeArcmin[0] / 60
   const min = (t.sizeArcmin[1] || t.sizeArcmin[0]) / 60

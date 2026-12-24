@@ -11,6 +11,7 @@ import { SATURN_RING_RATIO } from '@/lib/astronomy/framing'
 import type { Poly } from '@/lib/astronomy/sky-index'
 import { STARS } from '@/lib/astronomy/star-catalog'
 import { frameCorners } from '@/lib/astronomy/visibility'
+import { useIsPhone } from './use-media'
 
 const D = Math.PI / 180
 const W = 800
@@ -110,6 +111,8 @@ export function FrameChart({
     return Math.min(150, Math.max(0.3, f, e, p))
   }, [frame, extent, panels, ra, dec])
   const [zoom, setZoom] = useState(1)
+  // The drawing shrinks to under half size on a phone: enlarge text, stars and lines to make up for it.
+  const u = useIsPhone() ? 2.2 : 1
   const field = Math.min(150, Math.max(0.05, baseField / zoom))
 
   const draw = useMemo(() => {
@@ -166,7 +169,9 @@ export function FrameChart({
     const pxPerArcsec = draw.pxPerDeg / 3600
     const r = (body.diameterArcsec / 2) * pxPerArcsec
     const moons = body.moons.map((m) => ({ ...m, x: W / 2 - m.dx * pxPerArcsec, y: H / 2 - m.dy * pxPerArcsec }))
-    return { r: Math.max(r, 2.2), moons, tiny: r < 2.2, small: r < 14 && body.body !== 'Moon' }
+    // How far the moons reach from the disk: their names only fit once zoomed in.
+    const spread = Math.max(0, ...moons.filter((m) => !m.hidden).map((m) => Math.hypot(m.x - W / 2, m.y - H / 2)))
+    return { r: Math.max(r, 2.2), spread, moons, tiny: r < 2.2, small: r < 14 && body.body !== 'Moon' }
   }, [body, draw.pxPerDeg])
 
   const ext = shape
@@ -186,25 +191,27 @@ export function FrameChart({
         </defs>
         <rect width={W} height={H} fill="url(#sp-fc-bg)" />
         <g transform={orientTransform(orient)}>
-        <g stroke="rgba(120,160,240,0.5)" strokeWidth="1.3" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <g stroke="rgba(120,160,240,0.5)" strokeWidth={1.3 * u} fill="none" strokeLinecap="round" strokeLinejoin="round">
           {draw.figure.map((d, i) => (
             <path key={i} d={d} />
           ))}
         </g>
         {draw.stars.map((s, i) => (
-          <circle key={i} cx={s.x} cy={s.y} r={s.r} fill={s.c} />
+          <circle key={i} cx={s.x} cy={s.y} r={s.r * (u > 1 ? 1.6 : 1)} fill={s.c} />
         ))}
-        {ext && ext.rx > 3 && <ellipse cx={W / 2} cy={H / 2} rx={ext.rx} ry={ext.ry} transform={`rotate(${ext.rot} ${W / 2} ${H / 2})`} fill="none" stroke="rgba(255,255,255,0.45)" strokeDasharray="4 4" />}
+        {ext && ext.rx > 3 && <ellipse cx={W / 2} cy={H / 2} rx={ext.rx} ry={ext.ry} transform={`rotate(${ext.rot} ${W / 2} ${H / 2})`} fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth={u} strokeDasharray={`${4 * u} ${4 * u}`} />}
         {bodyEl && (
           <g>
             {bodyEl.moons.map((m) =>
               m.hidden ? null : (
                 <g key={m.name}>
-                  <circle cx={m.x} cy={m.y} r="2" fill="#e8e2d0" />
-                  <text x={m.x} y={m.y - 6} transform={upright(orient, m.x, m.y - 6)} textAnchor="middle" fontSize="11" fill="rgba(220,228,245,0.8)" fontFamily="system-ui, sans-serif">
-                    {m.name}
-                    {m.transit ? ' (in front)' : ''}
-                  </text>
+                  <circle cx={m.x} cy={m.y} r={2 * (u > 1 ? 1.6 : 1)} fill="#e8e2d0" />
+                  {bodyEl.spread > 90 * u && (
+                    <text x={m.x} y={m.y - 6 * u} transform={upright(orient, m.x, m.y - 6 * u)} textAnchor="middle" fontSize={11 * u} fill="rgba(220,228,245,0.8)" fontFamily="system-ui, sans-serif">
+                      {m.name}
+                      {m.transit ? ' (in front)' : ''}
+                    </text>
+                  )}
                 </g>
               ),
             )}
@@ -213,50 +220,50 @@ export function FrameChart({
             </g>
           </g>
         )}
-        <g fill="none" stroke="rgba(140,170,255,0.55)" strokeWidth="1.2" strokeDasharray="5 4">
+        <g fill="none" stroke="rgba(140,170,255,0.55)" strokeWidth={1.2 * u} strokeDasharray={`${5 * u} ${4 * u}`}>
           {draw.panelEls.map((p, i) => (
             <path key={i} d={p.d} />
           ))}
         </g>
         {draw.panelEls.map((p) =>
           p.label ? (
-            <text key={p.label.n} x={p.label.x} y={p.label.y + 4} transform={upright(orient, p.label.x, p.label.y)} textAnchor="middle" fontSize="12" fill="rgba(170,195,255,0.75)" fontFamily="var(--font-mono, monospace)">
+            <text key={p.label.n} x={p.label.x} y={p.label.y + 4 * u} transform={upright(orient, p.label.x, p.label.y)} textAnchor="middle" fontSize={12 * u} fill="rgba(170,195,255,0.75)" fontFamily="var(--font-mono, monospace)">
               {p.label.n}
             </text>
           ) : null,
         )}
-        {!draw.panelEls.length && draw.frameEl?.kind === 'rect' && <path d={draw.frameEl.d} fill="none" stroke="#4f86f7" strokeWidth="2.2" />}
-        {draw.frameEl?.kind === 'circle' && <circle cx={W / 2} cy={H / 2} r={draw.frameEl.r} fill="none" stroke="#4f86f7" strokeWidth="2.2" />}
+        {!draw.panelEls.length && draw.frameEl?.kind === 'rect' && <path d={draw.frameEl.d} fill="none" stroke="#4f86f7" strokeWidth={2.2 * (u > 1 ? 1.8 : 1)} />}
+        {draw.frameEl?.kind === 'circle' && <circle cx={W / 2} cy={H / 2} r={draw.frameEl.r} fill="none" stroke="#4f86f7" strokeWidth={2.2 * (u > 1 ? 1.8 : 1)} />}
         </g>
         {body && bodyEl?.small && (
-          <g transform={`translate(${W - 170} ${H - 170})`}>
+          <g transform={`translate(${W - 14 - 156 * (u > 1 ? 1.5 : 1)} ${H - 14 - 156 * (u > 1 ? 1.5 : 1)}) scale(${u > 1 ? 1.5 : 1})`}>
             <rect width="156" height="156" rx="10" fill="rgba(6,9,19,0.85)" stroke="rgba(120,150,220,0.35)" />
             <g transform={`translate(78 74) ${orient === 'mirror' ? 'scale(-1 1)' : orient === 'inverted' ? 'rotate(180)' : ''}`}>
               <Disk body={body} r={body.ringTilt != null ? 26 : 44} />
             </g>
-            <text x="78" y="148" textAnchor="middle" fontSize="11" fill="rgba(190,205,240,0.8)" fontFamily="system-ui, sans-serif">
-              Disk enlarged · {body.diameterArcsec.toFixed(1)}″
+            <text x="78" y="148" textAnchor="middle" fontSize={u > 1 ? 16 : 11} fill="rgba(190,205,240,0.8)" fontFamily="system-ui, sans-serif">
+              {u > 1 ? 'Enlarged' : 'Disk enlarged'} · {body.diameterArcsec.toFixed(1)}″
             </text>
           </g>
         )}
-        <g fill="rgba(150,170,210,0.65)" fontSize="12" fontFamily="var(--font-mono, monospace)">
-          <text x={W / 2} y={orient === 'inverted' ? H - 8 : 18} textAnchor="middle">N</text>
+        <g fill="rgba(150,170,210,0.65)" fontSize={12 * u} fontFamily="var(--font-mono, monospace)">
+          <text x={W / 2} y={orient === 'inverted' ? H - 8 : 6 + 12 * u} textAnchor="middle">N</text>
           <text x={orient === 'sky' ? 10 : W - 10} y={H / 2 + 4} textAnchor={orient === 'sky' ? 'start' : 'end'}>E</text>
         </g>
       </svg>
-      <span className="pointer-events-none absolute top-2 left-2 max-w-[70%] truncate rounded-md bg-black/55 px-2 py-1 text-[11px] text-[#cfe0ff] backdrop-blur-sm">{frameLabel}</span>
+      <span className="pointer-events-none absolute top-2 left-2 max-w-[calc(100%-64px)] rounded-md sm:max-w-[70%] sm:truncate bg-black/55 px-2 py-1 text-[11px] text-[#cfe0ff] backdrop-blur-sm">{frameLabel}</span>
       <div className="absolute top-2 right-2 flex flex-col gap-1">
-        <button type="button" className="sp-btn sp-btn-sm !size-8 !p-0 backdrop-blur-md" aria-label="Zoom in" title="Zoom in" onClick={() => setZoom((z) => Math.min(z * 1.6, baseField / 0.05))}>
+        <button type="button" className="sp-btn sp-btn-icon backdrop-blur-md" aria-label="Zoom in" title="Zoom in" onClick={() => setZoom((z) => Math.min(z * 1.6, baseField / 0.05))}>
           <Plus className="size-3.5" aria-hidden />
         </button>
-        <button type="button" className="sp-btn sp-btn-sm !size-8 !p-0 backdrop-blur-md" aria-label="Zoom out" title="Zoom out" onClick={() => setZoom((z) => Math.max(z / 1.6, baseField / 150))}>
+        <button type="button" className="sp-btn sp-btn-icon backdrop-blur-md" aria-label="Zoom out" title="Zoom out" onClick={() => setZoom((z) => Math.max(z / 1.6, baseField / 150))}>
           <Minus className="size-3.5" aria-hidden />
         </button>
-        <button type="button" className="sp-btn sp-btn-sm !size-8 !p-0 backdrop-blur-md" aria-label="Reset zoom" title="Reset zoom" onClick={() => setZoom(1)}>
+        <button type="button" className="sp-btn sp-btn-icon backdrop-blur-md" aria-label="Reset zoom" title="Reset zoom" onClick={() => setZoom(1)}>
           <RotateCcw className="size-3.5" aria-hidden />
         </button>
       </div>
-      <span className="pointer-events-none absolute bottom-2 left-2 text-[10.5px] text-[rgba(180,195,230,0.7)]">
+      <span className="pointer-events-none absolute bottom-2 left-2 text-[10.5px] max-sm:max-w-[64%] text-[rgba(180,195,230,0.7)]">
         {field >= 1 ? `${field.toFixed(field < 10 ? 1 : 0)}°` : `${(field * 60).toFixed(0)}′`} across · stars to mag {field > 60 ? 5 : field > 20 ? 6 : 6.5}
         {bodyEl?.tiny ? ` · ${name} enlarged to stay visible` : ''}
       </span>

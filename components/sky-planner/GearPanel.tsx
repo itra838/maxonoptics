@@ -69,11 +69,11 @@ export function GearPanel({ hits }: { hits: GearRuleHit[] }) {
                     return (
                       <li key={p.handle} className="flex items-center gap-3 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-panel)] px-3 py-2">
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-[13px] font-medium">{p.title}</div>
-                          <div className="sp-num flex items-center gap-2 text-[12px]">
+                          <div className="text-[13px] font-medium sm:truncate">{p.title}</div>
+                          <div className="sp-num flex flex-wrap items-center gap-x-2 text-[12px]">
                             <span>{p.price}</span>
                             {p.compareAt && <s className="text-[var(--sp-text-3)]">{p.compareAt}</s>}
-                            <span className="truncate text-[var(--sp-text-3)]">{p.availability}</span>
+                            <span className="text-[var(--sp-text-3)]">{p.availability}</span>
                           </div>
                         </div>
                         {p.merchandiseId ? (

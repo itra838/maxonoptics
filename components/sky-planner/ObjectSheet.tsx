@@ -130,6 +130,17 @@ export function ObjectSheet({
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
       className="sp-sheet m-auto w-[min(440px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)]"
     >
+      {/* Sticks to the top, so a long card can always be closed. */}
+      <div className="sticky top-0 z-10 flex h-0 justify-end">
+        <button
+          type="button"
+          onClick={() => ref.current?.close()}
+          aria-label="Close"
+          className="sp-btn sp-btn-icon mt-3 mr-3 shrink-0 backdrop-blur-md"
+        >
+          <X className="size-4" aria-hidden />
+        </button>
+      </div>
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--sp-panel-2)]">
         {info?.image ? (
           <Image
@@ -143,7 +154,7 @@ export function ObjectSheet({
         ) : load.state === "loading" ? (
           <div className="sp-skeleton absolute inset-0" />
         ) : (
-          <div className="absolute inset-0 grid place-items-center text-[12px] text-[var(--sp-text-3)]">
+          <div className="absolute inset-0 grid items-end justify-items-center pb-5 text-[12px] sm:place-items-center sm:pb-0 text-[var(--sp-text-3)]">
             No image available
           </div>
         )}
@@ -163,14 +174,6 @@ export function ObjectSheet({
             grade={rare}
           />
         </div>
-        <button
-          type="button"
-          onClick={() => ref.current?.close()}
-          aria-label="Close"
-          className="sp-btn sp-btn-sm absolute top-3 right-3 !size-8 !p-0 backdrop-blur-md"
-        >
-          <X className="size-4" aria-hidden />
-        </button>
       </div>
 
       <div className="p-4 sm:p-5">
@@ -261,7 +264,7 @@ export function ObjectSheet({
           {diff.note}
         </p>
 
-        <div className="mt-4 flex items-center justify-between gap-2">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-3 max-sm:flex-row-reverse">
           {info ? (
             <a
               href={info.url}
@@ -275,7 +278,7 @@ export function ObjectSheet({
           ) : (
             <span />
           )}
-          <div className="flex gap-1.5">
+          <div className="flex gap-1.5 max-sm:w-full max-sm:*:flex-1">
             <button
               type="button"
               className="sp-btn sp-btn-sm"

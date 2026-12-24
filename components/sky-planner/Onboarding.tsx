@@ -74,7 +74,7 @@ export function Onboarding({
                 type="button"
                 disabled={i > step && !canNext}
                 onClick={() => (i <= step || (i === step + 1 && canNext) ? setStep(i) : undefined)}
-                className="w-full text-left"
+                className="w-full text-left pointer-coarse:pb-2.5"
                 aria-current={i === step ? 'step' : undefined}
               >
                 <span
@@ -89,7 +89,7 @@ export function Onboarding({
           ))}
         </ol>
 
-        <div className="sp-panel p-6 shadow-[0_24px_60px_-20px_rgb(0_0_0_/_0.8)] sm:p-7">
+        <div className="sp-panel p-5 shadow-[0_24px_60px_-20px_rgb(0_0_0_/_0.8)] sm:p-7">
           <div key={step} className="sp-step">
             {step === 0 && <LocationStep value={location} onChange={setLocation} />}
             {step === 1 && location && <TimeStep location={location} value={viewing} onChange={setViewing} />}
@@ -235,7 +235,7 @@ function LocationStep({ value, onChange }: { value: PlannerLocation | null; onCh
             value={query}
             onChange={(e) => setQuery(method === 'zip' ? e.target.value.replace(/\D/g, '') : e.target.value)}
           />
-          <button type="submit" className="sp-btn sp-btn-primary h-10 shrink-0" disabled={busy}>
+          <button type="submit" className="sp-btn sp-btn-primary sp-btn-field shrink-0" disabled={busy}>
             {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Search className="size-4" aria-hidden />}
             Find
           </button>
@@ -253,8 +253,8 @@ function LocationStep({ value, onChange }: { value: PlannerLocation | null; onCh
           {results.map((r) => (
             <li key={`${r.lat},${r.lon}`}>
               <button type="button" className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-[var(--sp-panel-2)]" onClick={() => choose(r)}>
-                <span className="truncate">{r.label}</span>
-                <span className="sp-num shrink-0 text-[12px] text-[var(--sp-text-3)]">
+                <span className="min-w-0 sm:truncate">{r.label}</span>
+                <span className="sp-num hidden shrink-0 text-[12px] sm:inline text-[var(--sp-text-3)]">
                   {r.lat.toFixed(2)}, {r.lon.toFixed(2)}
                 </span>
               </button>
@@ -268,7 +268,7 @@ function LocationStep({ value, onChange }: { value: PlannerLocation | null; onCh
           <div className="flex items-start gap-3">
             <MapPin className="mt-0.5 size-4 shrink-0 text-[var(--sp-accent-hi)]" aria-hidden />
             <div className="min-w-0 flex-1">
-              <div className="truncate font-medium">{value.label}</div>
+              <div className="font-medium sm:truncate">{value.label}</div>
               <div className="sp-num mt-0.5 text-[12px] text-[var(--sp-text-3)]">
                 {value.lat.toFixed(3)}°, {value.lon.toFixed(3)}° · {value.timezone}
               </div>
