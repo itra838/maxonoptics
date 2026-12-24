@@ -12,9 +12,8 @@ import './store.css'
 
 const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-store', display: 'swap' })
 
+/** A safety net: every page sets its own robots rule through pageMeta(). */
 export const metadata: Metadata = {
-  title: { default: 'MaxonOptics: telescopes and astrophotography gear, checked to fit', template: '%s | MaxonOptics' },
-  description: 'Telescopes, mounts, cameras and the parts between them. Every product is checked against your rig before you buy.',
   ...(isConceptStore() && { robots: { index: false } }),
 }
 

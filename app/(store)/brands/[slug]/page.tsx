@@ -6,6 +6,7 @@ import { Crumbs } from '@/components/store/bits'
 import { BrandLogo } from '@/components/store/BrandLogo'
 import { CollectionLive, CollectionStatic } from '@/components/store/Collection'
 import { getItems, slim } from '@/components/store/data'
+import { pageMeta } from '@/lib/seo/meta'
 import { BRANDS, brandBySlug } from '@/lib/store/brands'
 import { sortItems } from '@/lib/store/facets'
 import { getSampleRatings } from '@/lib/store/reviews'
@@ -14,7 +15,7 @@ export const generateStaticParams = () => BRANDS.map((b) => ({ slug: b.slug }))
 
 export async function generateMetadata({ params }: PageProps<'/brands/[slug]'>): Promise<Metadata> {
   const b = brandBySlug((await params).slug)
-  return b ? { title: b.name, description: `${b.name}: ${b.tagline}.`, alternates: { canonical: `/brands/${b.slug}` } } : {}
+  return b && (await getItems()).some((i) => i.vendor === b.name) ? pageMeta({ path: `/brands/${b.slug}`, title: b.name, description: `${b.name}: ${b.tagline}.` }) : {}
 }
 
 async function BrandPage({ slug }: { slug: string }) {

@@ -1,10 +1,10 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { Crumbs } from '@/components/store/bits'
 import { SetupCheckForm } from '@/components/store/SetupCheckForm'
+import { pageMeta } from '@/lib/seo/meta'
 
-export const metadata: Metadata = { title: 'Ask for a setup check', description: 'List what you own and what you want to add, and find out whether it works together.', alternates: { canonical: '/setup-check' } }
+export const metadata = pageMeta({ path: '/setup-check', title: 'Ask for a setup check', description: 'List what you own and what you want to add, and find out whether it works together.' })
 
 export default function Page() {
   return (

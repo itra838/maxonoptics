@@ -6,12 +6,16 @@ import { ArrowRight } from 'lucide-react'
 import { LightPath } from '@/components/articles/LightPath'
 import { renderArticle } from '@/components/articles/mdx'
 import { Toc } from '@/components/articles/Toc'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { Crumbs } from '@/components/store/bits'
 import { getItems } from '@/components/store/data'
 import { Drawing } from '@/components/store/Drawing'
 import { getArticle, getArticles } from '@/lib/articles/content'
 import { STOPS } from '@/lib/articles/stops'
 import { isConceptStore } from '@/lib/commerce'
+import { pageMeta, shareImage } from '@/lib/seo/meta'
+import { breadcrumbLd } from '@/lib/seo/breadcrumb'
+import { articleLd, isoDate } from '@/lib/seo/schema'
 import '../articles.css'
 
 export async function generateStaticParams() {
@@ -21,16 +25,15 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<'/articles/[slug]'>): Promise<Metadata> {
   const a = getArticle((await params).slug)
   if (!a) return {}
-  return {
-    title: { absolute: a.seo }, description: a.deck, alternates: { canonical: `/articles/${a.slug}` },
-    openGraph: { type: 'article', title: a.title, description: a.deck, publishedTime: a.published, siteName: 'MaxonOptics' },
-  }
+  return pageMeta({
+    path: `/articles/${a.slug}`, title: a.seo, absolute: true, shareTitle: a.title, description: a.deck,
+    image: shareImage(`articles/${a.slug}`, `${a.number} ${a.numberLabel}`),
+    article: { published: isoDate(a.published), modified: isoDate(a.updated ?? a.published) },
+  })
 }
 
 const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
 const READ = { full: '', abstract: 'We could read only the published abstract.', secondary: 'We could not read this paper itself. We cite it as later work describes it.' }
-
-const JsonLd = ({ data }: { data: object }) => <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
 
 async function ArticlePage({ slug }: { slug: string }) {
   const a = getArticle(slug)
@@ -41,18 +44,17 @@ async function ArticlePage({ slug }: { slug: string }) {
   const next = all[(all.findIndex((x) => x.slug === slug) + 1) % all.length]
   const related = a.related.map((s) => all.find((x) => x.slug === s)).filter((x) => x !== undefined)
   const gear = a.gear.flatMap((g) => { const item = items.find((i) => i.handle === g.handle); return item ? [{ item, why: g.why }] : [] })
-  const org = { '@type': 'Organization', name: 'MaxonOptics' }
 
   return (
     <article>
-      <JsonLd data={{ '@context': 'https://schema.org', '@type': 'Article', headline: a.title, description: a.deck, datePublished: a.published, author: org, publisher: org, citation: a.sources.map((s) => ({ '@type': 'CreativeWork', name: s.title, url: s.url })) }} />
-      <JsonLd data={{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Home', '/'], ['Articles', '/articles'], [a.title, `/articles/${slug}`]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) }} />
+      <JsonLd data={articleLd(a)} />
+      <JsonLd data={breadcrumbLd([{ href: '/', label: 'Home' }, { href: '/articles', label: 'Articles' }, { label: a.title }])} />
       <header className="night art-head">
         <div className="wrap art-head-in">
           <div className="pb-9">
-            <Crumbs trail={[{ href: '/', label: 'Home' }, { href: '/articles', label: 'Articles' }, { href: `/articles#${stop.id}`, label: stop.title }]} />
+            <Crumbs trail={[{ href: '/', label: 'Home' }, { href: '/articles', label: 'Articles' }, { href: `/articles#${stop.id}`, label: stop.title }]} data={false} />
             <h1 className="h-hero mt-3 !text-[clamp(1.9rem,4vw,3.1rem)]">{a.title}</h1>
-            <p className="mt-5 text-[var(--night-ink)]">By MaxonOptics, {day(a.published)}. {a.minutes} minute read, {a.sources.length} {a.sources.length === 1 ? 'source' : 'sources'}.</p>
+            <p className="mt-5 text-[var(--night-ink)]">By MaxonOptics, {day(a.published)}{a.updated && `, updated ${day(a.updated)}`}. {a.minutes} minute read, {a.sources.length} {a.sources.length === 1 ? 'source' : 'sources'}.</p>
           </div>
           <div className="art-slice" aria-hidden><LightPath slice={a.stop} hot={slug} /></div>
         </div>

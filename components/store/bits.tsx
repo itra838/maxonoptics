@@ -1,6 +1,8 @@
 // Small shared pieces: verdict label, stock line, price, product card, owner note.
 import Link from 'next/link'
 import { Check, CircleHelp, Star, Wrench, X } from 'lucide-react'
+import { JsonLd } from '@/components/seo/JsonLd'
+import { breadcrumbLd, type Crumb } from '@/lib/seo/breadcrumb'
 import { FIT_LABEL, type Fit } from '@/lib/store/fit'
 import { cardFacts } from '@/lib/store/browse'
 import { usd, type StoreItem, type Stock } from '@/lib/store/item'
@@ -67,9 +69,11 @@ export function OwnerNote({ children }: { children: React.ReactNode }) {
   return <p className="small rounded-md border border-dashed border-[var(--line-2)] px-3 py-2 dim"><b className="font-[650] text-[var(--ink)]">Owner note, not shown to customers.</b> {children}</p>
 }
 
-export function Crumbs({ trail }: { trail: { href?: string; label: string }[] }) {
+/** Also tells search engines where the page sits, unless the page does that itself (`data={false}`). */
+export function Crumbs({ trail, data = true }: { trail: Crumb[]; data?: boolean }) {
   return (
     <nav aria-label="Breadcrumb" className="small dim py-3">
+      {data && <JsonLd data={breadcrumbLd(trail)} />}
       <ol className="flex flex-wrap gap-x-2">
         {trail.map((t, k) => <li key={t.label} className="flex gap-x-2">{k > 0 && <span aria-hidden>/</span>}{t.href ? <Link href={t.href} className="tlink inline-flex min-h-6 items-center">{t.label}</Link> : <span aria-current="page" className="inline-flex min-h-6 items-center">{t.label}</span>}</li>)}
       </ol>

@@ -8,6 +8,8 @@ export interface SuiteTool {
   /** One-line promise */
   tagline: string
   description: string
+  /** For search results: a title of up to 46 characters (" | MaxonOptics" is added), a description of 70 to 160, and a few words for the list on /tools */
+  seo: { title: string; description: string; short: string }
   status: 'live' | 'soon'
   flagship?: boolean
 }
@@ -19,6 +21,11 @@ export const SUITE_TOOLS: SuiteTool[] = [
     name: 'Sky Explorer',
     tagline: 'Tonight’s sky, planned for your gear',
     description: 'Live seeing, cloud and Moon conditions for your location, a true-to-life interactive sky with over 12,000 galaxies, nebulae and clusters, tonight’s best targets ranked for your gear, and framing for any of them with your telescope, binoculars or camera lens, mosaics included.',
+    seo: {
+      title: 'Sky Explorer: Tonight’s Sky Map and Planner',
+      description: 'See what is up tonight from where you are: live seeing and cloud, an interactive sky map with 12,000+ deep-sky objects, and framing for your own gear.',
+      short: 'a sky map and night planner',
+    },
     status: 'live',
     flagship: true,
   },
@@ -28,6 +35,11 @@ export const SUITE_TOOLS: SuiteTool[] = [
     name: 'Backfocus & Optical Train',
     tagline: 'Spacing that reaches focus',
     description: 'Stack your camera, filters, adapters and spacers and check the backfocus your flattener or reducer needs.',
+    seo: {
+      title: 'Backfocus Calculator for Astrophotography',
+      description: 'Add up your camera, filters, adapters and spacers, and see if the sensor sits where your flattener or reducer needs it. Filter glass shift included.',
+      short: 'a backfocus calculator',
+    },
     status: 'live',
   },
   {
@@ -36,6 +48,11 @@ export const SUITE_TOOLS: SuiteTool[] = [
     name: '12V Power & Cold Derating',
     tagline: 'What your battery label really means',
     description: 'See what a 3.2 or 3.7 V mAh label holds at 12 V, how long it runs your gear in the cold, and when a cold battery is safe to charge.',
+    seo: {
+      title: '12V Battery Runtime Calculator for Telescopes',
+      description: 'See what a 3.2 V or 3.7 V mAh label really holds at 12 V, how long a battery runs your telescope in the cold, and when it is safe to charge.',
+      short: 'a 12V battery runtime calculator',
+    },
     status: 'live',
   },
   {
@@ -44,6 +61,11 @@ export const SUITE_TOOLS: SuiteTool[] = [
     name: 'Weather Bias & Session Scorecard',
     tagline: 'How right was the forecast?',
     description: 'Score each session against what was forecast and learn how your local forecasts run too optimistic or too gloomy.',
+    seo: {
+      title: 'Astronomy Forecast Accuracy Scorecard',
+      description: 'Score each night against what was forecast, and learn whether your local astronomy forecasts run too optimistic or too gloomy.',
+      short: 'a forecast scorecard',
+    },
     status: 'soon',
   },
 ]

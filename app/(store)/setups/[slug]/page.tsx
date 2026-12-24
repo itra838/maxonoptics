@@ -9,6 +9,7 @@ import { Drawing } from '@/components/store/Drawing'
 import { Photo } from '@/components/store/Photo'
 import { SetupParts } from '@/components/store/SetupParts'
 import { SpacingTrain } from '@/components/store/SpacingTrain'
+import { pageMeta } from '@/lib/seo/meta'
 import { usd } from '@/lib/store/item'
 import { RIG_RETURN_DAYS } from '@/lib/store/shipping'
 import { photo, SETUP_PHOTO } from '@/lib/store/photos'
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<'/setups/[slug]'>):
   const { slug } = await params
   const s = (await setups()).find((x) => x.slug === slug)
   if (!s) return {}
-  return { title: s.goal, description: s.story, alternates: { canonical: `/setups/${slug}` }, ...(s.parts.some((p) => p.item.placeholder) && { robots: { index: false } }) }
+  return pageMeta({ path: `/setups/${slug}`, title: s.goal, description: s.story, listed: !s.parts.some((p) => p.item.placeholder) })
 }
 
 async function SetupPage({ slug }: { slug: string }) {

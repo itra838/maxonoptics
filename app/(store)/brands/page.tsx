@@ -3,9 +3,13 @@ import Link from 'next/link'
 import { Crumbs } from '@/components/store/bits'
 import { BrandLogo } from '@/components/store/BrandLogo'
 import { getItems } from '@/components/store/data'
+import { pageMeta } from '@/lib/seo/meta'
 import { BRANDS } from '@/lib/store/brands'
 
-export const metadata: Metadata = { title: 'Shop by brand', description: 'Every brand in the store and what each one is known for.', alternates: { canonical: '/brands' } }
+export async function generateMetadata(): Promise<Metadata> {
+  const all = await getItems()
+  return pageMeta({ path: '/brands', title: 'Shop by brand', description: 'Every brand in the store and what each one is known for.', listed: BRANDS.some((b) => all.some((i) => i.vendor === b.name)) })
+}
 
 export default async function BrandsPage() {
   const all = await getItems()

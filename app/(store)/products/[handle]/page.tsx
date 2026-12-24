@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { Check, ChevronDown, PackageCheck, RotateCcw, ShieldAlert, ShieldCheck, Wrench, X } from 'lucide-react'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { Crumbs, FitLabel, ProductCard, Stars } from '@/components/store/bits'
 import { BuyBox, SetupPicker } from '@/components/store/BuyBox'
 import { getItems, slim } from '@/components/store/data'
@@ -11,6 +12,8 @@ import { ReviewForm } from '@/components/store/ReviewForm'
 import { Reviews } from '@/components/store/Reviews'
 import { articlesFor } from '@/lib/articles/content'
 import { getCommerce } from '@/lib/commerce'
+import { pageMeta } from '@/lib/seo/meta'
+import { productLd } from '@/lib/seo/schema'
 import { BRANDS } from '@/lib/store/brands'
 import { goodFor, GOOD_FOR, similar } from '@/lib/store/browse'
 import { slug } from '@/lib/store/facets'
@@ -35,12 +38,11 @@ export async function generateMetadata({ params }: PageProps<'/products/[handle]
   const { handle } = await params
   const p = await load(handle)
   if (!p) return {}
-  return {
-    title: p.item.title,
-    description: p.item.blurb.slice(0, 155),
-    alternates: { canonical: `/products/${handle}` },
-    ...(p.item.placeholder && { robots: { index: false } }),
-  }
+  const { title, blurb, image, placeholder } = p.item
+  return pageMeta({
+    path: `/products/${handle}`, title, description: blurb || title, listed: !placeholder,
+    ...(image && !image.small && { image: { url: image.url, alt: image.alt } }),
+  })
 }
 
 function FitColumn({ title, lines, fit, Icon }: { title: string; lines: Line[]; fit: 'fits' | 'needs' | 'no'; Icon: typeof Check }) {
@@ -56,11 +58,6 @@ function FitColumn({ title, lines, fit, Icon }: { title: string; lines: Line[]; 
       ) : <p className="dim mt-2">{fit === 'needs' ? 'Nothing else. Use it as it comes.' : 'Nothing to report.'}</p>}
     </div>
   )
-}
-
-/** Search-engine data, for real products only, with no availability or ratings until both are real. */
-function JsonLd({ data }: { data: object }) {
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
 }
 
 async function ProductPage({ handle }: { handle: string }) {
@@ -88,7 +85,7 @@ async function ProductPage({ handle }: { handle: string }) {
 
   return (
     <div className="wrap">
-      {!item.placeholder && <JsonLd data={{ '@context': 'https://schema.org', '@type': 'Product', name: item.title, brand: { '@type': 'Brand', name: item.vendor }, description: listing.intro, ...(first.sku && { sku: first.sku }), offers: { '@type': 'Offer', price: first.price.toFixed(2), priceCurrency: 'USD' }, additionalProperty: listing.specs.filter((s) => s.label).map((s) => ({ '@type': 'PropertyValue', name: s.label, value: s.value })) }} />}
+      <JsonLd data={productLd(item, listing)} />
       <Crumbs trail={[{ href: '/', label: 'Home' }, ...(pillar ? [{ href: `/collections/${pillar.handle}`, label: pillar.title }] : []), { label: item.title }]} />
       <div className="pdp">
         <div className="min-w-0 self-start min-[960px]:sticky min-[960px]:top-[124px]">

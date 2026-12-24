@@ -8,6 +8,7 @@ import { SOURCES, type Source, type SourceKey } from './sources'
 import { GOALS, STOPS, type ArticleCard } from './stops'
 
 const ids = <T extends string>(list: readonly { id: T }[]) => z.enum(list.map((l) => l.id) as [T, ...T[]])
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const schema = z.object({
   title: z.string().max(80),
   /** The browser-tab and search title, without the brand. */
@@ -19,7 +20,9 @@ const schema = z.object({
   number: z.string().max(9),
   numberLabel: z.string().max(60),
   order: z.number(),
-  published: z.string(),
+  published: day,
+  /** The day of the last real change to the text. Search engines read it, so leave it alone for a typo. */
+  updated: day.optional(),
   terms: z.string(),
   gear: z.array(z.object({ handle: z.string(), why: z.string() })).max(4),
   related: z.array(z.string()).min(2).max(3),

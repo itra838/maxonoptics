@@ -5,12 +5,15 @@ import { Crumbs } from '@/components/store/bits'
 import { getItems } from '@/components/store/data'
 import { Drawing } from '@/components/store/Drawing'
 import { Photo } from '@/components/store/Photo'
+import { pageMeta } from '@/lib/seo/meta'
 import { usd } from '@/lib/store/item'
 import { RIG_RETURN_DAYS } from '@/lib/store/shipping'
 import { photo, SETUP_PHOTO } from '@/lib/store/photos'
 import { buildSetups } from '@/lib/store/setups'
 
-export const metadata: Metadata = { title: 'Complete setups', description: 'Telescope, mount, camera and the parts between them, checked against each other and sold as one list.', alternates: { canonical: '/setups' } }
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMeta({ path: '/setups', title: 'Complete setups', description: 'Telescope, mount, camera and the parts between them, checked against each other and sold as one list.', listed: buildSetups(await getItems()).length > 0 })
+}
 
 export default async function SetupsPage() {
   const setups = buildSetups(await getItems()).sort((a, b) => a.total - b.total)

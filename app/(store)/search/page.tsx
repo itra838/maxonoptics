@@ -1,12 +1,12 @@
-import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { ArticleHits } from '@/components/store/ArticleHits'
 import { CollectionLive } from '@/components/store/Collection'
 import { getItems, slim } from '@/components/store/data'
 import { getArticles, toCard } from '@/lib/articles/content'
 import { getSampleRatings } from '@/lib/store/reviews'
+import { pageMeta } from '@/lib/seo/meta'
 
-export const metadata: Metadata = { title: 'Search', robots: { index: false } }
+export const metadata = pageMeta({ path: '/search', title: 'Search', description: 'Search products and articles.' })
 
 export default async function SearchPage() {
   const [items, ratings] = await Promise.all([getItems(), getSampleRatings()])

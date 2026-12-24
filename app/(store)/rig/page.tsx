@@ -1,8 +1,8 @@
-import type { Metadata } from 'next'
 import { Crumbs } from '@/components/store/bits'
 import { RigPage } from '@/components/store/RigPage'
+import { pageMeta } from '@/lib/seo/meta'
 
-export const metadata: Metadata = { title: 'My rig', description: 'Save the gear you own and see what works with it, across the whole store.', alternates: { canonical: '/rig' } }
+export const metadata = pageMeta({ path: '/rig', title: 'My rig', description: 'Save the gear you own and see what works with it, across the whole store.' })
 
 export default function Page() {
   return (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { GOOGLE_VERIFICATION, SITE_NAME, SITE_URL } from "@/lib/seo/site";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
@@ -16,8 +17,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MaxonOptics",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
   description: "Telescopes, mounts, cameras and the parts between them, checked to fit.",
+  ...(GOOGLE_VERIFICATION && { verification: { google: GOOGLE_VERIFICATION } }),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

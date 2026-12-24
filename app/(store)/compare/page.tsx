@@ -1,8 +1,8 @@
-import type { Metadata } from 'next'
 import { Crumbs } from '@/components/store/bits'
 import { Compare } from '@/components/store/Compare'
+import { pageMeta } from '@/lib/seo/meta'
 
-export const metadata: Metadata = { title: 'Compare products', robots: { index: false } }
+export const metadata = pageMeta({ path: '/compare', title: 'Compare products', description: 'The products you picked, side by side.' })
 
 export default function Page() {
   return (

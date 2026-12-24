@@ -17,6 +17,15 @@ Headless US telescope and astronomy e-commerce storefront (Next.js App Router, T
 - Default provider is `NEXT_PUBLIC_COMMERCE_PROVIDER=local` (JSON + `localStorage` cart). Launching on Shopify flips the env var to `shopify` and redirects checkout to hosted `checkoutUrl`.
 - `_reference/warehouse-theme/` is a CRO/layout reference only - never copy Liquid templates or proprietary assets verbatim.
 
+## Search Engines (keep in step with every feature)
+- The site address and the Google verification code live only in `lib/seo/site.ts`. The sitemap, robots.txt, canonical links and share links all follow it.
+- Every `page.tsx` exports its head tags through `pageMeta()` (tools: `toolMeta()`), and every route has a line in `PAGE_LISTING` in `lib/seo/meta.ts`. The sitemap then picks it up by itself; `npm test` fails when a page, a rule or a sharing picture is missing.
+- After adding or retitling an article or tool, run `npx tsx scripts/build-share-images.tsx`.
+- After a real change to an article's text, set `updated: "YYYY-MM-DD"` in its front matter. Not for typos: Google stops trusting dates that move without a reason.
+- Store pages stay out of search while `isConceptStore()` is true and open up when the real products are switched on. Never put invented products, sample reviews, ratings or made-up stock in structured data (`lib/seo/schema.ts`).
+- `app/sitemap.tsx` and `app/robots.tsx` must stay `.tsx`, or the Cloudflare build drops them.
+- Before publishing, run `npx tsx scripts/check-seo.ts` on the finished build (add `out` for the Cloudflare one).
+
 ## Reference Docs
 - Read `docs/research/market-research.md` during Phase 1 (seed catalog & `optics.*` metafields), Phase 3 (PDP trust/compatibility modules & stock states), and Phase 5 (10-post MDX SEO roadmap & JSON-LD).
 

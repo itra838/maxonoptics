@@ -6,7 +6,8 @@ import { Onboarding } from './Onboarding'
 import { FormationBackdrop } from './FormationBackdrop'
 import { GearCheck } from './GearCheck'
 
-export function SkyPlannerApp() {
+/** `about` says what the tool does, for first-time visitors and for search engines, which arrive with no setup saved. */
+export function SkyPlannerApp({ about }: { about: string }) {
   const profile = useProfile()
   const [editing, setEditing] = useState<false | number>(false)
   // Returning visitors confirm their gear on every visit (owner request), so tonight's advice
@@ -20,7 +21,7 @@ export function SkyPlannerApp() {
       {(profile === undefined || showOnboarding || askGear) && <FormationBackdrop />}
       {profile === undefined ? (
         <div className="relative z-10 grid min-h-dvh place-items-center" aria-busy="true">
-          <span className="sr-only">Loading Maxon Sky Explorer</span>
+          <div className="sr-only"><h1>Maxon Sky Explorer</h1><p>{about}</p><p>Loading</p></div>
         </div>
       ) : askGear ? (
         <GearCheck
@@ -32,6 +33,7 @@ export function SkyPlannerApp() {
         <Onboarding
           key={String(editing)}
           initial={profile}
+          about={about}
           initialStep={editing === false ? 0 : editing}
           onCancel={profile ? () => setEditing(false) : undefined}
           onDone={(p) => {

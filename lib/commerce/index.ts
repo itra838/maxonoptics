@@ -66,6 +66,9 @@ export function isConceptStore(): boolean {
   return kindOf(env) === 'local' && listing(env) !== 'real'
 }
 
+/** True when stock levels come from the real store, so pages may tell search engines what is available. */
+export const hasLiveStock = () => kindOf({ NEXT_PUBLIC_COMMERCE_PROVIDER: process.env.NEXT_PUBLIC_COMMERCE_PROVIDER }) === 'shopify'
+
 export function createCommerce(env: Record<string, string | undefined>): CommerceProvider {
   const kind = kindOf(env)
   if (kind === 'local') {

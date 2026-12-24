@@ -6,6 +6,7 @@ import { CollectionLive, CollectionStatic } from '@/components/store/Collection'
 import { getItems, slim } from '@/components/store/data'
 import { Photo } from '@/components/store/Photo'
 import { getCommerce } from '@/lib/commerce'
+import { pageMeta } from '@/lib/seo/meta'
 import { INTRO } from '@/lib/store/browse'
 import { sortItems } from '@/lib/store/facets'
 import { photo, PILLAR_PHOTO } from '@/lib/store/photos'
@@ -22,7 +23,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<'/collections/[handle]'>): Promise<Metadata> {
   const { handle } = await params
   const c = await find(handle)
-  return c ? { title: c.title, description: c.description, alternates: { canonical: `/collections/${handle}` } } : {}
+  return c ? pageMeta({ path: `/collections/${handle}`, title: c.title, description: c.description }) : {}
 }
 
 async function CollectionPage({ handle }: { handle: string }) {

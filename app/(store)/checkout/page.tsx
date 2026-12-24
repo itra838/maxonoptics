@@ -1,7 +1,7 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
+import { pageMeta } from '@/lib/seo/meta'
 
-export const metadata: Metadata = { title: 'Checkout', robots: { index: false } }
+export const metadata = pageMeta({ path: '/checkout', title: 'Checkout', description: 'Checkout is not built yet.' })
 
 export default function Page() {
   return (

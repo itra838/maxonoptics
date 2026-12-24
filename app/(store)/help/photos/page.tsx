@@ -1,10 +1,10 @@
-import type { Metadata } from 'next'
 import { Crumbs } from '@/components/store/bits'
 import { Photo } from '@/components/store/Photo'
 import credits from '@/data/store/photo-credits.json'
 import { photo, PHOTO_IDS } from '@/lib/store/photos'
+import { pageMeta } from '@/lib/seo/meta'
 
-export const metadata: Metadata = { title: 'Photo credits', description: 'Who took each photo in the store, its license and where it came from.', alternates: { canonical: '/help/photos' } }
+export const metadata = pageMeta({ path: '/help/photos', title: 'Photo credits', description: 'Who took each photo in the store, its license and where it came from.' })
 
 export default function Page() {
   return (

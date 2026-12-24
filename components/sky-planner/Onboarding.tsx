@@ -32,11 +32,14 @@ type Method = 'zip' | 'city' | 'gps'
 
 export function Onboarding({
   initial,
+  about,
   initialStep = 0,
   onDone,
   onCancel,
 }: {
   initial: PlannerProfile | null
+  /** What the tool does, shown on the first visit */
+  about: string
   /** 0 location, 1 date & time, 2 hardware */
   initialStep?: number
   onDone: (p: PlannerProfile) => void
@@ -111,6 +114,12 @@ export function Onboarding({
           </div>
         </div>
         <p className="mt-4 text-center text-[12px] text-[var(--sp-text-3)]">Saved on this device only. You can edit it any time.</p>
+        {!initial && step === 0 && (
+          <section className="mt-8 border-t border-[var(--sp-border)] pt-5" aria-labelledby="sp-about-h">
+            <h2 id="sp-about-h" className="text-[14px] font-semibold">What Sky Explorer shows you</h2>
+            <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--sp-text-2)]">{about} It is free, with no account.</p>
+          </section>
+        )}
       </div>
     </div>
   )

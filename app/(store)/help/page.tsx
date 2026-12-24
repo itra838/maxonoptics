@@ -1,12 +1,12 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Crumbs, FitLabel } from '@/components/store/bits'
 import { isConceptStore } from '@/lib/commerce'
 import { usd } from '@/lib/store/item'
 import { FREE_OVER, FREIGHT_RATE, OVERSIZE_RATE, PARCEL_RATES } from '@/lib/store/shipping'
 import { CONTACT_EMAIL, CONTACT_PHONE, POLICIES, RIG_OFFER, type PolicySection } from '@/lib/store/site'
+import { pageMeta } from '@/lib/seo/meta'
 
-export const metadata: Metadata = { title: 'Help and policies', description: 'Shipping rates, returns, warranty, how fit checks work and how to reach us.', alternates: { canonical: '/help' } }
+export const metadata = pageMeta({ path: '/help', title: 'Help and policies', description: 'Shipping rates, returns, warranty, how fit checks work and how to reach us.' })
 
 const FITS = [
   ['fits', 'Every published figure agrees: weight, thread, sensor coverage or voltage.'],

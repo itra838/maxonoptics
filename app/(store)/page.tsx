@@ -19,7 +19,15 @@ import { getSampleRatings, getSampleReviews } from '@/lib/store/reviews'
 import { buildSetups } from '@/lib/store/setups'
 import { FREE_OVER, PARCEL_LB, RETURN_DAYS, RIG_MIN, RIG_PARTS, RIG_RETURN_DAYS } from '@/lib/store/shipping'
 import { FEATURED_ARTICLES, TOOLS } from '@/lib/store/site'
+import { JsonLd } from '@/components/seo/JsonLd'
+import { pageMeta } from '@/lib/seo/meta'
+import { siteLd } from '@/lib/seo/schema'
 import './home.css'
+
+export const metadata = pageMeta({
+  path: '/', title: 'MaxonOptics: telescopes and astrophotography gear, checked to fit', absolute: true,
+  description: 'Telescopes, mounts, cameras and the parts between them. Every product is checked against your rig before you buy.',
+})
 
 const TRUST = [
   { icon: BadgeCheck, title: 'Checked to fit', text: 'Every part is checked against your gear', href: '/help#fit' },
@@ -77,6 +85,7 @@ export default async function Home() {
 
   return (
     <>
+      {siteLd().map((d) => <JsonLd key={String(d['@type'])} data={d} />)}
       <section className="night hero hero-home bg-[var(--night)] text-white">
         <div className="hero-photo"><Photo photo={photo('hero')} eager sizes="(min-width: 900px) 68vw, 100vw" /></div>
         <div className="wrap hero-text">
