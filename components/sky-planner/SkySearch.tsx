@@ -271,6 +271,7 @@ export function SkySearch({
             </button>
           ))}
         {query && <span className="text-[12px] text-[var(--sp-text-3)]">{results.length === 60 ? '60+' : results.length} found</span>}
+        {!query && tab === 'deep' && ngc && <span className="text-[12px] text-[var(--sp-text-3)]">Listing objects to mag 9. Type a name or number to search all {ngc.length.toLocaleString('en-US')}.</span>}
         {!ngc && !ngcFailed && <span className="text-[12px] text-[var(--sp-text-3)]">Loading 12,000+ NGC and IC objects…</span>}
         {ngcFailed && <span className="text-[12px] text-[var(--sp-text-3)]">The full NGC/IC list didn’t load; the main targets are still here.</span>}
         <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-[12px] text-[var(--sp-text-2)]">

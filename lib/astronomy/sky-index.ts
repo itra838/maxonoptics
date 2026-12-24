@@ -4,6 +4,8 @@
 // from it with a stated formula; nothing is filled in when the catalogue has no value.
 import indexJson from '@/data/astronomy/sky-index.json'
 import { DEEP_SKY } from './catalog'
+import { loadedNgcTargets } from './openngc'
+import type { DeepSkyObject } from './types'
 import { CONSTELLATIONS, STARS, type CatalogStar, type Constellation } from './star-catalog'
 
 type RawStar = [name: string, bayer: string, flamsteed: number, con: string, hd: number]
@@ -251,8 +253,10 @@ export function nakedEyeCount(con: string): number {
   return n
 }
 
-export function deepSkyIn(con: string) {
-  return DEEP_SKY.filter((d) => d.constellation === con).sort((a, b) => a.mag - b.mag)
+/** Every deep-sky object in a constellation, curated and OpenNGC (once loaded), brightest first; uncatalogued magnitudes last. */
+export function deepSkyIn(con: string): DeepSkyObject[] {
+  const m = (d: DeepSkyObject) => (d.magKnown === false ? 99 : d.mag)
+  return [...DEEP_SKY, ...loadedNgcTargets()].filter((d) => d.constellation === con).sort((a, b) => m(a) - m(b))
 }
 
 export function asterismsIn(con: string): Asterism[] {
@@ -262,7 +266,9 @@ export function asterismsIn(con: string): Asterism[] {
 /** Deep-sky catalogue objects within `radius` degrees of a point, nearest first. */
 export function deepSkyNear(ra: number, dec: number, radius: number) {
   const v = vec(ra, dec)
-  return DEEP_SKY.map((d) => {
+  // Curated targets plus catalogue objects bright enough to notice (mag 10 or brighter).
+  const pool = [...DEEP_SKY, ...loadedNgcTargets().filter((d) => d.magKnown !== false && d.mag <= 10)]
+  return pool.map((d) => {
     const w = vec(d.ra, d.dec)
     const sep = Math.acos(Math.min(1, v[0] * w[0] + v[1] * w[1] + v[2] * w[2])) / D
     return { d, sep }

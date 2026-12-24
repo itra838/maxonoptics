@@ -12,11 +12,11 @@ import {
   type NightWindow,
 } from '@/lib/astronomy/ephemeris'
 import { computeOptics, fieldOfView, type OpticsReadout } from '@/lib/astronomy/optics'
-import { scoreTargets, type ScoredTarget } from '@/lib/astronomy/scoring'
+import { bestOf, scoreTargets, type ScoredTarget } from '@/lib/astronomy/scoring'
 import type { SkyScene } from '@/lib/astronomy/sky-renderer'
 import { deriveSkyVariables, dewRisk, levelToBortle, type DewRisk } from '@/lib/astronomy/sky-variables'
 import { eveningNoon } from '@/lib/astronomy/time'
-import type { PlannerProfile, SkyVariables } from '@/lib/astronomy/types'
+import type { DeepSkyObject, PlannerProfile, SkyVariables } from '@/lib/astronomy/types'
 import { covers, sampleAt, type HourlyWeather, type SkyConditionsPayload } from '@/lib/astronomy/weather'
 
 export interface HourCell {
@@ -50,6 +50,8 @@ export function buildSkyModel(args: {
   overrides: Partial<SkyVariables>
   selectedId: string | null
   showFigures: boolean
+  /** the full OpenNGC list as targets, once loaded */
+  extraDeepSky?: readonly DeepSkyObject[]
 }): SkyModel {
   const { profile, conditions, viewingTime, overrides } = args
   const { lat, lon, timezone } = profile.location
@@ -72,7 +74,7 @@ export function buildSkyModel(args: {
   const dew = dewRisk(weatherAt)
   const optics = computeOptics(profile.hardware, variables.seeingLevel)
 
-  const targets = scoreTargets(DEEP_SKY, SOLAR_SYSTEM, {
+  const scoring = {
     obs,
     window,
     viewingTime,
@@ -82,7 +84,10 @@ export function buildSkyModel(args: {
     variables,
     hardware: profile.hardware,
     optics,
-  })
+  }
+  // Scored once per sky state, not on every click, so the lists keep their identity (and their
+  // memoised work) while the user selects things.
+  const targets = scoreAll(args.extraDeepSky ?? NONE, scoring, JSON.stringify([lat, lon, timezone, t, variables, profile.hardware, scoring.moon]))
 
   // Hourly strip across the dark window (plus an hour either side).
   const hours: HourCell[] = []
@@ -110,17 +115,42 @@ export function buildSkyModel(args: {
       const p = bodyAltAz(s.body, viewingTime, obs)
       return { id: s.id, name: s.name, alt: p.alt, az: p.az, mag: planetMagnitude(s.body, viewingTime) }
     }),
-    targets: targets
-      .filter((tg) => tg.type !== 'planet' && tg.type !== 'moon')
-      .slice(0, 24)
+    targets: bestOf(targets.filter((tg) => tg.type !== 'planet' && tg.type !== 'moon'), 24)
       .concat(targets.filter((tg) => tg.id === args.selectedId && (tg.type === 'planet' || tg.type === 'moon')))
-      .concat(args.selectedId && !targets.slice(0, 24).some((x) => x.id === args.selectedId) ? targets.filter((x) => x.id === args.selectedId && x.type !== 'planet' && x.type !== 'moon') : [])
+      .concat(args.selectedId && !bestOf(targets.filter((x) => x.type !== 'planet' && x.type !== 'moon'), 24).some((x) => x.id === args.selectedId) ? targets.filter((x) => x.id === args.selectedId && x.type !== 'planet' && x.type !== 'moon') : [])
       .map((tg) => ({ id: tg.id, name: tg.name, alt: tg.altNow, az: tg.azNow, type: tg.type, sizeArcmin: tg.sizeArcmin, mag: tg.mag, rank: rankById.get(tg.id) ?? 99 })),
     selectedId: args.selectedId,
     frame: profile.hardware.mode === 'naked-eye' ? null : fieldOfView(optics),
     variables,
     showFigures: args.showFigures,
+    catalog: args.extraDeepSky,
   }
 
   return { window, moon, sunAlt: sun.alt, weatherAt, forecastCovered, autoVariables, variables, effectiveBortle, dew, optics, targets, hours, scene }
+}
+
+const NONE: readonly DeepSkyObject[] = []
+const scoreCache: { list: readonly DeepSkyObject[]; key: string; out: ScoredTarget[] }[] = []
+function scoreAll(list: readonly DeepSkyObject[], ctx: Parameters<typeof scoreTargets>[2], key: string): ScoredTarget[] {
+  const hit = scoreCache.find((c) => c.list === list && c.key === key)
+  if (hit) return hit.out
+  const curated = scoreTargets(DEEP_SKY, SOLAR_SYSTEM, ctx)
+  const out = list.length ? mergeRanked(curated, scoreTargets(list, [], ctx)) : curated
+  scoreCache.unshift({ list, key, out })
+  scoreCache.length = Math.min(scoreCache.length, 4)
+  return out
+}
+
+/** Merge two score-sorted lists, keeping the same order rule as scoreTargets. */
+function mergeRanked(a: ScoredTarget[], b: ScoredTarget[]): ScoredTarget[] {
+  const out: ScoredTarget[] = []
+  let i = 0
+  let j = 0
+  while (i < a.length || j < b.length) {
+    const x = a[i]
+    const y = b[j]
+    if (!y || (x && (x.score > y.score || (x.score === y.score && x.name.localeCompare(y.name) <= 0)))) out.push(a[i++])
+    else out.push(b[j++])
+  }
+  return out
 }

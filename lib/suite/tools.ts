@@ -18,7 +18,7 @@ export const SUITE_TOOLS: SuiteTool[] = [
     href: '/tools/sky-planner',
     name: 'Sky Explorer',
     tagline: 'Tonight’s sky, planned for your gear',
-    description: 'Live seeing, cloud and Moon conditions for your location, a true-to-life interactive sky, and tonight’s best targets ranked for your telescope or camera.',
+    description: 'Live seeing, cloud and Moon conditions for your location, a true-to-life interactive sky with over 12,000 galaxies, nebulae and clusters, tonight’s best targets ranked for your gear, and framing for any of them with your telescope, binoculars or camera lens, mosaics included.',
     status: 'live',
     flagship: true,
   },

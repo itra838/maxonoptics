@@ -2,7 +2,7 @@
 // Factors: altitude through the dark window, time near the viewing instant, Moon separation × phase,
 // light-pollution feasibility per object type, and hardware fit (resolving power / framing).
 import type { Observer } from 'astronomy-engine'
-import { bodyAltAz, eqjToHorMatrix, fixedAltAz, planetMagnitude, separationDeg } from './ephemeris'
+import { bodyAltAz, eqjToHorMatrix, eqjVector, fixedAltAz, planetMagnitude, separationDeg } from './ephemeris'
 import type { NightWindow } from './ephemeris'
 import { fieldOfView, telescopeLimitingMag, type OpticsReadout } from './optics'
 import type { DeepSkyObject, Hardware, SkyVariables, SolarSystemEntry, TargetType } from './types'
@@ -29,6 +29,13 @@ export interface ScoredTarget {
   reasons: string[]
   ra?: number
   dec?: number
+  /** finer catalogue label, e.g. "Galaxy pair" */
+  label?: string
+  /** "ngc": from the full OpenNGC list, not a curated showpiece */
+  source?: 'ngc'
+  /** false when the catalogue lists no magnitude (mag is then an assumed faint value) */
+  magKnown?: boolean
+  showpiece?: boolean
 }
 
 export interface ScoringContext {
@@ -55,6 +62,8 @@ const SKY_SENSITIVITY: Record<TargetType, number> = {
   'open-cluster': 0.25,
   'star-cloud': 0.6,
   'double-star': 0,
+  nebula: 0.8,
+  'dark-nebula': 1,
   planet: 0,
   moon: 0,
 }
@@ -78,11 +87,16 @@ export function scoreTargets(
   const results: ScoredTarget[] = []
 
   for (const o of deepSky) {
-    const track = mats.map((m) => fixedAltAz(o.ra, o.dec, m).alt)
+    // Only the altitude is needed along the track: z of the rotated vector (see rotate()).
+    const v = eqjVector(o.ra, o.dec)
+    const track = mats.map((m) => {
+      const r = m.rot
+      return Math.asin(Math.max(-1, Math.min(1, r[0][2] * v[0] + r[1][2] * v[1] + r[2][2] * v[2]))) / (Math.PI / 180)
+    })
     const now = fixedAltAz(o.ra, o.dec, nowMat)
     results.push(
       finish(
-        { id: o.id, name: o.name, type: o.type, mag: o.mag, sizeArcmin: o.size, constellation: o.constellation, ra: o.ra, dec: o.dec },
+        { id: o.id, name: o.name, type: o.type, mag: o.mag, sizeArcmin: o.size, constellation: o.constellation, ra: o.ra, dec: o.dec, label: o.label, source: o.source, magKnown: o.magKnown, showpiece: o.showpiece },
         track,
         times,
         now,
@@ -103,7 +117,7 @@ export function scoreTargets(
   return results.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
 }
 
-type Base = Pick<ScoredTarget, 'id' | 'name' | 'type' | 'mag' | 'sizeArcmin' | 'constellation' | 'ra' | 'dec'>
+type Base = Pick<ScoredTarget, 'id' | 'name' | 'type' | 'mag' | 'sizeArcmin' | 'constellation' | 'ra' | 'dec' | 'label' | 'source' | 'magKnown' | 'showpiece'>
 
 function finish(base: Base, track: number[], times: Date[], now: { alt: number; az: number }, ctx: ScoringContext): ScoredTarget {
   const reasons: string[] = []
@@ -216,4 +230,31 @@ function hardwareFit(base: Base, ctx: ScoringContext, reasons: string[]): number
   }
   if (brightness < 0.35 && !isSolar) reasons.push('Faint for your aperture')
   return clamp(brightness * 0.6 + framing * 0.4, 0, 1)
+}
+
+/**
+ * Tonight's best `n` from a score-sorted list: the curated showpieces and Messier objects, plus at
+ * most a sixth of the slots for other catalogue objects of mag 8.5 or brighter (and not right next to
+ * one already listed, like the second half of the Double Cluster), so the many minor
+ * NGC clusters don't crowd out the classics. Everything else stays in "All targets".
+ */
+export function bestOf<T extends Pick<ScoredTarget, 'source' | 'magKnown' | 'mag' | 'showpiece' | 'ra' | 'dec'>>(sorted: readonly T[], n: number): T[] {
+  const out: T[] = []
+  let extra = 0
+  for (const t of sorted) {
+    if (out.length >= n) break
+    if (t.source !== 'ngc' || t.showpiece) out.push(t)
+    else if (t.magKnown !== false && t.mag <= 8.5 && extra < Math.ceil(n / 6) && !out.some((o) => near(o, t))) {
+      out.push(t)
+      extra++
+    }
+  }
+  return out
+}
+
+/** Within about a degree of each other on the sky. */
+function near(a: { ra?: number; dec?: number }, b: { ra?: number; dec?: number }): boolean {
+  if (a.ra == null || b.ra == null || a.dec == null || b.dec == null) return false
+  const dRaH = ((((a.ra - b.ra) % 24) + 36) % 24) - 12
+  return Math.hypot(dRaH * 15 * Math.cos((a.dec * Math.PI) / 180), a.dec - b.dec) < 1
 }

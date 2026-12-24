@@ -1,12 +1,13 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
-import { TYPE_LABEL } from "@/lib/astronomy/catalog";
+import { displayId, TYPE_LABEL } from "@/lib/astronomy/catalog";
+import { telescopeLimitingMag } from "@/lib/astronomy/optics";
 import {
   visibilityNow,
   type Visibility,
   type VisibilityContext,
 } from "@/lib/astronomy/insights";
-import type { ScoredTarget } from "@/lib/astronomy/scoring";
+import { bestOf, type ScoredTarget } from "@/lib/astronomy/scoring";
 import { formatTime } from "@/lib/astronomy/time";
 import type { TargetType } from "@/lib/astronomy/types";
 
@@ -15,7 +16,7 @@ const FILTERS: { id: string; label: string; types: TargetType[] | null }[] = [
   {
     id: "neb",
     label: "Nebulae",
-    types: ["emission", "planetary", "reflection", "snr"],
+    types: ["emission", "planetary", "reflection", "snr", "nebula", "dark-nebula"],
   },
   { id: "gal", label: "Galaxies", types: ["galaxy"] },
   {
@@ -27,6 +28,11 @@ const FILTERS: { id: string; label: string; types: TargetType[] | null }[] = [
 ];
 
 type View = "best" | "all";
+
+/** Brightness limits for "All targets" (12,000+ objects): "gear" = what this setup can show. */
+const LIMITS = ["gear", "8", "10", "12", "14", "any"] as const;
+type Limit = (typeof LIMITS)[number];
+const PAGE = 60;
 
 export function TargetsPanel({
   targets,
@@ -46,6 +52,17 @@ export function TargetsPanel({
 }) {
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<View>("best");
+  const [limit, setLimit] = useState<Limit>("gear");
+  const [shown, setShown] = useState(PAGE);
+  // Faintest magnitude worth listing for this gear: naked eye about 6, else the aperture's reach
+  // less 1.5 (extended objects fade well before stars do). A rule of thumb.
+  const gearMag =
+    ctx.optics.kind === "naked-eye"
+      ? 6
+      : ctx.imaging
+        ? 14 // stacked exposures reach far fainter than the eye
+        : Math.round(telescopeLimitingMag(ctx.apertureMm) - 1.5);
+  const maxMag = limit === "gear" ? gearMag : limit === "any" ? Infinity : Number(limit);
   // Selecting can resize the detail card above and shift this list between the two clicks of a
   // double-click, so the row from the first click is the one that opens.
   const pressed = useRef<ScoredTarget | null>(null);
@@ -57,17 +74,27 @@ export function TargetsPanel({
       ),
     [targets, ctx],
   );
-  const typed = targets.filter((t) => !f.types || f.types.includes(t.type));
-  // "All targets": everything in the catalogue, visible-now first, each with why-not and when.
-  const list =
-    view === "best"
-      ? typed.slice(0, 30)
-      : [...typed].sort(
-          (a, b) =>
-            Number(vis.get(b.id)!.visible) - Number(vis.get(a.id)!.visible) ||
-            b.score - a.score,
-        );
-  const visibleCount = typed.filter((t) => vis.get(t.id)!.visible).length;
+  const typed = useMemo(
+    () => targets.filter((t) => !f.types || f.types.includes(t.type)),
+    [targets, f],
+  );
+  // "All targets": everything in the catalogue (to the brightness limit), visible-now first,
+  // each with why-not and when. Shown a page at a time.
+  const all = useMemo(
+    () =>
+      view === "best"
+        ? []
+        : typed
+            .filter((t) => t.type === "planet" || t.type === "moon" || (t.magKnown === false ? limit === "any" : t.mag <= maxMag))
+            .sort(
+              (a, b) =>
+                Number(vis.get(b.id)!.visible) - Number(vis.get(a.id)!.visible) ||
+                b.score - a.score,
+            ),
+    [view, typed, limit, maxMag, vis],
+  );
+  const list = view === "best" ? bestOf(typed, 30) : all.slice(0, shown);
+  const visibleCount = all.filter((t) => vis.get(t.id)!.visible).length;
   return (
     <section
       aria-labelledby="sp-targets-h"
@@ -95,7 +122,10 @@ export function TargetsPanel({
                 type="button"
                 role="tab"
                 aria-selected={view === id}
-                onClick={() => setView(id)}
+                onClick={() => {
+                  setView(id);
+                  setShown(PAGE);
+                }}
                 className="relative pb-1 text-[14px] font-semibold transition-colors duration-150"
                 style={{
                   color: view === id ? "var(--sp-text)" : "var(--sp-text-3)",
@@ -115,27 +145,55 @@ export function TargetsPanel({
           </div>
           {view === "all" && (
             <span className="sp-num text-[11.5px] text-[var(--sp-text-3)]">
-              {visibleCount}/{typed.length} visible now
+              {visibleCount.toLocaleString("en-US")}/{all.length.toLocaleString("en-US")} visible now
             </span>
           )}
         </div>
-        <div
-          className="sp-seg self-start"
-          role="radiogroup"
-          aria-label="Filter targets"
-        >
-          {FILTERS.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              role="radio"
-              aria-checked={filter === x.id}
-              onClick={() => setFilter(x.id)}
-              className="!h-6 !px-2 !text-[12px]"
-            >
-              {x.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="sp-seg self-start"
+            role="radiogroup"
+            aria-label="Filter targets"
+          >
+            {FILTERS.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                role="radio"
+                aria-checked={filter === x.id}
+                onClick={() => {
+                  setFilter(x.id);
+                  setShown(PAGE);
+                }}
+                className="!h-6 !px-2 !text-[12px]"
+              >
+                {x.label}
+              </button>
+            ))}
+          </div>
+          {view === "all" && (
+            <label className="flex items-center gap-1.5 text-[12px] text-[var(--sp-text-2)]">
+              <span>Brightness</span>
+              <select
+                value={limit}
+                onChange={(e) => {
+                  setLimit(e.target.value as Limit);
+                  setShown(PAGE);
+                }}
+                className="h-6 rounded-md border border-[var(--sp-border)] bg-[var(--sp-panel)] px-1.5 text-[12px] text-[var(--sp-text)]"
+              >
+                {LIMITS.map((l) => (
+                  <option key={l} value={l}>
+                    {l === "gear"
+                      ? `To mag ${gearMag} (your gear)`
+                      : l === "any"
+                        ? "Any, incl. uncatalogued"
+                        : `To mag ${l}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       </div>
       <ol
@@ -169,11 +227,11 @@ export function TargetsPanel({
                 <span className="min-w-0">
                   <span className="block truncate text-[14px] font-medium">
                     {t.name}
-                    {t.name !== t.id &&
+                    {t.name !== displayId(t.id) &&
                       t.type !== "planet" &&
                       t.type !== "moon" && (
                         <span className="ml-1.5 text-[12px] font-normal text-[var(--sp-text-3)]">
-                          {t.id}
+                          {displayId(t.id)}
                         </span>
                       )}
                   </span>
@@ -210,7 +268,7 @@ export function TargetsPanel({
                     </>
                   ) : (
                     <span className="block truncate text-[12px] text-[var(--sp-text-2)]">
-                      {TYPE_LABEL[t.type]}
+                      {t.label ?? TYPE_LABEL[t.type]}
                       {t.constellation ? ` · ${t.constellation}` : ""} ·{" "}
                       <span className="sp-num">
                         {up ? `${Math.round(t.altNow)}° up` : "below horizon"}
@@ -248,6 +306,17 @@ export function TargetsPanel({
             </li>
           );
         })}
+        {view === "all" && all.length > shown && (
+          <li className="p-1.5">
+            <button
+              type="button"
+              onClick={() => setShown((n) => n + PAGE * 2)}
+              className="h-8 w-full rounded-lg border border-[var(--sp-border)] text-[12.5px] text-[var(--sp-text-2)] transition-colors duration-150 hover:text-[var(--sp-text)]"
+            >
+              Show more ({(all.length - shown).toLocaleString("en-US")} left)
+            </button>
+          </li>
+        )}
         {!list.length && (
           <li className="px-3 py-6 text-center text-[13px] text-[var(--sp-text-3)]">
             Nothing in this group is up tonight. Try another filter.

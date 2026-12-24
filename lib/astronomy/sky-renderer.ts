@@ -19,7 +19,7 @@ import type { RotationMatrix } from 'astronomy-engine'
 import { altAzToHor, eqjVector, horToAltAz, rotate, type Vec3 } from './ephemeris'
 import { CONSTELLATIONS, STARS } from './star-catalog'
 import { clamp, limitingMagnitude } from './sky-variables'
-import type { SkyVariables, TargetType } from './types'
+import type { DeepSkyObject, SkyVariables, TargetType } from './types'
 
 const DEG = Math.PI / 180
 
@@ -54,6 +54,8 @@ export interface SkyScene {
   frame: { w: number; h: number; circular: boolean } | null
   variables: SkyVariables
   showFigures: boolean
+  /** The full OpenNGC list: faint objects appear as the view zooms in, and can be tapped */
+  catalog?: readonly DeepSkyObject[]
   /** A constellation, star pattern or star picked by the user, drawn emphasised */
   highlight?: { lines: readonly (readonly (readonly [number, number])[])[]; point?: readonly [number, number] } | null
 }
@@ -83,6 +85,12 @@ interface FigureSeg {
   b: Vec3
   ha: Vec3
   hb: Vec3
+}
+
+interface CatRec {
+  o: DeepSkyObject
+  v: Vec3
+  hor: Vec3
 }
 
 interface Hit {
@@ -250,6 +258,8 @@ export class SkyRenderer {
   private scene: SkyScene | null = null
   private sceneVersion = 0
   private hits: Hit[] = []
+  private cat: CatRec[] = []
+  private catSrc: readonly DeepSkyObject[] | undefined
   private segHits: SegHit[] = []
   private starSprites: HTMLCanvasElement[] = []
   private dsoSprites = new Map<string, HTMLCanvasElement>()
@@ -314,6 +324,11 @@ export class SkyRenderer {
       g.hb = rotate(scene.eqjToHor, g.b)
     }
     for (const l of this.conLabels) l.hor = rotate(scene.eqjToHor, l.v)
+    if (scene.catalog !== this.catSrc) {
+      this.catSrc = scene.catalog
+      this.cat = (scene.catalog ?? []).map((o) => ({ o, v: eqjVector(o.ra, o.dec), hor: [0, 0, 1] as Vec3 }))
+    }
+    for (const c of this.cat) c.hor = rotate(scene.eqjToHor, c.v)
   }
 
   /**
@@ -414,6 +429,7 @@ export class SkyRenderer {
     this.drawSolar(s, b)
     this.drawGround(s, b, cam)
     this.drawGrid(b)
+    this.drawCatalog(s, b)
     this.drawTargets(s, b)
     return wantsMore
   }
@@ -1248,6 +1264,50 @@ export class SkyRenderer {
       ctx.lineTo(p[0], p[1] + 2)
     }
     ctx.stroke()
+  }
+
+  /**
+   * NGC/IC objects beyond the circled targets, revealed by zoom: none in a wide view, then brighter
+   * than mag 8, 10, 12, 14 as the field narrows, and everything below 2°. Faint dashed rings,
+   * tappable; names once zoomed in.
+   */
+  private drawCatalog(s: SkyScene, b: Basis) {
+    if (!this.cat.length) return
+    const pxPerDeg = b.F * DEG
+    const fov = this.h / pxPerDeg
+    const limit = fov > 45 ? -Infinity : fov > 25 ? 8 : fov > 12 ? 10 : fov > 5 ? 12 : fov > 2 ? 14 : Infinity
+    if (limit === -Infinity) return
+    const shownIds = new Set(s.targets.map((t) => t.id))
+    // Objects inside a circled target (a cluster inside M33) get no name, so labels don't pile up.
+    const rings: [number, number, number][] = []
+    for (const t of s.targets) {
+      if (t.alt < 0) continue
+      const q = this.project(altAzToHor(t.alt, t.az), b)
+      if (q) rings.push([q[0], q[1], Math.max(9, (t.sizeArcmin[0] / 120) * pxPerDeg * 1.1) + 6])
+    }
+    const ctx = this.ctx
+    let drawn = 0
+    ctx.lineWidth = 1
+    for (const c of this.cat) {
+      const o = c.o
+      const mag = o.magKnown === false ? 99 : o.mag
+      if (mag > limit || c.hor[2] < 0 || shownIds.has(o.id)) continue
+      const p = this.project(c.hor, b)
+      if (!p || p[0] < -20 || p[0] > this.w + 20 || p[1] < -20 || p[1] > this.h + 20) continue
+      if (++drawn > 500) break
+      const rx = Math.max(3.5, (o.size[0] / 120) * pxPerDeg)
+      const ry = Math.max(3.5, (o.size[1] / 120) * pxPerDeg)
+      const sel = o.id === s.selectedId
+      ctx.strokeStyle = sel ? 'rgba(96,150,255,0.95)' : 'rgba(165,192,245,0.5)'
+      ctx.setLineDash(sel ? [] : [2, 3])
+      ctx.beginPath()
+      ctx.ellipse(p[0], p[1], rx, ry, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      this.hits.push({ id: o.id, x: p[0], y: p[1], r: Math.max(rx, ry) + 3, p: 1 })
+      if (sel || (fov <= 10 && !rings.some(([x, y, r]) => Math.hypot(p[0] - x, p[1] - y) < r))) this.label(o.name, p[0], p[1] - ry - 8, sel ? 1 : 0.6, 'center', sel, undefined, 10)
+      if (sel && s.frame) this.drawFrame(p[0], p[1], s.frame, pxPerDeg)
+    }
+    ctx.setLineDash([])
   }
 
   private drawTargets(s: SkyScene, b: Basis) {

@@ -17,6 +17,13 @@ const SOLAR_TITLES: Record<string, string> = {
 export function wikiTitlesFor(id: string): string[] {
   const [kind, key] = id.includes(':') ? id.split(':', 2) : ['', '']
   if (kind === 'star') return /^\d{1,6}$/.test(key) ? starWikiTitles(Number(key)) : []
+  if (kind === 'ngc') {
+    // OpenNGC designations; the pattern keeps this from proxying arbitrary titles.
+    const m = /^(NGC|IC|B|C|Mel|Cr|UGC|ESO|PGC) (\d{1,6}(?:-\d{1,4})?[A-Z]?)$/.exec(key)
+    if (!m) return []
+    const full: Record<string, string> = { B: 'Barnard', C: 'Caldwell', Mel: 'Melotte', Cr: 'Collinder' }
+    return [`${full[m[1]] ?? m[1]} ${m[2]}`]
+  }
   if (kind === 'con') {
     const c = CONSTELLATION_FACTS.get(key)
     return c ? [`${c.name} (constellation)`, c.name] : []
@@ -41,5 +48,6 @@ export function wikiTitlesFor(id: string): string[] {
 export function wikiMustMatch(id: string): RegExp | null {
   if (id.startsWith('star:')) return /\bstars?\b|binary|variable/i
   if (id.startsWith('con:') || id.startsWith('ast:')) return /constellation|asterism/i
+  if (id.startsWith('ngc:')) return /galax|nebula|cluster|\bstars?\b|remnant|association/i
   return null
 }

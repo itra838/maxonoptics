@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import type { ObjectInfo } from "@/app/api/object-info/route";
-import { TYPE_LABEL } from "@/lib/astronomy/catalog";
+import { displayId, TYPE_LABEL } from "@/lib/astronomy/catalog";
 import {
   imagingDifficulty,
   rarity,
@@ -25,6 +25,7 @@ import {
   type VisibilityContext,
 } from "@/lib/astronomy/insights";
 import type { ScoredTarget } from "@/lib/astronomy/scoring";
+import { CONSTELLATION_FACTS } from "@/lib/astronomy/sky-index";
 
 type Load =
   | { state: "loading" }
@@ -222,12 +223,12 @@ export function ObjectSheet({
         <p className="text-[12.5px] text-[var(--sp-text-3)]">
           {target.type === "moon"
             ? "Earth’s satellite"
-            : TYPE_LABEL[target.type]}
-          {target.constellation ? ` in ${target.constellation}` : ""}
-          {target.name !== target.id &&
+            : (target.label ?? TYPE_LABEL[target.type])}
+          {target.constellation ? ` in ${CONSTELLATION_FACTS.get(target.constellation)?.name ?? target.constellation}` : ""}
+          {target.name !== displayId(target.id) &&
           target.type !== "planet" &&
           target.type !== "moon"
-            ? ` · ${target.id}`
+            ? ` · ${displayId(target.id)}`
             : ""}
         </p>
 

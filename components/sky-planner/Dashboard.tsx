@@ -4,7 +4,7 @@ import { Layers, MapPin, Pencil, RotateCcw, Search, SlidersHorizontal } from 'lu
 import { defaultViewingTime, eqjVector, horToAltAz, makeObserver, rotate } from '@/lib/astronomy/ephemeris'
 import { ASTERISMS, CONSTELLATION_FACTS, starFacts } from '@/lib/astronomy/sky-index'
 import { STARS } from '@/lib/astronomy/star-catalog'
-import { TYPE_LABEL } from '@/lib/astronomy/catalog'
+import { DEEP_SKY, TYPE_LABEL } from '@/lib/astronomy/catalog'
 import { evaluateGearRules } from '@/lib/astronomy/gear-rules'
 import type { VisibilityContext } from '@/lib/astronomy/insights'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
@@ -21,7 +21,8 @@ import { SkySearch } from './SkySearch'
 import { TargetPlanner } from './TargetPlanner'
 import { planSubject } from '@/lib/astronomy/plan-subject'
 import { coordFromId } from '@/lib/astronomy/coords'
-import { ngcById } from '@/lib/astronomy/openngc'
+import { loadNgcTargets, ngcById } from '@/lib/astronomy/openngc'
+import type { DeepSkyObject } from '@/lib/astronomy/types'
 import { Tour, useTourSeen, type TourFocus, type TourFocuses, type TourSky } from './Tour'
 import { SkyView, type SkyViewHandle } from './SkyView'
 import { TargetDetail } from './TargetDetail'
@@ -86,9 +87,23 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   const skyRef = useRef<SkyViewHandle>(null)
   const desktop = useIsDesktop()
 
+  // The full NGC/IC catalogue loads after the page, then joins the lists, the sky and the cards.
+  const [ngcList, setNgcList] = useState<readonly DeepSkyObject[] | undefined>(undefined)
+  useEffect(() => {
+    let stale = false
+    loadNgcTargets(DEEP_SKY.map((d) => d.id)).then(
+      (l) => {
+        if (!stale) setNgcList(l)
+      },
+      () => {},
+    )
+    return () => {
+      stale = true
+    }
+  }, [])
   const model = useMemo(
-    () => buildSkyModel({ profile, conditions, viewingTime, overrides, selectedId, showFigures: figures }),
-    [profile, conditions, viewingTime, overrides, selectedId, figures],
+    () => buildSkyModel({ profile, conditions, viewingTime, overrides, selectedId, showFigures: figures, extraDeepSky: ngcList }),
+    [profile, conditions, viewingTime, overrides, selectedId, figures, ngcList],
   )
   // Default selection: tonight's best deep-sky target that is up, from the live (un-simulated) sky,
   // so moving simulator sliders never swaps the selection under the user.
@@ -195,6 +210,12 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   )
   /** Open the right card for any id: catalogue targets get the object card, the rest the sky card. */
   const openAny = (id: string) => {
+    if (id.startsWith('ngc:') && model.targets.some((t) => t.id === id)) {
+      setMarkId(null)
+      setSelectedId(id)
+      setSheetId(id)
+      return
+    }
     const n = id.startsWith('ngc:') ? ngcById(id) : null
     const c = coordFromId(id) ?? (n ? { ra: n.ra, dec: n.dec } : null)
     if (c) {

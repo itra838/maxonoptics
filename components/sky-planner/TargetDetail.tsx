@@ -1,8 +1,9 @@
 'use client'
 import { Crosshair, Frame, Info } from 'lucide-react'
-import { TYPE_LABEL } from '@/lib/astronomy/catalog'
+import { displayId, TYPE_LABEL } from '@/lib/astronomy/catalog'
 import { fieldOfView, type OpticsReadout } from '@/lib/astronomy/optics'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
+import { CONSTELLATION_FACTS } from '@/lib/astronomy/sky-index'
 import { formatTime } from '@/lib/astronomy/time'
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
@@ -52,9 +53,9 @@ export function TargetDetail({
             {target.name}
           </h2>
           <p className="truncate text-[13px] text-[var(--sp-text-2)]">
-            {target.type === 'moon' ? 'Earth’s satellite' : TYPE_LABEL[target.type]}
-            {target.constellation ? ` in ${target.constellation}` : ''}
-            {!solar && target.name !== target.id ? ` · ${target.id}` : ''}
+            {target.type === 'moon' ? 'Earth’s satellite' : (target.label ?? TYPE_LABEL[target.type])}
+            {target.constellation ? ` in ${CONSTELLATION_FACTS.get(target.constellation)?.name ?? target.constellation}` : ''}
+            {!solar && target.name !== displayId(target.id) ? ` · ${displayId(target.id)}` : ''}
           </p>
         </div>
         <div className="flex shrink-0 gap-1.5">
@@ -75,7 +76,7 @@ export function TargetDetail({
         <Stat label="Altitude now" value={`${Math.round(target.altNow)}°`} note={`Az ${Math.round(target.azNow)}°`} />
         <Stat label="Best tonight" value={target.maxAlt > 0 ? formatTime(target.bestTime, tz) : '—'} note={target.maxAlt > 0 ? `peaks ${Math.round(target.maxAlt)}°` : 'not up while dark'} />
         <Stat label="Score" value={`${target.score}/100`} note={target.type === 'moon' ? undefined : `Moon ${Math.round(target.moonSepDeg)}° away`} />
-        <Stat label="Magnitude" value={target.mag <= -9 ? '−12.7' : target.mag.toFixed(1)} />
+        <Stat label="Magnitude" value={target.magKnown === false ? 'n/a' : target.mag <= -9 ? '−12.7' : target.mag.toFixed(1)} />
         <Stat label="Size" value={solar ? (target.type === 'moon' ? '31′' : '<1′') : fmtSize(target.sizeArcmin[0])} />
         <Stat label="Hours > 30°" value={`${target.hoursUp.toFixed(1)} h`} />
       </dl>

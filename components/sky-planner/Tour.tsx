@@ -56,7 +56,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
     {
       anchor: 'sky',
       title: 'This is your sky tonight',
-      body: 'Real stars, constellations, planets and the Moon for your place and time, with the forecast clouds and your light pollution.',
+      body: 'Real stars, constellations, planets and the Moon for your place and time, with the forecast clouds and your light pollution. Zoom in and fainter galaxies, nebulae and clusters appear.',
       try: { hint: 'Try it: drag to look around, scroll or pinch to zoom.', event: 'drag' },
     },
     focus
@@ -70,7 +70,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
       : {
           anchor: 'sky',
           title: 'Tap anything to learn about it',
-          body: 'Tap a circled object, a planet or the Moon for a photo, how hard it is to photograph, and why you can (or can’t) see it right now.',
+          body: 'Tap a circled target, a fainter ringed object once you zoom in, a planet or the Moon for a photo, how hard it is to photograph, and why you can (or can’t) see it right now.',
         },
     star
       ? {
@@ -114,7 +114,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
     {
       anchor: 'targets',
       title: 'What to look at',
-      body: '“Tonight’s best” ranks targets for your sky and gear. “All targets” shows everything, why it isn’t visible now and when it will be.',
+      body: '“Tonight’s best” ranks the showpieces for your sky and gear. “All targets” lists all 12,000+ objects, filtered by type and by how faint your gear reaches, with why each isn’t visible now and when it will be.',
     },
     { anchor: 'simulator', title: 'Try a different sky', body: 'See what a darker site, a full Moon or a clear night would change.' },
     { anchor: 'gear', title: 'Gear that helps tonight', body: 'Suggestions for tonight’s conditions and your setup, from the MaxonOptics catalog.' },

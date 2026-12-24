@@ -21,7 +21,7 @@ The storefront is a concept: its products and reviews are invented samples, and 
 
 | Tool | Address | Status |
 | --- | --- | --- |
-| Sky Explorer: tonight's sky, targets matched to your gear, and framing on real sky images | `/tools/sky-planner` | Ready |
+| Sky Explorer: tonight's sky, 12,000+ deep-sky objects (OpenNGC), targets matched to your gear, framing and mosaics for any object, session planning | `/tools/sky-planner` | Ready |
 | Backfocus & Optical-Train Reference: spacing from corrector to sensor | `/tools/backfocus` | Ready |
 | 12V Power & Cold-Derating Sanity Check: what a battery label holds at 12 V, in the cold | `/tools/power-check` | Ready |
 | Weather Bias & Post-Session Scorecard | `/tools/weather-scorecard` | Planned |

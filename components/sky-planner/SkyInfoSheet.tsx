@@ -9,7 +9,7 @@ import Image from 'next/image'
 import type { Observer } from 'astronomy-engine'
 import { Check, Clock, Crosshair, ExternalLink, Frame, RotateCw, X } from 'lucide-react'
 import type { ObjectInfo } from '@/app/api/object-info/route'
-import { TYPE_LABEL } from '@/lib/astronomy/catalog'
+import { displayId, TYPE_LABEL } from '@/lib/astronomy/catalog'
 import { eqjToHorMatrix, eqjVector, horToAltAz, rotate, type NightWindow } from '@/lib/astronomy/ephemeris'
 import { bestEveningMonth } from '@/lib/astronomy/insights'
 import type { OpticsReadout } from '@/lib/astronomy/optics'
@@ -483,8 +483,13 @@ function ConstellationBody({ id, span, ctx, onOpen }: { id: string; span: Span; 
         </Section>
       )}
       {dso.length > 0 && (
-        <Section title={`Deep-sky targets in ${c.name}`}>
-          <Chips items={dso.slice(0, 12).map((d) => ({ id: d.id, label: d.name !== d.id ? `${d.id} ${d.name}` : d.id, meta: TYPE_LABEL[d.type]?.split(' ')[0] }))} onOpen={onOpen} />
+        <Section title={`Deep-sky objects in ${c.name}`}>
+          <Chips items={dso.slice(0, 16).map((d) => ({ id: d.id, label: d.name !== displayId(d.id) ? `${displayId(d.id)} ${d.name}` : d.name, meta: (d.label ?? TYPE_LABEL[d.type])?.split(' ')[0] }))} onOpen={onOpen} />
+          {dso.length > 16 && (
+            <p className="mt-2 text-[12px] text-[var(--sp-text-3)]">
+              The 16 brightest of {dso.length.toLocaleString('en-US')}. Find the rest in Search, or in All targets with the brightness set to any.
+            </p>
+          )}
         </Section>
       )}
     </>

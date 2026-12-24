@@ -10,6 +10,8 @@ export type DsoType =
   | 'globular'
   | 'star-cloud'
   | 'double-star'
+  | 'nebula'
+  | 'dark-nebula'
 
 export type TargetType = DsoType | 'planet' | 'moon'
 
@@ -27,6 +29,13 @@ export interface DeepSkyObject {
   constellation: string
   /** position angle of the major axis, degrees north through east (OpenNGC), for elongated objects */
   pa?: number
+  /** finer catalogue label ("Galaxy pair", "Stellar association"), when it differs from the type */
+  label?: string
+  /** "ngc": from the full OpenNGC list rather than the curated showpieces; mag null = not catalogued */
+  source?: 'ngc'
+  magKnown?: boolean
+  /** a Messier object from the full list: ranked with the showpieces */
+  showpiece?: boolean
 }
 
 export type SolarBodyName = 'Moon' | 'Mercury' | 'Venus' | 'Mars' | 'Jupiter' | 'Saturn' | 'Uranus' | 'Neptune'

@@ -77,13 +77,21 @@ export function eveningNoon(date: Date, tz: string): Date {
   return w.hour < 12 ? new Date(noon.getTime() - 86400000) : noon
 }
 
+// Building an Intl formatter is slow (lists format thousands of times), so keep one per zone.
+const timeFmt = new Map<string, Intl.DateTimeFormat>()
+const dateFmt = new Map<string, Intl.DateTimeFormat>()
+
 export function formatTime(date: Date | null | undefined, tz: string): string {
   if (!date) return '—'
-  return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(date)
+  let f = timeFmt.get(tz)
+  if (!f) timeFmt.set(tz, (f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' })))
+  return f.format(date)
 }
 
 export function formatDate(date: Date, tz: string): string {
-  return new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric' }).format(date)
+  let f = dateFmt.get(tz)
+  if (!f) dateFmt.set(tz, (f = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric' })))
+  return f.format(date)
 }
 
 /** Value for <input type="datetime-local"> in `tz`. */

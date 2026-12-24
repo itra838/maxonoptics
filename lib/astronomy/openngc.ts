@@ -1,6 +1,6 @@
 // The full OpenNGC deep-sky database (about 12,400 NGC, IC and addendum objects), loaded on demand
 // from /data/openngc.json so it stays out of the page bundle. Mattia Verga, CC BY-SA 4.0.
-import type { TargetType } from './types'
+import type { DeepSkyObject, DsoType } from './types'
 
 export type NgcKind =
   | 'galaxy'
@@ -38,7 +38,7 @@ export const NGC_LABEL: Record<NgcKind, string> = {
 }
 
 /** The closest planner type, for filter and difficulty advice; null where none fits honestly. */
-export const NGC_TARGET_TYPE: Record<NgcKind, TargetType | null> = {
+export const NGC_TARGET_TYPE: Record<NgcKind, DsoType | null> = {
   galaxy: 'galaxy',
   'galaxy-pair': 'galaxy',
   'galaxy-trio': 'galaxy',
@@ -48,12 +48,12 @@ export const NGC_TARGET_TYPE: Record<NgcKind, TargetType | null> = {
   planetary: 'planetary',
   emission: 'emission',
   'cluster-nebula': 'emission',
-  nebula: null,
+  nebula: 'nebula',
   reflection: 'reflection',
   snr: 'snr',
   association: 'open-cluster',
   'double-star': 'double-star',
-  dark: null,
+  dark: 'dark-nebula',
 }
 
 export interface NgcObject {
@@ -123,4 +123,63 @@ export function ngcById(id: string): NgcObject | null {
 }
 
 /** Best display name: a common name when there is one, else the designation. */
-export const ngcDisplay = (o: NgcObject) => o.common[0] ?? o.name
+export const ngcDisplay = (o: NgcObject) => o.common[0] ?? ngcMessier(o) ?? o.name
+
+/** "M34" for objects with a Messier number, else null. */
+export const ngcMessier = (o: NgcObject) => {
+  const m = o.other.find((x) => x.startsWith('M '))
+  return m ? m.replace(' ', '') : null
+}
+
+const LABEL_DIFFERS: Partial<Record<NgcKind, true>> = {
+  'galaxy-pair': true,
+  'galaxy-trio': true,
+  'galaxy-group': true,
+  'cluster-nebula': true,
+  association: true,
+}
+
+const squash = (x: string) => x.replace(/\s+/g, '')
+
+/**
+ * OpenNGC objects as planner targets, minus those already in the curated list (matched by
+ * designation or Messier number). Objects without a catalogued magnitude get an assumed faint
+ * one for ranking and are flagged, so lists can say "magnitude not catalogued".
+ */
+export function ngcTargets(list: readonly NgcObject[], curatedIds: readonly string[]): DeepSkyObject[] {
+  const curated = new Set(curatedIds.map(squash))
+  const out: DeepSkyObject[] = []
+  for (const o of list) {
+    if (curated.has(squash(o.name)) || o.other.some((x) => curated.has(squash(x)))) continue
+    const type = NGC_TARGET_TYPE[o.kind] ?? 'nebula'
+    const maj = o.maj ?? (type === 'double-star' ? 0.1 : 1)
+    out.push({
+      id: ngcId(o),
+      name: ngcDisplay(o),
+      type,
+      ra: o.ra,
+      dec: o.dec,
+      mag: o.mag ?? (type === 'double-star' ? 9 : 14),
+      magKnown: o.mag != null,
+      size: [maj, o.min ?? maj],
+      constellation: o.con,
+      ...(o.pa != null && o.maj && o.min && o.maj / o.min > 1.15 ? { pa: o.pa } : {}),
+      ...(LABEL_DIFFERS[o.kind] ? { label: NGC_LABEL[o.kind] } : {}),
+      source: 'ngc',
+      ...(ngcMessier(o) ? { showpiece: true } : {}),
+    })
+  }
+  return out
+}
+
+let targetsCache: DeepSkyObject[] | null = null
+/** Load the catalogue and build its targets once per page (shared by every caller). */
+export async function loadNgcTargets(curatedIds: readonly string[]): Promise<DeepSkyObject[]> {
+  if (targetsCache) return targetsCache
+  const list = await loadOpenNgc()
+  targetsCache ??= ngcTargets(list, curatedIds)
+  return targetsCache
+}
+
+/** The catalogue targets if already loaded (cards opened after the page loads get them all). */
+export const loadedNgcTargets = (): readonly DeepSkyObject[] => targetsCache ?? []

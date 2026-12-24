@@ -27,6 +27,11 @@ export const TYPE_LABEL: Record<string, string> = {
   globular: 'Globular cluster',
   'star-cloud': 'Star cloud',
   'double-star': 'Double star',
+  nebula: 'Nebula',
+  'dark-nebula': 'Dark nebula',
   planet: 'Planet',
   moon: 'Moon',
 }
+
+/** The designation to show next to a name: "M42", "NGC 7331" (catalogue ids carry an "ngc:" prefix). */
+export const displayId = (id: string) => (id.startsWith('ngc:') ? id.slice(4) : id)

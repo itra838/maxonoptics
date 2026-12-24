@@ -47,7 +47,7 @@ const sexa = (s) => {
 const num = (s) => (s === '' || s == null ? null : Number(s))
 const round = (v, d) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d)
 /** "NGC0224" → "NGC 224", "IC0434" → "IC 434", "B033" → "B 33", "C009" → "C 9" (Caldwell) */
-const display = (n) => n.replace(/^(NGC|IC|B|C|Cr|Mel|UGC|ESO|Sh2-?)0*(\d+)(.*)$/, (_, p, d, r) => `${p} ${d}${r}`)
+const display = (n) => (/^[A-Za-z]+\d/.test(n) ? n.replace(/^([A-Za-z]+?)0*(\d+)(.*)$/, (_, p, d, r) => `${p} ${d}${r}`) : n)
 
 const out = []
 for (const r of [...rows('NGC.csv'), ...rows('addendum.csv')]) {

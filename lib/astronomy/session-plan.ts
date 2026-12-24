@@ -62,6 +62,10 @@ const NEBULA: TargetType[] = ['emission', 'planetary', 'snr']
 /** Filter advice by target type, sky and Moon. Imaging and visual differ. */
 export function filterAdvice(type: TargetType | null, imaging: boolean, bortle: number, moonBright: boolean): string | null {
   if (!type || type === 'planet' || type === 'moon') return null
+  if (type === 'dark-nebula')
+    return imaging
+      ? 'A dust cloud seen in silhouette, so it needs broadband imaging, long total exposure and a dark, Moon-free sky; narrowband filters show only the glowing gas behind it.'
+      : 'It shows only as a dark, starless patch against the stars or glow behind it: use your lowest power, no filter, and the darkest sky you can reach.'
   if (NEBULA.includes(type)) {
     if (imaging)
       return `It glows in hydrogen-alpha and oxygen-III light, so a dual-band filter (colour camera) or Hα/OIII narrowband filters (mono camera) cut ${bortle >= 5 ? 'city skyglow' : 'skyglow'}${moonBright ? ' and moonlight' : ''} and still let it through.`
