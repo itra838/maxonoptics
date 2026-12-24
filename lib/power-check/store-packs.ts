@@ -20,6 +20,9 @@ export function toStorePack(p: Pick<Product, 'handle' | 'title' | 'descriptionHt
   return { handle: p.handle, title: p.title, wh, chemistry: nmc && !lfp ? 'liion' : 'lfp', chemistryListed: lfp || nmc }
 }
 
+/** A pack's listing in the form the tool reads a label */
+export const labelOf = (p: StorePack) => ({ chemistry: p.chemistry, capacity: p.wh, unit: 'Wh' as const, volts: null, printedWh: null })
+
 export async function loadStorePacks(): Promise<StorePack[]> {
   const all = await getCommerce().getProducts({ first: 5000 })
   return all.map(toStorePack).filter((x) => x !== null).sort((a, b) => a.wh - b.wh)

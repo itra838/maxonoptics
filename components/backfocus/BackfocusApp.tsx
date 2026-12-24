@@ -14,6 +14,7 @@ import { SpecDrawer } from './SpecDrawer'
 import { NowBar, Readout } from './Readout'
 import { FieldSheet, FieldTuning } from './FieldTuning'
 import { TrainBuilder } from './TrainBuilder'
+import { TrainSuggestions } from './TrainSuggestions'
 import { TOUR } from './tour'
 
 function MathDrawer() {
@@ -93,6 +94,7 @@ export function BackfocusApp() {
               <TrainBuilder state={state} train={train} analysis={analysis} />
               <Readout train={train} analysis={analysis} />
             </div>
+            <TrainSuggestions state={state} analysis={analysis} />
             <BenchSchematic train={train} analysis={analysis} />
             <FieldTuning train={train} analysis={analysis} url={url} />
             <div data-tour="specs"><SpecDrawer state={state} analysis={analysis} /></div>

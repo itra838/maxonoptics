@@ -1,0 +1,44 @@
+/* "What would help", shared by the tools. Each tool lends its own colors, so red light in Backfocus still holds. */
+.sug { --s-ink: var(--ink); --s-ink-2: var(--ink-2); --s-ink-3: var(--ink-3); --s-hair: var(--hair); --s-edge: var(--edge); color: var(--s-ink-2); font-size: 14.5px; }
+.sp .sug { --s-ink: var(--sp-text); --s-ink-2: var(--sp-text-2); --s-ink-3: var(--sp-text-3); --s-hair: var(--sp-border); --s-edge: var(--sp-border-strong); font-size: 13px; }
+.sug-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.sug li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 8px 48px; padding-block: 16px; border-top: 1px solid var(--s-hair); }
+.sug :is(h2, h3) { color: var(--s-ink); }
+.sug h3 { color: var(--s-ink); font-weight: 600; }
+.sug-text p { max-width: 68ch; text-wrap: pretty; margin-top: 2px; }
+.sug .sug-text .sug-free { margin-top: 8px; }
+.sug-free b { color: var(--s-ink); font-weight: 500; }
+.sug-lead { color: var(--s-ink-3); font-size: 0.9em; }
+.sug-pick { margin-top: 2px; }
+.sug-pick + .sug-pick { margin-top: 14px; }
+.sug-name { color: var(--s-ink); font-weight: 500; overflow-wrap: anywhere; }
+.sug-price { color: var(--s-ink-3); font-size: 0.93em; font-variant-numeric: tabular-nums; }
+.sug-btn { display: inline-flex; align-items: center; min-height: 40px; margin-top: 8px; padding-inline: 16px; border: 1px solid var(--s-edge); color: var(--s-ink); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.sp .sug-btn { min-height: 32px; padding-inline: 12px; border-radius: 8px; font-size: 12.5px; }
+.sug-btn:hover { border-color: currentColor; }
+.sug-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 8px; }
+.sug-link { min-height: 28px; color: var(--s-ink-3); font-size: 0.9em; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--s-edge); cursor: pointer; }
+.sug-link:hover { color: var(--s-ink); }
+.sug-empty { margin-top: 4px; }
+.sug-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding-block: 12px; color: var(--s-ink); }
+
+/* Bench tools: a hairline section, full width, after the answer it refers to */
+.bf .sug { border-top: 1px solid var(--s-hair); margin-top: 48px; padding-top: 20px; }
+.bf .sug-head { min-height: 40px; }
+@media (min-width: 1081px) {
+  .bf .sug li { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); column-gap: 72px; }
+}
+
+/* Sky Explorer: inside its panel */
+.sp .sug { padding: 16px; }
+.sp .sug h2 { color: var(--s-ink); font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+.sp .sug li { grid-template-columns: minmax(0, 1fr) minmax(0, 230px); gap: 6px 32px; padding-block: 12px; }
+.sp .sug li:last-child { padding-bottom: 0; }
+
+@media (max-width: 1023px) {
+  .sp .sug li { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .sug li { grid-template-columns: minmax(0, 1fr); }
+  .sug-link, .sug-btn, .sp .sug-btn { min-height: 44px; }
+}

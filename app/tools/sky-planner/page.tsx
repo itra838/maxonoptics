@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { SkyPlannerApp } from '@/components/sky-planner/SkyPlannerApp'
 import './sky-planner.css'
+import '../suggestions.css'
 
 export const metadata: Metadata = {
   title: 'Maxon Sky Explorer: Tonight’s Sky Planner',

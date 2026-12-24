@@ -3,6 +3,7 @@ import { Archivo } from 'next/font/google'
 import { PowerApp } from '@/components/power-check/PowerApp'
 import '../backfocus/backfocus.css'
 import '../instrument.css'
+import '../suggestions.css'
 import './power-check.css'
 
 const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo' })

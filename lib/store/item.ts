@@ -74,7 +74,14 @@ export interface Extra {
   barrel?: ('1.25"' | '2"')[]
   tripodIncluded?: boolean
   manual?: boolean
+  /** Both ends of an adapter or spacer, as listed: "M48 female to M42 male" */
+  ends?: [ThreadEnd, ThreadEnd]
+  /** Every ring in a set, in mm. A size that comes twice is listed twice. */
+  lengths?: number[]
+  /** Apparent field of an eyepiece, in degrees. Missing on a zoom, where it varies. */
+  apparentField?: number
 }
+export interface ThreadEnd { thread: string; gender: 'male' | 'female' }
 
 export interface Listing {
   intro: string
@@ -188,6 +195,14 @@ function extras(p: Product, kind: Kind, l: Listing): Extra {
     const single = num(p.title, /([\d.]+)\s*mm/)
     x.eyepieces = from.length ? from : zoom ? [Number(zoom[1]), Number(zoom[2])] : single ? [single] : undefined
   }
+  if (kind === 'adapter' || kind === 'spacer') {
+    const ends = /^(\S+).*?\b(male|female) to (\S+).*?\b(male|female)$/.exec(spec(/^thread$/i) ?? '')
+    if (ends) x.ends = [{ thread: ends[1], gender: ends[2] as ThreadEnd['gender'] }, { thread: ends[3], gender: ends[4] as ThreadEnd['gender'] }]
+    const rings = spec(/^(lengths|thicknesses)$/i)
+    const sizes = rings?.replace(/mm.*$/, '').match(/\d+(\.\d+)?/g)?.map(Number)
+    if (sizes?.length) x.lengths = /two of each/i.test(rings!) ? sizes.flatMap((v) => [v, v]) : sizes
+  }
+  if (kind === 'eyepiece') x.apparentField = num(spec(/^apparent field/i), /^([\d.]+)°/)
   const barrel = spec(/^barrel/i) ?? (kind === 'scope' || kind === 'solar-scope' ? spec(/focuser/i) : undefined)
   if (barrel) {
     const sizes = [/1\.25"/.test(barrel) && ('1.25"' as const), /(^|[^.\d])[2-4](\.\d)?"/.test(barrel) && ('2"' as const)].filter((v) => v !== false)

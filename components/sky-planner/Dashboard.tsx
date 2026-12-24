@@ -5,7 +5,6 @@ import { defaultViewingTime, eqjVector, horToAltAz, makeObserver, rotate } from 
 import { ASTERISMS, CONSTELLATION_FACTS, starFacts } from '@/lib/astronomy/sky-index'
 import { STARS } from '@/lib/astronomy/star-catalog'
 import { DEEP_SKY, TYPE_LABEL } from '@/lib/astronomy/catalog'
-import { evaluateGearRules } from '@/lib/astronomy/gear-rules'
 import type { VisibilityContext } from '@/lib/astronomy/insights'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
 import { formatDate, formatTime, tonightNoon } from '@/lib/astronomy/time'
@@ -14,6 +13,7 @@ import type { SkyConditionsPayload } from '@/lib/astronomy/weather'
 import { buildSkyModel } from '@/lib/sky-planner/sky-model'
 import { BrandLockup } from './BrandLockup'
 import { ConditionsStrip } from './ConditionsStrip'
+import type { SkyInput } from '@/lib/suggest/sky'
 import { GearPanel } from './GearPanel'
 import { ObjectSheet } from './ObjectSheet'
 import { SkyInfoSheet, type SkyInfoContext } from './SkyInfoSheet'
@@ -268,15 +268,17 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
     openAny(id)
   }
 
-  const hits = evaluateGearRules({
-    bortle: model.effectiveBortle,
-    moonIllumination: model.moon.illumination,
-    moonUp: model.moon.alt > 0,
-    dewSpread: model.dew.spread,
-    hardware,
-    optics: model.optics,
-    targetType: selected?.type ?? null,
-  })
+  const gear = useMemo<SkyInput>(
+    () => ({
+      bortle: model.effectiveBortle,
+      moon: { illumination: model.moon.illumination, up: model.moon.alt > 0 },
+      dewSpread: model.dew.spread,
+      hardware,
+      optics: model.optics,
+      target: selected,
+    }),
+    [model, hardware, selected],
+  )
 
   // Zoom so the instrument frame fills about a third of the view.
   const fovFor = (t: ScoredTarget) => {
@@ -398,7 +400,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
               onClose={() => setDrawer(false)}
             />
           </section>
-          {desktop && <GearPanel hits={hits} />}
+          {desktop && <GearPanel input={gear} />}
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:max-h-[calc(100dvh-170px)]">
@@ -407,7 +409,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
               skyRef.current?.lookAt(selected.altNow, selected.azNow, fovFor(selected))
               showSky()
             }} onAbout={() => selected && setSheetId(selected.id)} onPlan={() => selected && setPlanId(selected.id)} />
-          {!desktop && <GearPanel hits={hits} />}
+          {!desktop && <GearPanel input={gear} />}
           <div className="flex max-h-[520px] min-h-0 flex-1 flex-col lg:max-h-none">
             <TargetsPanel targets={model.targets} selectedId={effectiveId} tz={tz} ctx={visCtx} onSelect={pick} onOpen={(t) => setSheetId(t.id)} />
           </div>

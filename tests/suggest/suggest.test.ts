@@ -1,0 +1,206 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { analyzeTrain } from '@/lib/astronomy/backfocus'
+import { computeOptics } from '@/lib/astronomy/optics'
+import { CUSTOM, resolveTrain, starterState, type SlotState, type TrainState } from '@/lib/backfocus/catalog'
+import { decodeTrain, encodeTrain } from '@/lib/backfocus/permalink'
+import { createCommerce } from '@/lib/commerce'
+import { DEFAULT_STATE, evaluate, withLabel, type PowerState } from '@/lib/power-check/state'
+import { labelOf, toStorePack, type StorePack } from '@/lib/power-check/store-packs'
+import { DEFAULT_DRAFT, hardwareFromDraft, type HardwareDraft } from '@/lib/sky-planner/hardware'
+import { toItem, type StoreItem } from '@/lib/store/item'
+import { suggestTrain, trainHasGap } from '@/lib/suggest/backfocus'
+import { toPick } from '@/lib/suggest/core'
+import { powerHasGap, suggestPower } from '@/lib/suggest/power'
+import { suggestSky, type SkyInput } from '@/lib/suggest/sky'
+
+let items: StoreItem[] = []
+let packs: StorePack[] = []
+beforeAll(async () => {
+  const all = await createCommerce({}).getProducts({ first: 5000 })
+  items = all.map(toItem)
+  packs = all.map(toStorePack).filter((x) => x !== null)
+})
+const item = (handle: string) => items.find((i) => i.handle === handle)!
+
+describe('product links', () => {
+  it('name the version, so the product page opens on it', () => {
+    const f = item('lumenwick-duoband-7-nm-filter')
+    expect(toPick(f, f.variants[1])).toMatchObject({ version: '2"', href: `/products/${f.handle}?v=${encodeURIComponent(f.variants[1].sku!)}` })
+    expect(toPick(item('brackwater-m48-to-m42-adapter')).href).toBe('/products/brackwater-m48-to-m42-adapter')
+  })
+})
+
+describe('12V tool', () => {
+  const run = (p: Partial<PowerState>) => {
+    const s = { ...DEFAULT_STATE, ...p }
+    return { s, list: suggestPower(s, evaluate(s), items, packs) }
+  }
+  const small = [{ uid: 'a', item: 'mount-harmonic', dutyPct: 100 }]
+  it('says nothing when the battery covers the night, or nothing is known', () => {
+    expect(run({ capacity: 3000, unit: 'Wh' }).list).toEqual([])
+    expect(run({ rig: [] }).list).toEqual([])
+    expect(run({ capacity: null }).list).toEqual([])
+    expect(run({ tempC: -28 }).list).toEqual([])
+    expect(powerHasGap(DEFAULT_STATE, evaluate({ ...DEFAULT_STATE, capacity: 3000, unit: 'Wh' }))).toBe(false)
+  })
+  it('offers the pack that really covers the night, and the tool agrees once it is used', () => {
+    const { s, list } = run({ capacity: 10000, rig: small })
+    const pick = list.find((x) => x.id === 'power-pack')!.picks[0]
+    const pack = packs.find((p) => p.handle === pick.handle)!
+    expect(evaluate(withLabel(s, labelOf(pack))).outcome!.covers).toBe(true)
+  })
+  it('never offers a pack that falls short: mains instead, with a supply that covers the peak', () => {
+    const { list } = run({})
+    expect(list.map((x) => x.id)).not.toContain('power-pack')
+    expect(list[0]).toMatchObject({ id: 'power-mains' })
+    expect(list[0].picks[0].version).toBe('10 A')
+    expect(list[0].free).toMatch(/insulated box/i)
+  })
+  it('replaces a weak output only with one that is listed as strong enough', () => {
+    const { list } = run({ capacity: 3000, unit: 'Wh', rig: small, outputA: 1 })
+    expect(list).toHaveLength(1)
+    expect(item(list[0].picks[0].handle).x.supplyAmps).toBeGreaterThanOrEqual(1.2)
+  })
+  it('suggests a dew controller only while straps run at full power', () => {
+    const rig = (dutyPct: number) => [...small, { uid: 'b', item: 'dew-11', dutyPct }]
+    expect(run({ rig: rig(100) }).list.map((x) => x.id)).toContain('power-dew')
+    expect(run({ rig: rig(60) }).list.map((x) => x.id)).not.toContain('power-dew')
+  })
+  it('suggests a controller for a laptop, and at most two things in all', () => {
+    const { list } = run({ rig: [...small, { uid: 'b', item: 'computer-laptop', dutyPct: 100 }, { uid: 'c', item: 'dew-11', dutyPct: 100 }] })
+    expect(list.map((x) => x.id)).toContain('power-laptop')
+    expect(list.length).toBeLessThanOrEqual(2)
+  })
+})
+
+describe('Backfocus tool', () => {
+  const analyze = (s: TrainState) => analyzeTrain(resolveTrain(s))
+  const run = (s: TrainState) => suggestTrain(s, analyze(s), items)
+  const port = (thread: 'M42' | 'M48' | 'M54', gender: 'male' | 'female') => ({ thread, gender })
+  const camera = (specMm: number, thread: 'M42' | 'M48' | 'M54' = 'M48'): SlotState => ({ uid: 'cam', kind: 'camera', item: CUSTOM, specMm, front: port(thread, 'female') })
+  const train = (...slots: SlotState[]): TrainState => ({ corrector: { uid: 'corrector', kind: 'corrector', item: 'generic-55-m48' }, slots, glass: [], basis: 'measured' })
+  const ring = (specMm: number): SlotState => ({ uid: `r${specMm}`, kind: 'spacer', item: CUSTOM, specMm, front: port('M48', 'female'), rear: port('M48', 'male') })
+
+  it('says nothing about a train that is right, or not finished', () => {
+    expect(run(train(ring(37.5), camera(17.5)))).toEqual([])
+    expect(trainHasGap(analyze(train(ring(37.5), camera(17.5))))).toBe(false)
+    expect(run(train({ ...camera(17.5), specMm: undefined }))).toEqual([])
+  })
+  it('joins threads that do not meet, before it talks about spacing', () => {
+    const s = train(ring(35.5), camera(17.5, 'M42'))
+    const [x, ...rest] = run(s)
+    expect(rest).toEqual([])
+    expect(x.picks[0].handle).toBe('brackwater-m48-to-m42-adapter')
+    const after = analyze(x.next!)
+    expect(after.joints.every((j) => j.result === 'ok')).toBe(true)
+    expect(after.deltaMm).toBe(0)
+    expect(x.why).toContain('on the calculated plane')
+  })
+  it.each([[17.5, 37.5], [12.5, 42.5], [40, 15], [44.7, 10.3]])('fills the gap behind a camera of %f mm', (mm, gap) => {
+    const [x] = run(train(camera(mm)))
+    expect(x.id).toBe('train-spacing')
+    const after = analyze(x.next!)
+    expect(Math.abs(after.deltaMm!)).toBeLessThanOrEqual(Math.min(0.5, gap * 0.2))
+    expect(run(x.next!)).toEqual([])
+    expect(x.picks.length).toBeLessThanOrEqual(2)
+  })
+  it('swaps spacers that are too long for shorter ones', () => {
+    const [x] = run(train(ring(45), camera(17.5)))
+    expect(x).toMatchObject({ id: 'train-spacing', kind: 'swap' })
+    expect(Math.abs(analyze(x.next!).deltaMm!)).toBeLessThanOrEqual(0.5)
+    expect(x.next!.slots.some((y) => y.uid === 'r45')).toBe(false)
+  })
+  it('names the part to leave out, and sells nothing, when that is the fix', () => {
+    const rotator: SlotState = { uid: 'rot', kind: 'rotator', item: CUSTOM, name: 'My rotator', specMm: 16, front: port('M48', 'female'), rear: port('M48', 'male') }
+    const [x] = run(train(rotator, camera(45)))
+    expect(x).toMatchObject({ kind: 'tip', picks: [] })
+    expect(x.why).toContain('My rotator')
+  })
+  it('stays quiet when no listed part has the right thread', () => {
+    const s = { ...train(camera(17.5)), corrector: { uid: 'corrector', kind: 'corrector' as const, item: CUSTOM, specMm: 55, rear: { thread: 'M63' as const, gender: 'male' as const } } }
+    expect(run({ ...s, slots: [{ ...camera(17.5), front: { thread: 'M63', gender: 'female' } }] })).toEqual([])
+  })
+  it('keeps a tried part in the page address', () => {
+    const [x] = run(train(camera(17.5)))
+    const back = decodeTrain(encodeTrain(x.next!))!
+    expect(analyze(back.state).deltaMm).toBe(analyze(x.next!).deltaMm)
+  })
+  it('handles every example train', () => {
+    for (const id of ['color', 'mono', 'sct'] as const) for (const x of run(starterState(id))) expect(x.why).not.toMatch(/undefined|NaN/)
+  })
+})
+
+describe('Sky Explorer', () => {
+  const sky = (d: Partial<HardwareDraft>, more: Partial<SkyInput> = {}): SkyInput => {
+    const hardware = hardwareFromDraft({ ...DEFAULT_DRAFT, ...d })
+    return { hardware, optics: computeOptics(hardware, 5), bortle: 4, moon: { illumination: 0.1, up: false }, dewSpread: 9, target: null, ...more }
+  }
+  const nebula = { name: 'Test Nebula', type: 'emission' as const, sizeArcmin: [30, 30] as [number, number] }
+  const galaxy = { ...nebula, name: 'Test Galaxy', type: 'galaxy' as const }
+  const mars = { name: 'Mars', type: 'planet' as const, sizeArcmin: [0.3, 0.3] as [number, number] }
+  const imaging = { kind: 'imaging', telescopeId: 'frac-72', cameraId: 'osc-533' } as const
+  const ids = (i: SkyInput) => suggestSky(i, items).map((x) => x.id)
+  const one = (i: SkyInput, id: string) => suggestSky(i, items).find((x) => x.id === id)
+
+  it('says nothing on a good night with gear that suits the target', () => {
+    expect(ids(sky(imaging, { target: nebula }))).toEqual([])
+    expect(ids(sky({}, { target: nebula }))).toEqual([])
+  })
+  it('matches the filter to the camera: color or mono, and big enough for the sensor', () => {
+    const small = one(sky(imaging, { bortle: 7, target: nebula }), 'sky-filter')!
+    expect(small.picks[0]).toMatchObject({ handle: 'lumenwick-duoband-7-nm-filter', version: '1.25"' })
+    expect(one(sky({ ...imaging, cameraId: 'osc-apsc' }, { bortle: 7, target: nebula }), 'sky-filter')!.picks[0].version).toBe('2"')
+    expect(one(sky({ ...imaging, cameraId: 'mono-apsc' }, { bortle: 7, target: nebula }), 'sky-filter')!.picks[0].handle).toContain('h-alpha')
+    expect(one(sky({}, { bortle: 7, target: nebula }), 'sky-filter')!.picks[0].handle).toContain('uhc')
+  })
+  it('offers no filter where none helps, or none can be fitted', () => {
+    expect(ids(sky(imaging, { bortle: 8, target: galaxy }))).toEqual([])
+    expect(ids(sky({ kind: 'imaging', telescopeId: 'smart-50' }, { bortle: 8, target: nebula }))).not.toContain('sky-filter')
+    expect(ids(sky({ ...imaging, cameraId: 'ff-mirrorless' }, { bortle: 7, target: nebula }))).toContain('sky-filter')
+  })
+  it('suits dew control to the telescope, and sells none to a Dobsonian', () => {
+    expect(one(sky({ telescopeId: 'sct-203' }, { dewSpread: 1 }), 'sky-dew')!.picks[0]).toMatchObject({ handle: 'brackwater-flexible-dew-shield', version: '8 in Tube' })
+    expect(one(sky({ telescopeId: 'frac-80' }, { dewSpread: 1 }), 'sky-dew')!.picks[0].version).toBe('3–4 in Tube')
+    expect(one(sky({ telescopeId: 'dob-203' }, { dewSpread: 1 }), 'sky-dew')!.picks).toEqual([])
+    expect(one(sky({ telescopeId: 'sct-279' }, { dewSpread: 1 }), 'sky-dew')!.picks).toEqual([])
+    expect(ids(sky({ kind: 'none' }, { dewSpread: 1 }))).not.toContain('sky-dew')
+  })
+  it('picks the eyepiece or Barlow from the numbers', () => {
+    const e = one(sky({}, { target: mars }), 'sky-eyepiece')!
+    const mm = Number(/[\d.]+/.exec(e.picks[0].version)![0])
+    expect(1200 / mm).toBeLessThanOrEqual(202)
+    expect(1200 / mm).toBeGreaterThan(125)
+    expect(ids(sky({ eyepieceId: 'ep-6-planetary' }, { target: mars }))).toEqual([])
+    expect(one(sky({ ...imaging, telescopeId: 'sct-203', cameraId: 'planetary-2um' }, { target: mars }), 'sky-barlow')).toBeUndefined()
+    expect(one(sky({ ...imaging, telescopeId: 'newt-200', cameraId: 'planetary-2um' }, { target: mars }), 'sky-barlow')!.picks[0].version).toBe('3×')
+  })
+  it('offers a wider eyepiece only when the target then fits', () => {
+    const wide = { ...nebula, sizeArcmin: [75, 60] as [number, number] }
+    expect(one(sky({}, { target: wide }), 'sky-wide')!.picks[0].version).toBe('32 mm')
+    expect(ids(sky({}, { target: { ...wide, sizeArcmin: [300, 200] } }))).toEqual([])
+  })
+  it('offers a reducer only when the target then fits the frame', () => {
+    const o = sky(imaging, { target: { ...galaxy, sizeArcmin: [100, 60] } })
+    expect(ids(o)).toContain('sky-reducer')
+    expect(ids(sky(imaging, { target: { ...galaxy, sizeArcmin: [180, 60] } }))).not.toContain('sky-reducer')
+    expect(ids(sky({ ...imaging, telescopeId: 'frac-61' }, { target: { ...galaxy, sizeArcmin: [120, 60] } }))).not.toContain('sky-reducer')
+  })
+  it('keeps to three, two of them products, each with a reason and a free step', () => {
+    for (const telescopeId of ['smart-50', 'frac-72', 'dob-203', 'newt-200', 'sct-203', 'lens-135', 'custom']) {
+      for (const kind of ['visual', 'imaging', 'none'] as const) {
+        for (const target of [nebula, galaxy, mars, { ...mars, type: 'moon' as const, name: 'Moon' }, null]) {
+          const list = suggestSky(sky({ kind, telescopeId }, { bortle: 8, moon: { illumination: 0.9, up: true }, dewSpread: 0.5, target }), items)
+          expect(list.length).toBeLessThanOrEqual(3)
+          expect(list.filter((x) => x.picks.length).length).toBeLessThanOrEqual(2)
+          for (const x of list) {
+            expect(x.why).not.toMatch(/undefined|NaN|Infinity/)
+            if (x.picks.length) expect(x.free).toBeTruthy()
+          }
+        }
+      }
+    }
+  })
+  it('still gives the free advice when the store does not load', () => {
+    expect(suggestSky(sky({ telescopeId: 'sct-203' }, { dewSpread: 1 }), []).every((x) => x.kind === 'tip')).toBe(true)
+  })
+})

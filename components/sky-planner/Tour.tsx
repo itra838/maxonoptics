@@ -120,7 +120,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
       body: '“Tonight’s best” ranks the showpieces for your sky and gear. “All targets” lists all 12,000+ objects, filtered by type and by how faint your gear reaches, with why each isn’t visible now and when it will be.' + (oneColumn ? ' Tap one to open its card.' : ''),
     },
     { anchor: 'simulator', title: 'Try a different sky', body: 'See what a darker site, a full Moon or a clear night would change.' },
-    { anchor: 'gear', title: 'Gear that helps tonight', body: 'Suggestions for tonight’s conditions and your setup, from the MaxonOptics catalog.' },
+    { anchor: 'gear', title: 'What would help tonight', body: 'If something would improve this target with your setup, it shows here with the reason and what to try first for free. When nothing would, it says so. Hide any you don’t need.' },
     { anchor: 'edit', title: 'Make it yours', body: 'Change your location, time or equipment here.' },
     { anchor: 'replay', title: 'Replay any time', body: 'Open this guide again whenever you like with Replay guide.' },
   ]

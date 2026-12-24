@@ -6,16 +6,15 @@ import { CHEMISTRIES, SOURCES } from '@/lib/power-check/chemistry'
 import { DELIVERY_PCT, count, runBudget } from '@/lib/power-check/engine'
 import { budgetOf, evaluate, withLabel, type Evaluation, type PowerState } from '@/lib/power-check/state'
 import { updatePower, usePower } from '@/lib/power-check/store'
-import { loadStorePacks, type StorePack } from '@/lib/power-check/store-packs'
+import { labelOf, loadStorePacks, type StorePack } from '@/lib/power-check/store-packs'
 import { Drawer } from '@/components/backfocus/fields'
 import { ToolHeader } from '@/components/suite/ToolHeader'
 import { ChargeSection } from './ChargeSection'
 import { EnergyLadder } from './EnergyLadder'
 import { LabelSection } from './LabelSection'
 import { NightSection } from './NightSection'
+import { PowerSuggestions } from './PowerSuggestions'
 import { TOUR } from './tour'
-
-const labelOf = (p: StorePack) => ({ chemistry: p.chemistry, capacity: p.wh, unit: 'Wh' as const, volts: null, printedWh: null })
 
 function PackDrawer({ state, evaluation: e }: { state: PowerState; evaluation: Evaluation }) {
   const [packs, setPacks] = useState<StorePack[] | 'idle' | 'loading' | 'failed'>('idle')
@@ -113,6 +112,7 @@ export function PowerApp() {
         <LabelSection state={state} evaluation={evaluation} />
         <EnergyLadder state={state} evaluation={evaluation} />
         <NightSection state={state} evaluation={evaluation} />
+        <PowerSuggestions state={state} evaluation={evaluation} />
         <ChargeSection state={state} evaluation={evaluation} />
         <div className="pc-drawers">
           <PackDrawer state={state} evaluation={evaluation} />

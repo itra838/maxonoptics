@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEEP_SKY, SOLAR_SYSTEM } from '@/lib/astronomy/catalog'
 import { makeObserver, nightWindow } from '@/lib/astronomy/ephemeris'
-import { evaluateGearRules } from '@/lib/astronomy/gear-rules'
 import { computeOptics } from '@/lib/astronomy/optics'
 import { scoreTargets } from '@/lib/astronomy/scoring'
 import { bortleToLevel, deriveSkyVariables, dewRisk, levelToBortle } from '@/lib/astronomy/sky-variables'
@@ -64,21 +63,6 @@ describe('optics', () => {
     if (o.kind !== 'imaging') throw new Error('expected imaging')
     expect(o.scaleArcsecPerPx).toBeCloseTo(1.8, 1)
     expect(o.fovWidthDeg).toBeCloseTo(1.5, 1)
-  })
-})
-
-describe('gear rules', () => {
-  const base = { bortle: 3, moonIllumination: 0.1, moonUp: false, dewSpread: 8, hardware: imaging, optics: computeOptics(imaging, 5), targetType: 'galaxy' as const }
-  it('recommends dual-band + drawer for an emission target under Bortle ≥ 6', () => {
-    const hits = evaluateGearRules({ ...base, bortle: 7, targetType: 'emission' })
-    expect(hits.find((h) => h.id === 'light-pollution-narrowband')?.tags).toEqual(['dual-band', 'filter-drawer'])
-  })
-  it('stays quiet for a galaxy under dark skies', () => {
-    expect(evaluateGearRules(base).map((h) => h.id)).not.toContain('light-pollution-narrowband')
-  })
-  it('handles bright Moon, dew and sampling', () => {
-    const ids = evaluateGearRules({ ...base, moonIllumination: 0.8, moonUp: true, dewSpread: 2, optics: computeOptics(hardwareFromDraft({ ...DEFAULT_DRAFT, kind: 'imaging', telescopeId: 'sct-279', cameraId: 'osc-585' }), 5) }).map((h) => h.id)
-    expect(ids).toEqual(expect.arrayContaining(['bright-moon', 'dew', 'sampling']))
   })
 })
 

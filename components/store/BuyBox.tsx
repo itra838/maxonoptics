@@ -1,12 +1,13 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { BatteryWarning, RotateCcwSquare, Truck } from 'lucide-react'
 import { FINAL_SALE_LABEL, getComplianceFlags } from '@/lib/commerce'
 import { checkRig, worst } from '@/lib/store/fit'
 import { usd, type StoreItem } from '@/lib/store/item'
 import { shippingLine } from '@/lib/store/shipping'
 import type { Pick } from '@/lib/store/sheet'
+import { VERSION_PARAM } from '@/lib/suggest/core'
 import { FitLabel, StockLine } from './bits'
 import { RigButton } from './actions'
 import { cartActions, useCart, useRig } from './client'
@@ -27,9 +28,14 @@ function RigVerdict({ item }: { item: StoreItem }) {
   )
 }
 
+const never = () => () => {}
+
 export function BuyBox({ item, required, children }: { item: StoreItem; required: Pick[]; children?: React.ReactNode }) {
   const name = useId()
-  const [id, setId] = useState((item.variants.find((v) => v.stock.canBuy) ?? item.variants[0]).id)
+  const [chosen, setId] = useState<string | null>(null)
+  // A link from one of the tools names the version it means, such as the filter size.
+  const linked = useSyncExternalStore(never, () => new URLSearchParams(window.location.search).get(VERSION_PARAM), () => null)
+  const id = chosen ?? (item.variants.find((v) => linked !== null && v.sku === linked) ?? item.variants.find((v) => v.stock.canBuy) ?? item.variants[0]).id
   const [with_, setWith] = useState<string[]>([])
   const { busy, error } = useCart()
   const v = item.variants.find((x) => x.id === id) ?? item.variants[0]

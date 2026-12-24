@@ -26,6 +26,8 @@ The storefront is a concept: its products and reviews are invented samples, and 
 | 12V Power & Cold-Derating Sanity Check: what a battery label holds at 12 V, in the cold | `/tools/power-check` | Ready |
 | Weather Bias & Post-Session Scorecard | `/tools/weather-scorecard` | Planned |
 
+Where a tool finds a gap, such as a battery that runs out early or a train that is too short, it shows what would close it: a free step first, then a store product whose listed specs fit. The rules are in `lib/suggest`. They stay silent when nothing is wrong, and each suggestion can be hidden.
+
 Some backfocus figures come from retailer listings or forum reports and are marked `[UNVERIFIED]` in the tool. Measure your own parts before relying on them.
 
 ## Other commands
