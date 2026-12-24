@@ -1,0 +1,83 @@
+---
+title: A filter thinner than a coin can stretch your corner stars
+seo: "Filter Thickness and Backfocus: When to Add One Third"
+deck: The one-third rule is real, but it applies in only one part of your setup. Use it in the wrong place and you create the fault you were trying to fix.
+answer: Glass between your flattener or reducer and the camera pushes the focus back by about one third of its own thickness. So you add that third to the spacing, never subtract it. With a 55 mm spec and a 3 mm filter, set 56 mm. If the filter sits in front of the flattener, add nothing. Turning the focuser does not change this spacing at all.
+stop: camera
+goals: [deep-sky, round-stars]
+number: +1 mm
+numberLabel: extra spacing for a 3 mm filter behind the flattener
+order: 2
+published: "2026-12-24"
+terms: filter thickness backfocus one third rule 55 mm spacer flattener reducer coma corrector petzval quadruplet drawtube
+gear:
+  - { handle: brackwater-m48-spacer-set, why: "Common lengths in one box, so you can build 56 mm without guessing." }
+  - { handle: brackwater-m48-fine-tuning-shims-set, why: Thin rings for the last few tenths of a millimeter. }
+  - { handle: velmora-quad-55-f-4-6-petzval-astrograph, why: "Its flat field is built in, so there is no flattener spacing to set." }
+related: [sensor-tilt-or-backfocus, narrowband-filters-fast-telescopes, drizzle-integration]
+---
+
+The instructions said 55 mm. You measured 55 mm, twice, with a caliper. The corners of your image still look like a flock of birds flying away from the middle.
+
+Then you remember the filter. It is 3 mm of clear glass, and it has quietly moved your focus by the thickness of a credit card.
+
+## Why does glass move the focus?
+
+Light bends when it enters glass and bends back when it leaves. In a converging beam, that makes the light come to a point slightly farther away than it would have in air.
+
+The extra distance is the thickness times (1 − 1/n), where n is the glass's refractive index. For common optical glass, n is about 1.52, so the answer is 0.34 times the thickness. That is where "one third" comes from. The telescope maker Astro-Physics gives the same instruction in its spacing sheet: add one third of the glass thickness, by making the adapter longer.[^ap]
+
+```table
+Total glass behind the flattener | Exact shift | Set a 55 mm spec to
+1 mm | 0.34 mm | 55.3 mm
+2 mm | 0.68 mm | 55.7 mm
+3 mm | 1.02 mm | 56.0 mm
+3 mm filter plus 2 mm camera window | 1.70 mm | 56.7 mm
+```
+
+The table is our own arithmetic for glass of index 1.517.
+
+<Dial id="glass" />
+
+## Add or subtract?
+
+Always add. The glass pushes the good focus away from the flattener, so the camera has to follow it.
+
+People get this backward because the filter "takes up space". It does, but you already counted that space when you measured the distance with a caliper. The third is an extra on top.
+
+## When does the rule not apply?
+
+It depends on where the filter sits.
+
+- **Between the flattener, reducer or corrector and the sensor:** add one third. This is the case the rule was made for.
+- **In front of the flattener:** add nothing. The filter still shifts the focus a little, but you remove that shift when you refocus. The distance from flattener to sensor has not changed.
+- **In a telescope with a built-in flat field, such as a Petzval design:** there is usually no critical spacing. Focus, and you are done. Check the manual, because some models do ask for a set distance.
+- **On the camera's own window:** check how the maker counts it. Some camera makers have already allowed for the window in the backfocus figure they print, and some have not.
+
+## Can you fix spacing with the focuser?
+
+No, and this misunderstanding wastes whole nights. On most refractors the flattener, the spacers and the camera all ride on the focuser as one unit. Turn the knob and the entire group moves together. The gap between flattener and sensor stays exactly the same.
+
+The focuser sets where the image lands. Only spacers and shims set the backfocus.
+
+## How exact does it need to be?
+
+A faster telescope and a bigger sensor need more care. As a starting point, get within half a millimeter by calculation. Then let your stars decide.
+
+The printed figure is a good design value for a typical telescope, not a law. Your corner stars outrank it. Shoot a short frame of a rich star field and look at all four corners. If all four stretch in the same way, pointing at the center or curling around it, change the spacing by a few tenths and shoot again. If only one side is bad, spacing is not your problem. Our guide to [telling tilt from backfocus](/articles/sensor-tilt-or-backfocus) shows the difference.
+
+## Which numbers do you need before you order spacers?
+
+You need three, and the second one is often missing from shop pages.
+
+1. The spacing your flattener or reducer asks for.
+2. The thickness of the filter glass itself, not of the metal ring around it. Ask the seller if it is not listed.
+3. The distance from your camera's front flange to its sensor.
+
+Our [backfocus calculator](/tools/backfocus) adds up the parts and shows the gap that is left. If you use several filters, buy a set with glass of equal thickness. Then one spacing works for all of them.
+
+<Note title="Skip this if">
+
+You image with a camera lens, or your telescope has no flattener or reducer at all. Without a corrector there is no spacing to protect, and refocusing takes care of the glass.
+
+</Note>

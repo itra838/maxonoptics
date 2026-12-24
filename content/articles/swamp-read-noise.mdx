@@ -1,0 +1,96 @@
+---
+title: Longer exposures stop helping sooner than you think
+seo: "How Long Should Sub-Exposures Be? Read Noise Explained"
+deck: The rule says to swamp the read noise. The math says you are 95% of the way there early, and every step beyond it mostly buys clipped stars.
+answer: Each exposure adds a small fixed noise when the camera reads it out. Once the sky puts about ten times the square of that noise into every pixel, you have 95% of the result a perfect camera would give in the same total time. Doubling the exposure again adds about two points. So find that length, stay near it, and spend the rest of your effort on total hours.
+stop: camera
+goals: [deep-sky]
+number: 95%
+numberLabel: of a perfect camera's result at ten times read noise squared
+order: 7
+published: "2026-12-24"
+terms: sub exposure length read noise swamp 10xRN2 gain 0 HCG unity gain integration time ADU electrons sky background
+gear:
+  - { handle: quorvane-q571c-pro-cooled-color-camera, why: "Low read noise, so short exposures already get you most of the way." }
+  - { handle: lumenwick-duoband-7-nm-filter, why: "With a filter like this the sky is dark, and longer exposures do make sense." }
+related: [camera-cooling, imx585-full-well, lrgb-city-galaxies]
+---
+
+Someone on a forum tells you to shoot ten-minute exposures, because short ones "never reach the faint stuff". You lose a third of them to wind, planes and a passing car.
+
+The faint stuff was in your one-minute frames all along.
+
+## What is read noise, and why does it count per frame?
+
+When an exposure ends, the camera measures the charge in each pixel. That measurement is a little uncertain, by perhaps 1 to 3 electrons on a modern camera. It is the same after one second or one hour.
+
+So one hour as 60 frames contains that error 60 times. One hour as 6 frames contains it only 6 times. That is the whole case for long exposures.
+
+The case against them is that the sky is noisy too. Skyglow arrives at random, and its noise is the square root of its size. Once the sky's noise is much bigger than the read noise, the read noise disappears into it. Astronomers call that swamping.
+
+## How much is enough?
+
+Take the read noise in electrons and square it. Then ask how many times that number the sky delivers in one exposure.
+
+<Fig id="swamp">Our calculation from the standard noise formula. It covers faint detail in a pixel where the sky is the main light.</Fig>
+
+```table
+Sky signal per frame | Share of a perfect camera's result
+1 × read noise squared | 71%
+3 × | 87%
+5 × | 91%
+10 × | 95%
+20 × | 98%
+50 × | 99%
+```
+
+The curve is steep at first and then nearly flat. The author of the capture program SharpCap makes the same point. In his worked example, going from 47 to 300 seconds improves the faintest detectable signal by only about 5%.[^sharpcap] The Houston astronomy club teaches the same trade, with ten times as the level for a 5% loss.[^houston]
+
+## How do you find your number?
+
+You need two values: read noise at your gain, from the maker's chart, and how fast your sky fills a pixel.
+
+<Dial id="sub" />
+
+The common mistake is mixing units. Your software shows brightness in counts, not electrons. To convert:
+
+1. Take one frame of the sky and note the background level.
+2. Subtract the level of a frame taken with the cap on.
+3. Multiply by the camera's electrons per count at that gain. On a 12-bit or 14-bit camera, check whether the software has scaled the counts up to 16 bits, and divide that out.
+4. Divide by the exposure time.
+
+That is your sky rate in electrons per second.
+
+## Does high gain collect more light?
+
+No. Gain happens after the light has been caught. One hour is one hour of photons at any setting.
+
+High gain lowers the read noise, which lets you use shorter frames. If read noise drops from 3 electrons to 1.5, the exposure you need falls to a quarter. That helps when wind, tracking or satellites spoil long frames.
+
+Low gain gives each pixel more room, so fewer stars clip. It also needs fewer files, up to four times fewer in that example, which your disk will notice. If your mount can hold five minutes and your sky is bright, low gain is a perfectly good choice.
+
+## Do bigger pixels change the sum?
+
+They collect more light each, so they swamp faster. A pixel twice as wide catches four times the light. If its read noise is also twice as high, the two effects cancel exactly, and both cameras need the same exposure.
+
+So do not compare read noise between cameras without also comparing pixel size.
+
+## When do long exposures still win?
+
+When the sky is very dark. Behind a 3 nm filter the sky may deliver 50 or 100 times less light, and ten times read noise squared can mean 10 minutes or more. Here a low-noise gain setting helps the most, and good guiding pays off.
+
+If you cannot reach ten times, do not give up. At five times you still keep 91%. Shooting for 10% longer in total repairs a 5% loss.
+
+## What should you do tonight?
+
+- **City, no filter:** 15 to 60 seconds is often enough. Watch the stars, not the clock.
+- **Suburbs or countryside, no filter:** 1 to 3 minutes.
+- **Narrow filter:** as long as your mount keeps stars round, usually 3 to 10 minutes.
+
+These are starting points at around f/5, not targets. After that, only [total time and a darker sky](/articles/lrgb-city-galaxies) make a real difference.
+
+<Note title="One reason to go a little longer">
+
+Very short frames mean very many files. If stacking 1,500 frames takes your computer all night, accept a few clipped stars and double the exposure.
+
+</Note>

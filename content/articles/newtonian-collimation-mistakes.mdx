@@ -1,0 +1,92 @@
+---
+title: Your laser says perfect, and your fast Newtonian is still soft
+seo: "Collimating a Fast Newtonian: 4 Traps Tools Can't See"
+deck: A laser and a sight tube can both read "aligned" while the telescope is not. Four hidden traps explain why, and the last word belongs to a star.
+answer: Each tool checks only part of the job. A laser is good for tilting the small mirror but weak for the main mirror, because its own errors add in. A sight tube shows whether the small mirror is centered, which a laser cannot. A Cheshire or Barlowed laser sets the main mirror best. All of them trust the center mark on your mirror. Finish on a real star at high power, because that is the only test of the result itself.
+stop: telescope
+goals: [looking, planets, round-stars]
+number: 4 traps
+numberLabel: that alignment tools cannot show you
+order: 7
+published: "2026-12-24"
+terms: collimation Newtonian Dobsonian laser Cheshire sight tube autocollimator secondary offset center spot f/4 star test barlowed laser
+gear:
+  - { handle: tarnfield-laser-collimator-1-25in, why: "Fast for the small mirror. Add a Barlow lens for the main one." }
+  - { handle: velmora-barlow-lens, why: Turns an ordinary laser into a much more trustworthy tool. }
+  - { handle: tarnfield-astrograph-8in-f-4-carbon-newtonian, why: An f/4 mirror is where these traps start to cost you detail. }
+related: [collimation-off-axis, coma-corrector-f5, mirror-cooling]
+---
+
+The red dot sits in the middle of the ring. The box said that means perfect. You swing over to Jupiter, and it looks like it was drawn with a soft pencil.
+
+The tool did not lie. It answered a different question than the one you asked.
+
+## What are you trying to line up?
+
+A Newtonian has two mirrors and a focuser. Three things must be right.
+
+1. The small mirror sits centered under the focuser, so it catches the whole beam.
+2. The small mirror is tilted so the focuser looks at the center of the main mirror.
+3. The main mirror is tilted so its own axis passes through the center of the view.
+
+The third one decides sharpness. The first two mostly decide how evenly the field is lit. A fast mirror forgives less, because [its sharp zone is tiny](/articles/coma-corrector-f5): 1.4 mm across at f/4.
+
+The clearest writing on this comes from Nils Olof Carlin, who spent years taking apart collimation myths. Much of what follows leans on his pages.[^carlin]
+
+<Fig id="collimation-tools">What each tool can check. A filled dot means it does the job well, a half dot means partly.</Fig>
+
+## Trap 1: The laser cannot see where the small mirror sits
+
+A laser is one thin line. It hits a point on the small mirror and bounces to the main one. If you tilt the small mirror until the dot lands in the ring, the laser is happy.
+
+But the small mirror could be too high, too low or rotated, and the dot would still land there. Part of the main mirror is then cut off, and one side of your view is dimmer. Only a sight tube shows this. You look through a small hole and check that the edge of the small mirror forms a circle around the main one.
+
+## Trap 2: The returning dot mixes two errors
+
+To align the main mirror with a laser, you watch the beam come back to the laser's face. Carlin points out that the result contains an error from the main mirror and an error from the first step, combined and halved.[^carlin] So a dot in the bullseye can hide two mistakes that happen to cancel.
+
+Two tools avoid this. A Cheshire eyepiece shows the error of the main mirror only. So does a laser with a Barlow lens in front of it, which spreads the beam and throws a shadow of the center mark back at you.
+
+And before any of that, check the laser itself. Lay it in a V-shaped cradle, turn it, and watch the dot on a far wall. If the dot draws a circle, adjust the laser first.
+
+## Trap 3: Everything trusts the center mark
+
+Most tools aim at the sticker in the middle of your main mirror. If a factory worker put it 3 mm off, all of them will agree on the wrong answer.
+
+You can check with a paper disc cut to the size of the mirror, folded twice to find its center. In theory the mirror's optical center could also differ from its middle. Carlin wrote that he was still waiting to hear of a mirror with a real offset of this kind.[^carlin] So check the sticker, and do not worry much about the glass.
+
+## Trap 4: Fast telescopes look crooked when they are right
+
+In a fast Newtonian the small mirror sits slightly away from the focuser and slightly toward the main mirror. This is called offset, and it is correct. Through a sight tube, the dark reflection of the small mirror then looks off center.
+
+Beginners see this and "fix" it, which makes things worse. The same offset affects star tests. If you defocus a star far, the shadow in the middle of the disc will not sit in the center, even in a perfectly aligned f/4 telescope.
+
+You do not need to calculate the offset. If the small mirror looks centered in the sight tube, the offset is already there.[^carlin]
+
+## What order works?
+
+1. Sight tube: center the small mirror under the focuser.
+2. Laser or crosshairs: tilt the small mirror until the focuser points at the center mark.
+3. Cheshire or Barlowed laser: tilt the main mirror.
+4. Go back to step 2 and check. Repeat once.
+5. Star test.
+
+Once the small mirror is right, it rarely moves. On most nights you only need step 3, which takes a minute.
+
+## How do you do the star test?
+
+Wait until the mirror has cooled. Choose a star of medium brightness, put it exactly in the center of the view, and use high power, about one times your aperture in millimeters.
+
+Carlin passes on a refined version of the test.[^carlin] Do not defocus far. Start in focus and move outward very slowly, and watch where the first ring appears. If it comes up evenly all around, you are done. If one side brightens first, adjust the main mirror a little, bring the star back to the center, and look again.
+
+In rough air this is hard to judge. Then trust the Cheshire, and wait for a better night.
+
+## How often does it need doing?
+
+Check it every time you move the telescope. A quick look takes 30 seconds. Truss telescopes and anything that has been in a car will need a small turn of a screw. If your alignment changes as you tilt the tube, the main mirror is shifting in its cell. Carlin notes that a 1 mm sideways slip causes 1 mm of misalignment at the eyepiece, enough to notice at f/4.5.[^carlin] Tighten the supports before you buy another tool.
+
+<Note title="Skip the fancy tools if">
+
+Your telescope is f/8. A simple cap with a hole in the middle is enough there. Buy precision for f/5 and faster.
+
+</Note>

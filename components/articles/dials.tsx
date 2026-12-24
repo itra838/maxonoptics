@@ -204,6 +204,288 @@ export const DIALS = {
     },
     note: 'Uses Fruchter and Hook’s rule of thumb: fewer than about 2.5 pixels across a star’s width is undersampled. A star cannot measure much under two pixels wide, so for short focal lengths enter your sky’s seeing instead.',
   },
+  glass: {
+    title: 'What a filter adds to your spacing',
+    inputs: [
+      { key: 't', label: 'Glass in front of the camera, in total', min: 0, max: 8, step: 0.1, value: 3, show: (v) => `${n(v)} mm` },
+      { key: 'bf', label: 'Spacing your flattener asks for', min: 40, max: 150, step: 1, value: 55, show: mm },
+    ],
+    run: ({ t, bf }) => {
+      const s = f.glassShift(t)
+      return { answer: `Set the distance to ${n(bf + s)} mm, measured with a ruler.`, rows: [['Add for the glass', `${n(s, 2)} mm`], ['Rule of thumb, one third', `${n(t / 3, 2)} mm`]] }
+    },
+    note: 'For common optical glass with an index of 1.517. Count every plate between the flattener and the sensor that its maker has not already included.',
+  },
+  fullwell: {
+    title: 'How much room a pixel has left',
+    inputs: [
+      { key: 'fw', label: 'Full well at gain 0', min: 10, max: 100, step: 1, value: 40, show: (v) => `${v},000 electrons` },
+      { key: 'g', label: 'Gain setting, in steps of 0.1 dB', min: 0, max: 400, step: 1, value: 252, show: (v) => `${v}` },
+    ],
+    run: ({ fw, g }) => {
+      const e = f.fullWellAt(fw * 1000, g)
+      return { answer: `About ${n(Math.round(e / 10) * 10, 0)} electrons before a star clips.`, rows: [['Share of the full room', `${n((e / fw) / 10)}%`], ['Exposure against gain 0, for the same star', `${n((e / fw) / 1000, 2)}×`]] }
+    },
+    note: 'Assumes the camera counts gain in steps of 0.1 dB, as ZWO and others do. Some brands use another scale. The maker’s chart is more exact.',
+  },
+  heat: {
+    title: 'What the cooler buys you',
+    inputs: [
+      { key: 't', label: 'Sensor temperature', min: -20, max: 35, step: 1, value: 20, show: (v) => `${v} °C` },
+      { key: 'd', label: 'Dark current at 0 °C', min: 0.001, max: 0.02, step: 0.001, value: 0.005, show: (v) => `${n(v, 3)} electrons per second` },
+      { key: 's', label: 'Light from your sky', min: 0.02, max: 4, step: 0.02, value: 0.3, show: (v) => `${n(v, 2)} electrons per second` },
+    ],
+    run: ({ t, d, s }) => {
+      const h = f.darkCurrent(d, 0, t, 5.5), x = Math.sqrt(1 + h / s) - 1
+      return { answer: x < 0.03 ? 'Heat hardly matters here. Your sky makes nearly all the noise.' : `Heat adds about ${n(x * 100, 0)}% to the noise from your sky.`, rows: [['Heat signal', `${n(h, 3)} electrons per second`], ['Extra time to make up for it', `${n((h / s) * 100, 0)}%`]] }
+    },
+    note: 'Heat signal doubles about every 5.5 °C here. Read noise and warm pixels are left out. Sensors differ, so use your maker’s dark current.',
+  },
+  sub: {
+    title: 'How long is long enough?',
+    inputs: [
+      { key: 'rn', label: 'Read noise at your gain', min: 0.7, max: 5, step: 0.1, value: 1.5, show: (v) => `${n(v)} electrons` },
+      { key: 'sky', label: 'Your sky rate, per pixel', min: 0.02, max: 6, step: 0.02, value: 1, show: (v) => `${n(v, 2)} electrons per second` },
+      { key: 'k', label: 'Sky signal, in units of read noise squared', min: 1, max: 30, step: 1, value: 10, show: (v) => `${v}×` },
+    ],
+    run: ({ rn, sky, k }) => {
+      const t = f.swampTime(k, rn, sky)
+      return { answer: `Expose for about ${t < 120 ? `${n(t, 0)} seconds` : `${n(t / 60)} minutes`}.`, rows: [['You reach', `${n(f.swampShare(k) * 100, 0)}% of a perfect camera’s result`], ['Twice as long would give', `${n(f.swampShare(2 * k) * 100, 0)}%`]] }
+    },
+    note: 'For faint detail where the sky is the main light. Stop earlier if stars you care about clip.',
+  },
+  lpfilter: {
+    title: 'Does this filter help this target?',
+    inputs: [
+      { key: 'a', label: 'Target light the filter keeps', min: 5, max: 98, step: 1, value: 65, show: (v) => `${v}%` },
+      { key: 'b', label: 'Sky light the filter keeps', min: 1, max: 98, step: 1, value: 60, show: (v) => `${v}%` },
+    ],
+    run: ({ a, b }) => {
+      const g = a / 100 / Math.sqrt(b / 100)
+      return { answer: g > 1.03 ? `It helps. The target stands out ${n(g, 2)} times as clearly in the same time.` : g > 0.97 ? 'It makes no real difference.' : `It hurts. You keep only ${n(g * 100, 0)}% of the clarity you had without it.`, rows: [['Break-even: target light needed', `${n(Math.sqrt(b / 100) * 100, 0)}%`], ['Time to match one hour without a filter', `${n(60 / g ** 2, 0)} minutes`]] }
+    },
+    note: 'Our own calculation, for faint detail under a sky that is the main source of noise.',
+  },
+  cityhours: {
+    title: 'One dark hour, in city hours',
+    inputs: [
+      { key: 'city', label: 'Your sky at home', min: 17, max: 21.5, step: 0.1, value: 18, show: (v) => `${n(v)} mag per square arcsecond` },
+      { key: 'dark', label: 'The sky you could drive to', min: 18, max: 22, step: 0.1, value: 21, show: (v) => `${n(v)} mag per square arcsecond` },
+      { key: 'alt', label: 'Height of the target at home', min: 20, max: 90, step: 5, value: 60, show: deg },
+    ],
+    run: ({ city, dark, alt }) => {
+      const t = f.exposureFactor(dark - city) * 10 ** (0.8 * 0.25 * (1 / Math.sin((alt * Math.PI) / 180) - 1))
+      return { answer: t < 1.05 ? 'Stay at home. The other sky is no better.' : `One hour there, with the target overhead, is worth about ${n(t, t < 10 ? 1 : 0)} hours at home.`, rows: [['From the brighter sky', `${n(f.exposureFactor(dark - city))}×`], ['From looking through more air', `${n(10 ** (0.8 * 0.25 * (1 / Math.sin((alt * Math.PI) / 180) - 1)), 2)}×`]] }
+    },
+    note: 'For faint broadband targets such as galaxies. Assumes air that dims light by 0.25 magnitudes overhead, and leaves out the extra glow near a city horizon.',
+  },
+  offset: {
+    title: 'What a forgotten offset does to a flat',
+    inputs: [
+      { key: 'v', label: 'Real light in the corner, against the center', min: 30, max: 95, step: 1, value: 60, show: (v) => `${v}%` },
+      { key: 'flat', label: 'Flat frame, brightness in the center', min: 1000, max: 40000, step: 500, value: 5000, show: (v) => `${n(v, 0)} counts` },
+      { key: 'o', label: 'Offset left in', min: 0, max: 2000, step: 50, value: 500, show: (v) => `${n(v, 0)} counts` },
+    ],
+    run: ({ v, flat, o }) => {
+      const seen = ((v / 100) * flat + o) / (flat + o), err = v / 100 / seen - 1
+      return { answer: o === 0 ? 'The flat reads correctly, and the corner is repaired.' : `The corner stays ${n(-err * 100)}% too dark.`, rows: [['The flat should read', `${v}%`], ['The flat does read', `${n(seen * 100)}%`]] }
+    },
+    note: 'Simple arithmetic, with the offset already removed from your picture but not from the flat.',
+  },
+  filterpupil: {
+    title: 'Which eyepiece suits your nebula filter?',
+    inputs: [
+      { key: 'r', label: 'Focal ratio of your telescope', min: 4, max: 15, step: 0.5, value: 6, show: (v) => `f/${v}` },
+      { key: 'p', label: 'Exit pupil you want', min: 1, max: 7, step: 0.5, value: 3.5, show: (v) => `${n(v)} mm` },
+    ],
+    run: ({ r, p }) => ({ answer: `Use an eyepiece of about ${n(r * p, 0)} mm.`, rows: [['City range for O-III, 2 to 5 mm', `${n(r * 2, 0)} to ${n(r * 5, 0)} mm eyepieces`], ['Dark-sky range, 3 to 7 mm', `${n(r * 3, 0)} to ${n(r * 7, 0)} mm eyepieces`]] }),
+    note: 'Eyepiece focal length is exit pupil times focal ratio, whatever the size of the telescope.',
+  },
+  citypower: {
+    title: 'How dark does more power make the sky?',
+    inputs: [
+      { key: 'd', label: 'Telescope aperture', min: 60, max: 400, step: 1, value: 102, show: inches },
+      { key: 'm', label: 'Magnification', min: 10, max: 300, step: 1, value: 51, show: (v) => `${v}×` },
+    ],
+    run: ({ d, m }) => {
+      const e = f.exitPupil(d, m)
+      return { answer: e > 5 ? 'Too low for a city. Part of the beam may not even fit into your eye.' : e > 3 ? 'The sky still looks gray. Try the next shorter eyepiece.' : e >= 1 ? 'A good range for star clusters in the city.' : 'Dark sky, but stars start to swell. Good for double stars and small planetary nebulae.', rows: [['Exit pupil', `${n(e)} mm`], ['Sky brightness, against the naked eye', `${n(f.surfaceBrightness(e) * 100, 0)}%`], ['City range for this telescope, 3 to 1 mm', `${n(d / 3, 0)}× to ${n(d, 0)}×`]] }
+    },
+    note: 'Geometry only, for a 7 mm pupil and no light lost in the glass.',
+  },
+  coma: {
+    title: 'How big is your coma-free spot?',
+    inputs: [
+      { key: 'r', label: 'Focal ratio of the mirror', min: 3, max: 10, step: 0.1, value: 5, show: (v) => `f/${n(v)}` },
+      { key: 's', label: 'Field stop of the eyepiece, or sensor diagonal', min: 5, max: 46, step: 1, value: 27, show: mm },
+    ],
+    run: ({ r, s }) => {
+      const d = 2 * f.comaFreeRadius(r)
+      return { answer: d >= s ? 'The whole view is free of coma.' : `The sharp spot is ${n(d)} mm wide, out of ${s} mm that you see.`, rows: [['Share of the width', `${n(Math.min(1, d / s) * 100, 0)}%`], ['Share of the area', `${n(Math.min(1, d / s) ** 2 * 100, 0)}%`]] }
+    },
+    note: 'For a plain parabolic mirror without a corrector, against the usual limit for a perfect image. Your eye accepts more at low power. A camera with small pixels accepts little more.',
+  },
+  slope: {
+    title: 'How fast does your mount wander?',
+    inputs: [
+      { key: 'a', label: 'Periodic error, plus or minus', min: 0.5, max: 40, step: 0.5, value: 20, show: (v) => sec(v) },
+      { key: 'p', label: 'Time for one cycle', min: 3, max: 900, step: 1, value: 288, show: (v) => `${v} seconds` },
+      { key: 't', label: 'Time between corrections', min: 0.5, max: 8, step: 0.5, value: 1, show: (v) => `${n(v)} seconds` },
+    ],
+    run: ({ a, p, t }) => {
+      const s = f.errorSlope(a, p)
+      return { answer: `At its fastest, the mount drifts ${sec(Math.min(2 * a, s * t), 2)} between two corrections.`, rows: [['Peak drift', `${n(s, 2)}″ per second`], ['Rhythm that keeps it below 0.5″', p < 8 && 0.5 / s < 1 ? 'too fast to guide out' : `${n(Math.min(10, 0.5 / s))} seconds or less`]] }
+    },
+    note: 'For a smooth, sine-shaped error. Real gears add faster ripples on top.',
+  },
+  rms: {
+    title: 'What guiding does to your stars',
+    inputs: [
+      { key: 'w', label: 'Star size without guiding error', min: 1, max: 6, step: 0.1, value: 2.5, show: (v) => sec(v) },
+      { key: 'ra', label: 'RMS in right ascension', min: 0.1, max: 2, step: 0.05, value: 0.6, show: (v) => sec(v, 2) },
+      { key: 'dec', label: 'RMS in declination', min: 0.1, max: 2, step: 0.05, value: 0.4, show: (v) => sec(v, 2) },
+    ],
+    run: ({ w, ra, dec }) => {
+      const a = f.guidedWidth(w, ra), b = f.guidedWidth(w, dec), hi = Math.max(a, b), lo = Math.min(a, b), e = Math.sqrt(1 - (lo / hi) ** 2)
+      return { answer: e > 0.42 ? 'These stars will look stretched.' : `These stars will look round. Guiding makes them ${n(((a + b) / 2 / w - 1) * 100, 0)}% larger.`, rows: [['Star size', `${sec(a)} by ${sec(b)}`], ['Eccentricity (visible above about 0.42)', n(e, 2)]] }
+    },
+    note: 'Adds the blurs in squares, as for bell-shaped errors. RMS is per axis.',
+  },
+  flex: {
+    title: 'How far does your guide scope lean?',
+    inputs: [
+      { key: 'um', label: 'Movement at one end', min: 0.5, max: 30, step: 0.5, value: 6, show: (v) => `${n(v)} micrometers` },
+      { key: 'base', label: 'Distance between the mounting points', min: 30, max: 400, step: 10, value: 250, show: mm },
+      { key: 'fl', label: 'Focal length of the main telescope', min: 200, max: 2800, step: 50, value: 1000, show: mm },
+    ],
+    run: ({ um, base, fl }) => {
+      const a = f.flexAngle(um, base), px = a / f.pixelScale(3.76, fl)
+      return { answer: `Stars trail by ${sec(a)}, or ${n(px)} pixels of 3.76 micrometers.`, rows: [['Movement that costs half a pixel', `${n((um * 0.5) / px, 2)} micrometers`], ['A human hair, for comparison', 'about 70 micrometers']] }
+    },
+    note: 'Movement divided by distance. It counts only the difference between guide scope and telescope.',
+  },
+  polar: {
+    title: 'What your alignment error costs',
+    inputs: [
+      { key: 'e', label: 'Polar alignment error', min: 0.5, max: 60, step: 0.5, value: 5, show: (v) => `${n(v)}′` },
+      { key: 't', label: 'Exposure', min: 0.5, max: 20, step: 0.5, value: 5, show: (v) => `${n(v)} minutes` },
+      { key: 'dec', label: 'Declination of the target', min: 0, max: 85, step: 5, value: 40, show: deg },
+      { key: 'd', label: 'Distance from the guide star on the sensor', min: 3, max: 40, step: 1, value: 15, show: mm },
+    ],
+    run: ({ e, t, dec, d }) => {
+      const s = f.polarSmear(e, t, d, dec)
+      return { answer: s < 2 ? 'With guiding, you will not see it.' : s < 3.76 ? 'With guiding, it stays below one common pixel.' : 'The corners will show curved stars. Align better or expose for less time.', rows: [['Smear at that distance', `${n(s)} micrometers`], ['Drift, if you do not guide', `${sec(f.polarDrift(e))} per minute`]] }
+    },
+    note: 'Worst direction of error. A common pixel is 3.76 micrometers wide. The formula fails very close to the pole.',
+  },
+  tip: {
+    title: 'How close is your setup to tipping?',
+    inputs: [
+      { key: 'tel', label: 'Telescope with camera', min: 2, max: 20, step: 0.5, value: 9, show: (v) => `${n(v)} kg` },
+      { key: 'off', label: 'How far it hangs out from the center', min: 5, max: 45, step: 1, value: 28, show: (v) => `${v} cm` },
+      { key: 'stand', label: 'Tripod and mount', min: 2, max: 30, step: 0.5, value: 6.5, show: (v) => `${n(v)} kg` },
+      { key: 'foot', label: 'Center to each foot', min: 25, max: 80, step: 1, value: 50, show: (v) => `${v} cm` },
+      { key: 'bag', label: 'Weight hung under the middle', min: 0, max: 20, step: 1, value: 0, show: (v) => `${v} kg` },
+    ],
+    run: ({ tel, off, stand, foot, bag }) => {
+      const c = (tel * off) / (tel + stand + bag), room = foot / 2 - c
+      return { answer: room <= 0 ? 'It tips over if the load hangs between two legs.' : room < 10 ? 'It stands, but a gust or a bump can tip it.' : 'It stands with room to spare.', rows: [['Center of gravity, from the middle', `${n(c)} cm`], ['Edge between two feet', `${n(foot / 2)} cm`], ['Room left', `${n(Math.max(0, room))} cm`]] }
+    },
+    note: 'Level, hard ground and no wind. Soft soil and a tall setup are worse. This is a guide, not a safety certificate.',
+  },
+  turn: {
+    title: 'How fast does the field turn?',
+    inputs: [
+      { key: 'lat', label: 'Your latitude', min: 0, max: 65, step: 1, value: 40, show: deg },
+      { key: 'alt', label: 'Height of the target', min: 15, max: 85, step: 1, value: 60, show: deg },
+      { key: 'az', label: 'Direction, from north through east', min: 0, max: 360, step: 5, value: 180, show: (v) => `${v}°${v === 180 ? ' (south)' : v === 90 ? ' (east)' : v === 270 ? ' (west)' : v % 360 === 0 ? ' (north)' : ''}` },
+    ],
+    run: ({ lat, alt, az }) => {
+      const r = f.fieldTurn(lat, az, alt), t = r > 0 ? (0.003 / 2 / ((r * Math.PI) / 180)) * 60 : Infinity
+      return { answer: t > 180 ? 'The field hardly turns here. Level mode is fine.' : `Stars 2 mm from the center smear by one 3 micrometer pixel in ${n(t, 0)} seconds.`, rows: [['Turning', `${n(r, 2)}° per minute`], ['In one hour at this rate', `${n(r * 60, 0)}°`]] }
+    },
+    note: 'For a telescope on a level base. The rate changes as the target moves across the sky.',
+  },
+  etalontilt: {
+    title: 'What a small tilt does',
+    inputs: [{ key: 'a', label: 'Tilt', min: 0, max: 1.5, step: 0.05, value: 0.5, show: (v) => `${n(v, 2)}°` }],
+    run: ({ a }) => {
+      const s = f.etalonTilt(a)
+      return { answer: s < 0.1 ? 'Still on the line.' : `The band moves ${n(s, 2)} Å toward blue. A 0.7 Å filter set on the line now passes ${n(f.etalon(s, 0.7) * 100, 0)}% of its best at the center of the line.`, rows: [['Filter with an air gap', `${n(s, 2)} Å`], ['Filter with a solid spacer (index 1.6)', `${n(f.etalonTilt(a, 1.6), 2)} Å`]] }
+    },
+    note: 'Textbook formula for a filter with two flat mirrors, at 656.3 nm.',
+  },
+  heatload: {
+    title: 'How much heat does your telescope collect?',
+    inputs: [
+      { key: 'd', label: 'Telescope aperture', min: 40, max: 280, step: 5, value: 100, show: inches },
+      { key: 'x', label: 'Filter position: width of the beam there', min: 10, max: 100, step: 5, value: 50, show: (v) => `${v}% of the full width` },
+    ],
+    run: ({ d, x }) => {
+      const w = 1000 * Math.PI * (d / 2000) ** 2
+      return { answer: `About ${n(w)} watts, packed ${n((100 / x) ** 2, x > 70 ? 1 : 0)} times as tightly as at the front.`, rows: [['Sunlight collected', `${n(w)} W`], ['Heat at that spot', `${n(0.1 * (100 / x) ** 2)} W per square centimeter`]] }
+    },
+    note: 'For full sunlight of 1,000 watts per square meter and no filter in front. An estimate for understanding, never a basis for combining parts.',
+  },
+  cak: {
+    title: 'What can your telescope resolve on the Sun?',
+    inputs: [{ key: 'd', label: 'Telescope aperture', min: 40, max: 150, step: 5, value: 80, show: inches }],
+    run: ({ d }) => {
+      const at = (nm: number) => ((1.02 * nm * 1e-6) / d) * f.ARCSEC
+      return { answer: `In calcium-K light, details down to ${sec(at(393.4), 2)}, or about ${n(at(393.4) * 725, 0)} km on the Sun.`, rows: [['Calcium-K, 393 nm', sec(at(393.4), 2)], ['Green continuum, 540 nm', sec(at(540), 2)], ['Hydrogen-alpha, 656 nm', sec(at(656.3), 2)]] }
+    },
+    note: 'Width of a perfect star image. Daytime air is often worse than 2″, so large telescopes rarely reach these figures.',
+  },
+  voltage: {
+    title: 'How many volts reach your mount?',
+    inputs: [
+      { key: 'v', label: 'Voltage at the battery', min: 11.5, max: 14, step: 0.1, value: 12.8, show: (v) => `${n(v)} V` },
+      { key: 'g', label: 'Cable gauge, higher is thinner', min: 12, max: 22, step: 2, value: 18, show: (v) => `${v} AWG` },
+      { key: 'm', label: 'Cable length, one way', min: 0.5, max: 15, step: 0.5, value: 5, show: (v) => `${n(v)} m` },
+      { key: 'a', label: 'Current', min: 0.5, max: 12, step: 0.5, value: 5, show: (v) => `${n(v)} A` },
+    ],
+    run: ({ v, g, m, a }) => {
+      const lost = f.voltsLost(g, m, a), at = Math.max(0, v - lost)
+      return { answer: `${n(at)} V arrive. ${at < 11 ? 'That is below what many cameras accept.' : at < 11.8 ? 'That is close to the limit for some devices.' : 'That is fine for most equipment.'}`, rows: [['Lost in the cable', `${n(lost, 2)} V`], ['Turned into heat', `${n(lost * a)} W`]] }
+    },
+    note: 'Copper at 20 °C, without plugs. Each worn plug can add a tenth of a volt or more. Stay within the current rating of your cable.',
+  },
+  pwm: {
+    title: 'What the camera feels when a heater pulses',
+    inputs: [
+      { key: 'a', label: 'Current of the strap at full power', min: 0.3, max: 5, step: 0.1, value: 2, show: (v) => `${n(v)} A` },
+      { key: 'd', label: 'Controller setting', min: 5, max: 95, step: 5, value: 10, show: (v) => `${v}%` },
+      { key: 'g', label: 'Gauge of the shared cable', min: 12, max: 22, step: 2, value: 18, show: (v) => `${v} AWG` },
+      { key: 'm', label: 'Length of the shared cable', min: 0.5, max: 10, step: 0.5, value: 5, show: (v) => `${n(v)} m` },
+    ],
+    run: ({ a, d, g, m }) => ({ answer: `The supply dips by ${n(f.voltsLost(g, m, a), 2)} V in every pulse, at any setting.`, rows: [['Current in the pulse', `${n(a)} A`], ['Average current', `${n((a * d) / 100, 2)} A`]] }),
+    note: 'Cable resistance only. The battery and plugs add to the dip, and filters inside your camera take most of it away again.',
+  },
+  dew: {
+    title: 'How close are you to dew?',
+    inputs: [
+      { key: 't', label: 'Air temperature', min: -10, max: 30, step: 1, value: 10, show: (v) => `${v} °C` },
+      { key: 'h', label: 'Humidity', min: 50, max: 100, step: 1, value: 80, show: (v) => `${v}%` },
+    ],
+    run: ({ t, h }) => {
+      const p = f.dewPoint(t, h), gap = t - p
+      return { answer: gap < 2 ? 'Dew is certain. Use heat, or pack up if fog comes.' : gap < 5 ? 'A lens facing the sky will probably fog. Use a shield and a little heat.' : 'A dew shield alone should do.', rows: [['Dew point', `${n(p)} °C`], ['Glass may cool by', `${n(gap)} °C before it fogs`]] }
+    },
+    note: 'Lawrence’s rule of thumb, good for humidity above 50%. The advice assumes that glass facing a clear sky cools a few degrees below the air.',
+  },
+  nightdata: {
+    title: 'How many gigabytes is one night?',
+    inputs: [
+      { key: 'mp', label: 'Camera', min: 2, max: 62, step: 1, value: 26, show: (v) => `${v} megapixels` },
+      { key: 's', label: 'Exposure', min: 5, max: 600, step: 5, value: 120, show: (v) => `${v} seconds` },
+      { key: 'h', label: 'Hours of imaging', min: 1, max: 12, step: 0.5, value: 7, show: (v) => `${n(v)} hours` },
+    ],
+    run: ({ mp, s, h }) => {
+      const frames = Math.floor((h * 3600) / s), gb = (frames * mp * 2) / 1000
+      return { answer: `About ${n(gb, gb < 10 ? 1 : 0)} GB in ${n(frames, 0)} frames.`, rows: [['One frame', `${mp * 2} MB`], ['Copying at 20 MB per second over Wi-Fi', gb / 0.02 / 60 > 90 ? `${n(gb / 0.02 / 3600)} hours` : `${n(gb / 0.02 / 60, 0)} minutes`]] }
+    },
+    note: 'Raw 16-bit files without compression, and no pause between frames.',
+  },
 } satisfies Record<string, DialDef>
 
 export function Dial({ id }: { id: string }) {

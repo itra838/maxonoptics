@@ -1,0 +1,84 @@
+---
+title: Sixteen hours in the city, or one hour in the country
+seo: "Galaxies From Bortle 8 and 9: LRGB Ratios That Work"
+deck: City galaxies are possible, but the price is steep. Two habits lower it. Shoot high, and give most of your night to the clear filter.
+answer: A city sky three magnitudes brighter than a rural one costs about sixteen times the exposure for the same faint detail. You cannot dodge that for galaxies, but you can stop paying extra. Keep the target above 45 degrees, skip light pollution filters, and spend most of the time on luminance, because it collects about three times as much light per minute as a color filter. A ratio of 12 to 1 can make sense in the city.
+stop: camera
+goals: [deep-sky]
+number: 16×
+numberLabel: more exposure when the sky is three magnitudes brighter
+order: 8
+published: "2026-12-24"
+terms: LRGB ratio luminance Bortle 8 Bortle 9 city galaxies broadband integration time altitude mono camera urban astrophotography
+gear:
+  - { handle: quorvane-q571m-pro-cooled-mono-camera, why: A mono camera is what makes a separate luminance channel possible. }
+  - { handle: lumenwick-lrgb-filter-set, why: Matched filters keep focus and color consistent. }
+  - { handle: quorvane-filter-wheel-7-36-mm, why: Lets you change the ratio in software instead of by hand in the dark. }
+related: [light-pollution-filters-led, swamp-read-noise, moonlight-astrophotography]
+---
+
+Your friend drives an hour out of town and shoots a galaxy for one clear evening. You shoot the same galaxy from your balcony for a month. The pictures come out about the same.
+
+That sounds unfair, and it is. But the sums also show where city imagers throw time away, and most of it is avoidable.
+
+## How big is the penalty?
+
+Sky brightness is counted in magnitudes per square arcsecond. A good rural sky is near 21. A bright inner city is near 18. Each magnitude is a factor of 2.5, so three magnitudes means 16 times more skylight in every pixel.
+
+For faint detail the sky is the main noise. To get back to the same clarity, you need the same factor in time: about 16 times longer. City imagers often report about 15 times from experience, which fits.
+
+<Dial id="cityhours" />
+
+You cannot filter your way out for a galaxy, because [its light covers the same colors as the streetlights](/articles/light-pollution-filters-led). What you can do is stop making the penalty worse.
+
+## Why does height matter so much?
+
+Low down, you lose twice. You look through more air, so less galaxy light arrives. You also look across the city instead of up out of it.
+
+The first loss can be calculated. At 30 degrees you look through twice as much air as overhead. In typical city air that costs about 1.6 times the exposure, before you count any extra glow. At 45 degrees it costs 1.2 times.
+
+The second loss depends on your horizon and is often larger. The imager behind Rouz Astro suggests stopping at 45 or 50 degrees, and going higher the worse your sky is.[^rouz] That is one person's experience, but the reasoning is sound.
+
+So plan by height, not by season alone. Pick two targets for the night: one that is high early and one that is high late. Our [sky planner](/tools/sky-planner) shows how high an object climbs from where you live.
+
+## Why spend most of the time on luminance?
+
+A luminance filter passes the whole visible range. A red, green or blue filter passes about a third of it. So a minute of luminance catches roughly three times the light of a minute through any color filter.
+
+Your eye is also forgiving about color. We see fine detail in brightness and only broad patches of color. A slightly grainy color layer under a clean luminance layer still looks clean.
+
+Here are five hours split two ways.
+
+```table
+Ratio L:R:G:B | Luminance | Each color | Detail | Color
+3:1:1:1 | 2 h 30 min | 50 min | starting point | starting point
+12:1:1:1 | 4 h | 20 min | 26% cleaner | 37% weaker
+```
+
+That is our own calculation from the square root of exposure time. The second row gives you sharper spiral arms and slightly blotchier color. In a city, that is usually the better trade.
+
+## When is 12:1 too much?
+
+When color is the subject. Star clusters, reflection nebulae and colorful star fields need their color signal. Stay near 3:1 there.
+
+It is also too much if your optics do not focus all colors at the same point. Luminance is then a little soft, and your best detail may come from the green or red filter alone. Check the star sizes in each channel before you commit a week to one plan.
+
+And a color layer has a minimum. If the color frames show no galaxy at all after stacking, no amount of luminance will fix them. Blur the color layer gently before you combine it, which trades detail you do not need for smoother tone.
+
+## Which camera settings suit a bright sky?
+
+The sky swamps the camera's read noise within seconds, so the low-noise setting gains you little. A lower gain gives each pixel more room and keeps star colors. Exposures of 15 to 60 seconds are often enough for luminance. Our article on [exposure length](/articles/swamp-read-noise) shows how to find your number.
+
+Take proper flat frames. Under a bright sky, a 1% error in the flat can be brighter than the galaxy's outer arms.
+
+## Should you just drive?
+
+Sometimes, yes. One dark evening of three hours equals about 48 city hours for faint broadband targets, by the same arithmetic. If you have a portable setup, save galaxies for those trips and shoot nebulae through narrow filters at home.
+
+If you cannot travel, choose small, bright galaxies such as M81, M82 or M51. Their cores stand well above city glow, and you can collect hours on them for weeks without packing anything.
+
+<Note title="If you use a color camera">
+
+You cannot shoot luminance separately, and you do not need to. Every frame already holds all three colors. The advice on height, filters and total hours is the same.
+
+</Note>

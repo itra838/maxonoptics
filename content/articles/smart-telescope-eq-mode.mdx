@@ -1,0 +1,94 @@
+---
+title: Tilt your smart telescope, but know what you are fixing
+seo: "Smart Telescope EQ Mode: Is Equatorial Worth It?"
+deck: Putting a smart telescope on a wedge stops the picture from turning. It also takes away a hidden helper that was cleaning up your background.
+answer: Equatorial mode keeps the sky from rotating in the frame, so you can use longer exposures and lose less of the picture at the corners. It is worth the extra setup for long sessions on one target, above all high in the sky. It can also reveal blotches, because rotation used to spread the sensor's fixed pattern. Dither, take flat frames if your app allows it, and stay in normal mode for short looks.
+stop: mount
+goals: [deep-sky, looking]
+number: 0.74°
+numberLabel: "the field turns per minute, 75° high from latitude 40°"
+order: 8
+published: "2026-12-24"
+terms: Seestar S50 EQ mode equatorial wedge field rotation alt-az smart telescope blotchy noise flats dithering mosaic walking noise
+gear:
+  - { handle: velmora-scout-60-smart-telescope, why: "The larger Scout, for people who stay on one target all evening." }
+  - { handle: drexmoor-steel-tripod-st2, why: A tilted telescope needs a base that does not tip or sink. }
+related: [siril-or-pixinsight, skip-dark-frames, polar-alignment-accuracy]
+---
+
+Your smart telescope stands level and does everything by itself. Then the app offers a new mode, and the instructions begin with tilting the whole thing until it looks as if it might fall over.
+
+People promise longer exposures and perfect corners. Some of them come back a week later and ask where the blotches came from.
+
+## What problem does the tilt solve?
+
+A telescope on a level base follows a star by moving up and sideways. The star stays in the middle, but the sky around it slowly turns, as a clock face would if you walked around it.
+
+In a single exposure of 10 seconds you hardly notice. Over an hour, the frame may turn by 15 to 40 degrees. The software turns every picture back before stacking them. That works, but only the round middle part is covered by all frames. The corners are thin and noisy, and you crop them off.
+
+Tilt the base so that its main axis points at the celestial pole, and the turning stops.
+
+## How fast does the field turn?
+
+It depends on where you look. The formula is well known from large telescopes that also stand level.[^irait]
+
+<Dial id="turn" />
+
+```table
+Looking south from latitude 40° | Field turns per minute | In a 60-second exposure, 2 mm off center
+30° high | 0.22° | 8 µm
+45° high | 0.27° | 9 µm
+60° high | 0.38° | 13 µm
+75° high | 0.74° | 26 µm
+Due east or west | almost none | almost none
+```
+
+Many smart telescopes have pixels near 3 micrometers. So 60-second exposures without the tilt show curved stars away from the middle almost everywhere, while 10-second exposures are fine up to about 60 degrees.
+
+This is the main gain. With the tilt, you can use 30 or 60 seconds without arcs.
+
+## Does starting the session again help?
+
+No. A popular tip says to split three hours into blocks of ten minutes, so the field "resets". It does not. The sky turns by the same amount between the first and the last frame, however you slice the time. If you stack all the blocks, you have the same corners.
+
+What helps is choosing your direction. Targets in the east or west hardly turn. Targets high in the south turn the most.
+
+## Why do blotches appear in equatorial mode?
+
+Every sensor has a faint fixed pattern: warm pixels, uneven rows, dust shadows. In normal mode the sky turns, so after alignment this pattern points a different way in every frame. It averages out. The rotation was doing you a favor.
+
+In equatorial mode the sky holds still, and so does the pattern. It adds up with every frame. If the telescope also drifts slowly, the pattern smears into streaks.
+
+Owners have described exactly this. We did not find a controlled measurement, but it fits what [dithering](/articles/skip-dark-frames) is known to do on larger cameras.
+
+Three things help.
+
+1. **Dither.** If your app can shift the frame between exposures, turn it on.
+2. **Take flat frames,** if the app has the option. Use an evenly lit white screen or a clear evening sky. This removes dust shadows and dark corners.
+3. **Check the background early.** Look at the stack after 30 minutes with the contrast turned up. If you see a pattern, move the target a little and start a second set.
+
+Some people use the mosaic mode as a substitute for dithering. It works, but a good part of the time goes to the overlapping edges. Dithering costs less.
+
+## How precise must the tilt be?
+
+Less than you may fear. ZWO's guide for the Seestar asks for an alignment within about 1 degree. It also suggests pointing one tripod leg north, so that the telescope leans over a leg and not over a gap.[^seestareq]
+
+A full degree is far more than an imager with a guider would accept. It works here because the exposures are short and the telescope keeps correcting on the stars.
+
+Do take the leaning seriously. A tilted telescope has its weight off center. Use a sturdy tripod, spread the legs, and hang your bag under it.
+
+## When is it worth the bother?
+
+- **One target for more than an hour:** yes.
+- **Targets higher than 60 degrees:** yes. That is where the field turns fastest.
+- **Exposures of 30 seconds or more:** yes.
+- **Several objects in one evening, or guests:** no. Level it, press the button and enjoy.
+- **Wind or soft ground:** no. A tilted setup shakes more.
+
+A gain in exposure length is not automatically a gain in quality. Total time counts most. Six hundred frames of 10 seconds and one hundred of 60 seconds hold the same light. The longer ones have less read noise, and that matters mainly under a dark sky or with a narrow filter.
+
+<Note title="Try this first">
+
+Before you buy a wedge, spend one long evening on a single target in normal mode, choose it in the east, and crop the result. If you are happy, you have saved yourself a tripod head.
+
+</Note>

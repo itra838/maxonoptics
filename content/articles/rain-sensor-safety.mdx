@@ -1,0 +1,105 @@
+---
+title: Your telescope is asleep outside. Who is watching the sky?
+seo: "Rain Sensors for Unattended Imaging: A Safe Setup"
+deck: A weather app and a Wi-Fi rain sensor feel like a safety net. Then the Wi-Fi drops, and nobody tells the roof.
+answer: Do not trust software alone to protect a telescope that runs while you sleep. Use a real rain sensor with a relay that closes the roof or cuts in directly, even if the computer or network has failed. Treat weather apps as an early warning only. Add a cloud sensor and a humidity limit, because fog and dew arrive without rain. Then test the whole chain on purpose, with a spray bottle, before you rely on it.
+stop: field
+goals: [deep-sky]
+number: 3 layers
+numberLabel: "forecast, local sensors, and a relay that needs no computer"
+order: 3
+published: "2026-12-24"
+terms: rain sensor N.I.N.A. safety monitor Hydreon RG-11 cloud sensor unattended observatory roof relay fog dew false alarm automation
+gear:
+  - { handle: brackwater-power-and-usb-hub, why: "Its probe reads temperature and humidity at the telescope itself." }
+  - { handle: drexmoor-harmonic-h40-encoder, why: "Finds its position by itself after a power cut." }
+  - { handle: brackwater-padded-telescope-case, why: "If you have no roof, packing up before bed is still the best rain sensor." }
+related: [asiair-or-mini-pc, voltage-drop, dew-heater-banding]
+---
+
+At 11 pm the forecast showed a clear night. At 3 am it began to rain. The software knew what to do: stop, park, close. It was waiting for a message from the rain sensor. The rain sensor was waiting for the Wi-Fi.
+
+Everyone did their job. The mirror got wet.
+
+## What can go wrong while you sleep?
+
+Think of each step between the raindrop and the closed roof. The chain breaks at its weakest point, and it breaks silently.
+
+- The sensor loses its wireless connection and simply sends nothing.
+- The computer restarts for an update.
+- The imaging program freezes with an error window.
+- The weather service reports the sky at an airport 20 km away.
+- The mount is not parked, so the roof cannot close.
+- The power fails, and the roof motor with it.
+
+A question for each of them: if this fails, does the roof close, or stay open? In a safe design, silence means danger.
+
+<Fig id="safety">Three layers. Only the lowest one works when the computer is off.</Fig>
+
+## Layer 1: the forecast
+
+Free imaging software such as N.I.N.A. can read online weather data and connect to weather devices, safety monitors, domes and switches.[^nina] That is useful for deciding whether to start.
+
+It is not a rain sensor. Online data are updated every few minutes at best, and they describe a region. A small shower fits between two updates.
+
+## Layer 2: local sensors and the safety monitor
+
+A cloud sensor measures how warm the sky looks. Clear sky is very cold, and clouds are warmer. It warns you 10 to 30 minutes before most rain, which is enough time to finish an exposure and park.
+
+In N.I.N.A., the readings go to a safety monitor that says safe or unsafe, and the sequence reacts. A practical guide suggests a cloud limit of 80 to 90% to avoid false alarms, and no tolerance at all for rain. It also advises testing the monitor by loosening a limit until it trips.[^ninasafety]
+
+Add a limit for humidity. Fog can soak a telescope without a single drop falling on the sensor. If the air comes within about 2 °C of the dew point, close.
+
+## Layer 3: a wire that needs no computer
+
+The last layer should work when everything else is dead. A rain sensor with a relay output can be wired straight to the emergency input of the roof controller. Rain closes the contact, and the contact closes the roof.
+
+One question must be solved first: can the roof hit the telescope? If so, you need a switch that proves the mount is parked, or a roof that clears it in any position. Have this planned by someone who understands the motor. Mains voltage and moving roofs injure people.
+
+The computer may still do the elegant shutdown. The wire is for the night when it does not.
+
+## Which kind of rain sensor?
+
+There are two common types.
+
+```table
+Question | Optical (such as the Hydreon RG-11) | Capacitive plate
+How it senses | drops disturb light inside a dome | water changes an electrical field
+Sensitivity | very high | good
+Heater | weak | strong
+Snow and heavy dew | not its strength | handles both
+Upkeep | keep the dome clean, replace it if scratched | clean dirt off, recalibrate now and then
+```
+
+This follows a comparison by Lunatico, a company that sells both kinds with its cloud sensors.[^lunatico]
+
+## Why does my sensor call rain on a clear night?
+
+Dew. The optical type sees drops, and it does not care where they came from. The manual of the RG-11 lists a heater of about a quarter of a watt.[^hydreon] That is a tiny amount of heat. On a very damp night it can lose.
+
+You have several ways out.
+
+1. **Read the manual's modes.** The RG-11 has several, set by small switches, with different sensitivities. Note that its condensation mode turns the heater off.[^hydreon]
+2. **Mount it at an angle** and not under a tree, so that water runs off.
+3. **Use two different sensors.** Close at once if both see rain. If only one does, and the cloud sensor reports a clear sky, park and wait 5 minutes.
+4. **Accept some false alarms.** A lost hour is cheap. A wet telescope is not.
+
+Never solve false alarms by switching the sensor off.
+
+## How do you test it?
+
+Do this in daylight, with the telescope capped.
+
+1. Spray water on the sensor. Time how long it takes until the roof is shut.
+2. Pull the network cable, and spray again.
+3. Shut down the computer, and spray again.
+4. Switch off the mains, and see what happens. A backup battery should give you one closing.
+5. Repeat every season. Spiders love rain sensors.
+
+If any of the five steps leaves the roof open, you do not have an unattended observatory. You have one that has been lucky.
+
+<Note title="No roof? Then no">
+
+A setup on a lawn under a cloth is not made for unattended nights. No sensor can carry a telescope indoors. Set an alarm, and go to bed only when the sky is stable, or pack up.
+
+</Note>

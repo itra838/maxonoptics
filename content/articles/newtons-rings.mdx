@@ -1,0 +1,90 @@
+---
+title: Isaac Newton is ruining your Sun pictures
+seo: "Newton's Rings in Solar Imaging: Tilt, Not Flat Frames"
+deck: Dark ripples across a solar image are not dirt and not the Sun. They are light echoing inside your camera, and a small tilt sends the echo elsewhere.
+answer: Newton's rings appear when single-color light bounces between two almost parallel glass surfaces, usually the sensor and its cover window. Tilt the camera by a degree or two until the ripples become too fine to see. Flat frames help only for a few minutes, because the pattern shifts with temperature. Larger pixels, a faster beam and a camera with a wedge-shaped window also help. If the tilt blurs one side, refocus or use a little less.
+stop: sun
+goals: [sun]
+number: 0.3 µm
+numberLabel: change in glass spacing that turns a dark ripple bright
+order: 6
+published: "2026-12-24"
+terms: Newton's rings solar imaging tilt adapter interference fringes flat frames ADC hydrogen alpha calcium K mono camera window
+gear:
+  - { handle: quorvane-q432m-mono-solar-and-lunar-camera, why: "Comes with a tilt plate made for exactly this problem." }
+  - { handle: brackwater-tilt-adjuster-m54, why: "For larger cameras with threaded connections." }
+related: [double-stack-solar, solar-etalon-tuning, sensor-tilt-or-backfocus]
+---
+
+You finally caught a big sunspot group. You open the video, and zebra stripes run across the Sun. You clean the camera. The stripes stay. You clean the telescope. The stripes stay, and now you have a scratch.
+
+Put the cloth away. This dirt is made of light.
+
+## What are you looking at?
+
+Newton described colored rings between a lens and a flat glass plate more than 300 years ago. The same thing happens inside your camera.
+
+A little of the light that hits the sensor bounces back. It reaches the glass window just above, bounces again and lands on the sensor a second time. The two waves meet. Where the extra distance is a whole number of waves, they add up, and you get a bright stripe. Half a wave more, and they cancel, which makes a dark one.
+
+<Fig id="newton">Light bounces between the sensor and its window. On the left the glasses are parallel, and the stripes are wide. On the right a tilt makes them so fine that they blur away.</Fig>
+
+## Why only in solar pictures?
+
+Because sunlight through a hydrogen or calcium filter has just one color. In white light, each color makes its own stripes at its own spacing, and they wash out. In a single color they stay sharp.
+
+The slower the beam, the worse it gets. Solar telescopes often work at f/20 to f/30, where all the light arrives nearly parallel. A fast beam mixes many angles and softens the stripes.
+
+## Why do flat frames fail after a while?
+
+A flat frame records the pattern so that software can divide it away. That works as long as the pattern stands still.
+
+But a dark stripe becomes a bright one when the gap changes by a quarter of a wave. In hydrogen light that is 0.16 micrometers. From one dark stripe to the next takes 0.33 micrometers. A camera that warms up by a few degrees in the Sun moves by that much with ease. Solar imagers report that flats go stale in about 10 minutes.
+
+A stale flat makes things worse. It adds a second set of stripes, slightly beside the first.
+
+## How does tilting help?
+
+When the two surfaces are almost parallel, the stripes are few and wide. Tilt the camera and the path changes faster from one side of the sensor to the other. The stripes get closer. Tilt more, and they are finer than your pixels, so each pixel averages over several, and the pattern is gone.
+
+You are not removing the echo. You are making it too fine to record.
+
+## How do you do it?
+
+1. Put a tilt adapter between the camera and the telescope. If your camera came with a tilt plate, use that.
+2. Point at the Sun, focus, and raise the contrast on the screen until the stripes are obvious.
+3. Turn one screw slowly. Watch the stripes multiply and thin out.
+4. Stop as soon as they disappear. More tilt only costs you focus.
+5. Check both sides of the frame. At f/20 and slower, focus is forgiving. At f/7, one side may go soft.
+
+If the stripes do not change at all when you tilt the camera, they come from another pair of surfaces, perhaps a filter. Turn each part by a few degrees, one at a time, until the pattern moves.
+
+## Is there a trick without a tilt adapter?
+
+There is a clever one. Some planetary imagers own an atmospheric dispersion corrector, a small device with two rotating prisms. Nicolàs de Hilster put one in front of his camera on an 80 mm solar telescope and turned the two levers to a right angle. The rings vanished. With the levers together, where the prisms do nothing, the rings stayed.[^hilster]
+
+It cost him a little. The image grew by about 2.5%, and the exposure went from 0.73 to 0.97 milliseconds. That is one telescope and one camera, but it is a neat demonstration that a wedge of glass does the same job as a tilt.
+
+## What else reduces the rings?
+
+```table
+Change | Effect | Cost
+Tilt of 1 to 3 degrees | usually removes them | slight focus difference across the frame
+Fresh flat frame every 10 minutes | removes what is left | effort, and it goes stale
+Larger pixels | averages finer stripes | less fine detail
+Faster focal ratio | softer stripes | smaller image
+Camera with an angled or missing window | no echo | choice of camera, dust on the sensor
+```
+
+Do not remove a camera window yourself. It protects the sensor and holds the seal against moisture.
+
+## How do you take a good flat of the Sun?
+
+You need an even field with the same focus and the same tilt. Either move the telescope quickly around the center of the disc while recording, or put a piece of clean plastic film in front of the solar filter and never in place of it. Record a hundred frames at once, then go back to your target.
+
+Then check the result on an area without detail. If stripes return, take a new flat instead of adding a stronger correction.
+
+<Note title="Before you blame the rings">
+
+Wide, soft shadows that stay in place when you turn the camera are dust or reflections. Rings and stripes that jump when you touch the tilt screw are interference. The cure depends on which one you have.
+
+</Note>

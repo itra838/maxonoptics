@@ -1,0 +1,86 @@
+---
+title: Add a second filter, lose half the light, see twice as much
+seo: "Double Stack Solar Filters: Is a Second Etalon Worth It?"
+deck: "The big gain is not the thinner band. It is that a second filter closes the leak around the first one."
+answer: A second hydrogen-alpha filter darkens the picture but raises contrast on the Sun's disc, mostly because it blocks the faint light that leaks past the edges of the first. By our estimate, unwanted light drops from about 38% to 9%. Filaments and swirls stand out clearly. For flames at the edge, one filter is often enough and brighter. Choose a double stack over a larger single one if you love surface detail.
+stop: sun
+goals: [sun]
+number: 38% → 9%
+numberLabel: "stray light left with one and with two 0.7 Å filters"
+order: 5
+published: "2026-12-24"
+terms: double stack hydrogen alpha etalon bandwidth leakage contrast solar telescope Lunt Coronado ghost reflections prominences filaments
+gear:
+  - { handle: osterfell-ha80-double-stack-telescope, why: "A matched pair, and the second filter comes off for bright flames." }
+  - { handle: osterfell-ha60-hydrogen-alpha-telescope, why: "Start with one filter and add a second later." }
+  - { handle: quorvane-q432m-mono-solar-and-lunar-camera, why: "Large pixels keep exposures short when the image gets darker." }
+related: [solar-etalon-tuning, newtons-rings, lucky-imaging]
+---
+
+The brochure says that a second filter narrows the band from 0.7 to 0.5 angstroms. That sounds like a small step for a large bill.
+
+Then you look through one, and the smooth red disc has turned into a storm. The brochure left out the important part.
+
+## What does a second filter really change?
+
+Picture the filter's band as a hill. The middle lets most of the light through. The slopes go down on both sides, but they never quite reach the ground. Far out, a small percentage still gets in.
+
+A small percentage of a lot is a lot. Just outside the hydrogen line, the Sun is very bright. This light carries no detail from the hydrogen layer. It lies over the picture like a fog.
+
+Put a second, equal filter behind the first. At the peak, 85% passes the first and 85% of that passes the second, so you keep 72%. On the far slope, 2% passes the first and 2% of that passes the second. That leaves 0.04%. The figures come from Lunt's own explanation.[^luntds]
+
+<Fig id="double">One filter and two filters of 0.7 Å, on a scale where each step down is ten times less light. Our calculation from the standard formula.</Fig>
+
+## How much fog is removed?
+
+We calculated how much of the total light comes from outside a window of half an angstrom on each side of the center.
+
+```table
+Setup | Width of the band | Light from outside the window
+One 0.7 Å filter | 0.70 Å | 38%
+One 0.5 Å filter | 0.50 Å | 29%
+Two 0.7 Å filters | 0.45 Å | 9%
+Two 0.5 Å filters | 0.32 Å | 4%
+```
+
+This assumes ideal filters and an even spectrum, so take it as a guide. But look at rows two and three. One 0.5 filter and two 0.7 filters have a similar width on paper. The pair has a third of the fog. That is why the advertised width does not tell you what you will see.
+
+## What do you gain and what do you lose?
+
+**On the disc:** filaments turn from gray to nearly black. Swirls around sunspots appear. The surface seems to have depth.
+
+**At the edge:** less. Flames stand against a dark sky, so there is little fog to remove. Some are moving fast, and a very thin band can even cut them off. Many observers take the second filter out for flames.
+
+**Brightness:** you lose a quarter to a half, depending on the filters. Use lower magnification, or longer exposures with a camera.
+
+**A second image of the edge:** a single filter often shows a faint, wider rim outside the Sun. That is the lower surface shining through the leak. With two filters it fades. This is a good sign that the pair is working.
+
+## Bigger telescope or second filter?
+
+For about the same money, you often choose between a larger telescope with one filter and a smaller one with two. Lunt's own article prefers an 80 mm double stack over a 100 mm single one.[^luntds] The company sells both, so there is no obvious bias, but it is an opinion.
+
+Our view:
+
+- **You love the disc, filaments and swirls:** the smaller double stack.
+- **You love flames:** the larger single filter.
+- **Your air is rough by day,** as over most cities: the smaller one again. Extra aperture is wasted when the air allows no more than 2 arcseconds.
+
+## How do you set up two filters?
+
+1. Tune the first one alone. Find the darkest filaments and note the setting.
+2. Add the second and tune only that one.
+3. Tilt the second filter slightly if you see a ghost, a faint copy of the Sun beside the real one. Light bounces between the two filters, and a small tilt moves the ghost out of the way.
+4. Use as little tilt as possible. Tilt [moves the band toward blue](/articles/solar-etalon-tuning) and can make part of the disc go flat.
+5. If one side of the Sun is dimmer, turn one filter by a quarter turn in its thread. Small errors in the two can cancel or add.
+
+A second filter inside the telescope is cheaper than a full-size one in front. Lunt mentions that this layout can add a slight glow from internal reflections, which gets weaker at higher magnification.[^luntds]
+
+## Can you add a filter from another brand?
+
+Sometimes, but ask both makers first. The order of parts matters. The blocking filter and the heat filter must stay where they are. A stack of two etalons is not safe by itself, because an etalon passes many colors besides the one you want. It relies on the other filters to stop them.
+
+<Note title="Skip the double stack if">
+
+You mainly show the Sun to visitors. A bright, simple view with flames wins more hearts than a dark one with subtle swirls. Children in particular need the extra light to find the image at all.
+
+</Note>

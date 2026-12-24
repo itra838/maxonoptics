@@ -3,17 +3,17 @@ title: Drizzle cannot invent detail. Here is when it finds some
 seo: "Drizzle Integration: When It Helps and When It Does Not"
 deck: The checkbox promises a sharper image. For some setups it delivers. For many it only makes the file four times bigger. Two questions decide it.
 answer: Drizzle recovers sharpness lost to pixels that are too big, and only when your frames were shifted by fractions of a pixel between shots. If your stars are less than about 2.5 pixels wide and you dithered, use it. If your stars are wider than that, or you never dithered, skip it. It cannot restore detail that the air or your optics have already blurred away.
-stop: camera
+stop: computer
 goals: [deep-sky]
 number: 2.5 px
 numberLabel: star width below which drizzle can help
-order: 3
+order: 2
 published: "2026-12-23"
 terms: drizzle integration stacking PixInsight Siril undersampling dithering pixfrac drop shrink scale pixel size FWHM sampling
 gear:
   - { handle: quorvane-q571c-pro-cooled-color-camera, why: "With 3.76 µm pixels, short telescopes under about 300 mm tend to undersample." }
   - { handle: quorvane-q533c-pro-cooled-color-camera, why: The same pixel size on a smaller sensor. }
-related: [blinking-pixels-cmos, narrowband-filters-fast-telescopes]
+related: [blinking-pixels-cmos, narrowband-filters-fast-telescopes, skip-dark-frames]
 ---
 
 Somewhere in your stacking software sits a checkbox called Drizzle. Tick it and you get twice the resolution. At least, that is how it sounds.

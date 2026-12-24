@@ -138,5 +138,5 @@ export const TOOLS = [
 ] as const
 export type ToolId = (typeof TOOLS)[number]['id']
 
-/** Articles with a surprising number, shown on the homepage and in the menu. One from each stop on the light's path. */
-export const FEATURED_ARTICLES = ['why-nebulae-look-gray', 'lucky-imaging', 'mirror-cooling', 'moonlight-astrophotography']
+/** Articles with a surprising number, shown on the homepage and in the menu. Four different stops on the light's path. */
+export const FEATURED_ARTICLES = ['why-nebulae-look-gray', 'lucky-imaging', 'polar-alignment-accuracy', 'herschel-wedge-or-film']

@@ -139,3 +139,65 @@ export const dispersion = (altitude: number, blueNm: number, redNm: number, air:
 export const pixelScale = (pixelUm: number, focalMm: number) => (ARCSEC / 1000) * (pixelUm / focalMm)
 /** Dawes' limit, arcseconds. */
 export const dawes = (apertureMm: number) => 116 / apertureMm
+
+/* Exposure, gain and heat in a camera */
+
+/** Share of a perfect, noiseless camera's result, when each exposure's sky signal is `k` times the read noise squared. */
+export const swampShare = (k: number) => Math.sqrt(k / (k + 1))
+/** Seconds needed for the sky to give `k` times the read noise squared. */
+export const swampTime = (k: number, readNoise: number, skyRate: number) => (k * readNoise ** 2) / skyRate
+/** Electrons a pixel holds before the file clips, when gain is counted in steps of 0.1 dB. */
+export const fullWellAt = (atZero: number, gain: number) => atZero * 10 ** (-gain / 200)
+/** Dark current at one temperature from its value at another, doubling every `step` degrees. */
+export const darkCurrent = (known: number, knownAt: number, at: number, step = 6) => known * 2 ** ((at - knownAt) / step)
+
+/* Glass and focus */
+
+/** How far a flat plate of glass pushes the focus back, mm. */
+export const glassShift = (thickness: number, index = 1.517) => thickness * (1 - 1 / index)
+/** Radius of the field where a paraboloid's coma stays diffraction limited, mm. */
+export const comaFreeRadius = (focalRatio: number) => focalRatio ** 3 / 90
+
+/* Mounts */
+
+/** Fastest drift of a smooth sine-shaped error, arcseconds per second. Amplitude is half the peak-to-peak. */
+export const errorSlope = (amplitude: number, period: number) => (2 * Math.PI * amplitude) / period
+const SKY_RATE = 15.041 // arcseconds per second
+/** Worst drift in declination from a polar alignment error, arcseconds per minute. */
+export const polarDrift = (errorArcmin: number) => ((errorArcmin * 60) / ARCSEC) * SKY_RATE * 60
+/** Worst smear in microns at a distance from the guide star, as the field slowly turns. */
+export const polarSmear = (errorArcmin: number, minutes: number, distanceMm: number, declination: number) =>
+  ((((errorArcmin * 60) / ARCSEC) * SKY_RATE * minutes * 60) / ARCSEC / Math.cos(declination * RAD)) * distanceMm * 1000
+/** Turning of the field on a mount that moves up and sideways, degrees per minute. */
+export const fieldTurn = (latitude: number, azimuth: number, altitude: number) =>
+  Math.abs(((SKY_RATE / 60) * Math.cos(latitude * RAD) * Math.cos(azimuth * RAD)) / Math.cos(altitude * RAD))
+/** Bennett's refraction: how much the air lifts an object, arcminutes. */
+export const refraction = (altitude: number) => 1 / Math.tan((altitude + 7.31 / (altitude + 4.4)) * RAD)
+/** Angle seen by the camera when something in the light path moves sideways. */
+export const flexAngle = (microns: number, focalMm: number) => (microns / 1000 / focalMm) * ARCSEC
+/** Width of a star along each axis, from its width with perfect tracking and the guiding error. */
+export const guidedWidth = (width: number, rms: number) => Math.sqrt(width ** 2 + (2.355 * rms) ** 2)
+/** Heaviest load a tripod holds before it tips, kg. `reach` is center to foot, `offset` is center to the load. */
+export const tipLoad = (standKg: number, reach: number, offset: number) => (offset <= reach / 2 ? Infinity : (standKg * (reach / 2)) / (offset - reach / 2))
+
+/* Power and dew */
+
+/** Resistance of copper wire at 20 °C, ohms per meter of one conductor. */
+export const COPPER: Record<number, number> = { 12: 0.00521, 14: 0.00828, 16: 0.0132, 18: 0.0209, 20: 0.0332, 22: 0.0527 }
+/** Volts lost in a cable, there and back. */
+export const voltsLost = (gauge: number, meters: number, amps: number) => 2 * meters * COPPER[gauge] * amps
+/** Lawrence's rule of thumb for damp air: one degree for every 5% of humidity. */
+export const dewPoint = (air: number, humidity: number) => air - (100 - humidity) / 5
+
+/* Etalons */
+
+/** Light passed by one etalon at a distance from its center, both in ångströms. Peak = 1. */
+export const etalon = (off: number, width: number, spacing = 10) => 1 / (1 + (Math.sin((Math.PI * off) / spacing) / Math.sin((Math.PI * width) / 2 / spacing)) ** 2)
+/** How far a tilt moves the passband toward blue, ångströms. */
+export const etalonTilt = (degrees: number, index = 1) => 6562.8 * (1 - Math.sqrt(1 - (Math.sin(degrees * RAD) / index) ** 2))
+/** Share of the light that leaks through more than half an ångström from the center, for one or more matched etalons. */
+export function etalonLeak(width: number, count = 1, beyond = 0.5, spacing = 10) {
+  let all = 0, out = 0
+  for (let x = -spacing / 2; x <= spacing / 2; x += 0.005) { const t = etalon(x, width, spacing) ** count; all += t; if (Math.abs(x) > beyond) out += t }
+  return out / all
+}

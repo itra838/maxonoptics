@@ -4,9 +4,11 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { filterArticles, GOALS, STOPS, type ArticleCard, type StopId } from '@/lib/articles/stops'
-import { LightPath, PINS } from './LightPath'
+import { LENGTH, LightPath, PINS, SLICE } from './LightPath'
 
 interface Props { articles: ArticleCard[] }
+
+const WINDOW = 560 // how much of the drawing the map shows at once
 
 function View({ articles, goal, q, onChange }: Props & { goal: string; q: string; onChange?: (next: { goal?: string; q?: string }) => void }) {
   const [hot, setHot] = useState<string | null>(null)
@@ -14,6 +16,8 @@ function View({ articles, goal, q, onChange }: Props & { goal: string; q: string
   const list = useRef<HTMLDivElement>(null)
   const shown = filterArticles(articles, { goal, q })
   const on = new Set(shown.map((a) => a.slug))
+  const [top, height] = SLICE[here]
+  const from = Math.min(LENGTH - WINDOW, Math.max(0, top + height / 2 - WINDOW / 2)) // keeps the stop you are reading in the middle
   const count = (id: StopId) => shown.filter((a) => a.stop === id).length
 
   // The map marks the stop you are reading.
@@ -27,10 +31,10 @@ function View({ articles, goal, q, onChange }: Props & { goal: string; q: string
     <div className="path-page">
       <div className="path-intro">
         <h1 className="h-hero">Follow the light.</h1>
-        <p className="mt-4 max-w-[60ch] text-[17px]">Starlight crosses space almost untouched. Then it meets our air, your telescope, your camera and your eye, and each one changes it. Pick the place where your view goes wrong.</p>
+        <p className="mt-4 max-w-[60ch] text-[17px]">Starlight crosses space almost untouched. Then it meets our air, your telescope, your camera and your eye, and each one changes it. So do the mount, the battery and the weather. Pick the place where your view goes wrong.</p>
       </div>
       <nav aria-label="Stops on the light’s path" className="path-map night">
-        <LightPath>
+        <div className="path-view"><div className="path-roll" style={{ height: `${(LENGTH / WINDOW) * 100}%`, transform: `translateY(${(-from / LENGTH) * 100}%)` }}><LightPath>
           {articles.map((a) => {
             const [x, y] = PINS[a.slug] ?? [0, 0]
             return (
@@ -39,11 +43,11 @@ function View({ articles, goal, q, onChange }: Props & { goal: string; q: string
               </a>
             )
           })}
-        </LightPath>
+        </LightPath></div>
+        <p className="path-hot" aria-hidden>{articles.find((a) => a.slug === hot)?.title ?? ''}</p></div>
         <ul className="path-stops">
-          {STOPS.map((s) => <li key={s.id} data-stop={s.id}><a href={`#${s.id}`} aria-current={here === s.id ? 'true' : undefined}>{s.title}<span className="n">{count(s.id)}</span></a></li>)}
+          {STOPS.map((s) => <li key={s.id}><a href={`#${s.id}`} aria-current={here === s.id ? 'true' : undefined}>{s.title}<span className="n">{count(s.id)}</span></a></li>)}
         </ul>
-        <p className="path-hot" aria-hidden>{articles.find((a) => a.slug === hot)?.title ?? ''}</p>
       </nav>
 
       <div ref={list} className="min-w-0">
@@ -54,11 +58,11 @@ function View({ articles, goal, q, onChange }: Props & { goal: string; q: string
           <div className="relative min-w-0 flex-1 basis-60">
             <label htmlFor="article-q" className="sr">Search the articles</label>
             <Search className="pointer-events-none absolute left-3 top-3 size-5 text-[var(--ink-2)]" strokeWidth={1.75} aria-hidden />
-            <input id="article-q" type="search" className="field !pl-10" placeholder="Search, such as drizzle or Moon" value={q} onChange={(e) => onChange?.({ q: e.target.value })} />
+            <input id="article-q" type="search" className="field !pl-10" placeholder="Search, such as guiding or Moon" value={q} onChange={(e) => onChange?.({ q: e.target.value })} />
           </div>
         </div>
         <p role="status" className="small dim mt-3 flex min-h-6 flex-wrap items-center gap-x-3">
-          {shown.length === articles.length ? `${articles.length} articles, in the order the light meets them` : `${shown.length} of ${articles.length} articles`}
+          {shown.length === articles.length ? `${articles.length} articles along the path of the light` : `${shown.length} of ${articles.length} articles`}
           {(goal || q) && <button type="button" className="link inline-flex min-h-6 items-center gap-1" onClick={() => onChange?.({ goal: '', q: '' })}><X className="size-3.5" strokeWidth={2} aria-hidden />Show all</button>}
         </p>
 

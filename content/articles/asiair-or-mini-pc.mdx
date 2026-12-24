@@ -1,0 +1,101 @@
+---
+title: The little red box or a real computer? Ask what annoys you more
+seo: "ASIAIR vs Mini PC With N.I.N.A.: Which One Fits You?"
+deck: One runs from your phone and just works, inside its walls. The other can do almost anything, including update itself at midnight.
+answer: Choose a closed controller such as the ASIAIR if you want to set up fast, use a phone or tablet, and own cameras it supports. Choose a mini PC with the free program N.I.N.A. if you mix brands, want detailed guiding tools, or plan automated nights with safety devices. Both take equally good pictures. Before you decide, list every device you own and check it against the controller's supported list.
+stop: field
+goals: [deep-sky]
+number: 0 €
+numberLabel: price of N.I.N.A., before you add a computer to run it
+order: 4
+published: "2026-12-24"
+terms: ASIAIR vs mini PC N.I.N.A. PHD2 controller astrophotography automation plate solving Windows remote desktop power box
+gear:
+  - { handle: quorvane-hub-mini-wireless-controller, why: "Phone control for a small setup." }
+  - { handle: quorvane-hub-pro-wireless-controller, why: "Planner, autofocus and four 12 V outputs in one box." }
+  - { handle: brackwater-power-and-usb-hub, why: "Gives a mini PC the power outputs that a controller has built in." }
+related: [siril-or-pixinsight, voltage-drop, rain-sensor-safety]
+---
+
+One group says real imagers use N.I.N.A. The other group is already taking pictures while the first one waits for Windows.
+
+This argument is usually about pride. Let us make it about your Tuesday evening.
+
+## What is the real difference?
+
+A closed controller is an appliance. It is a small computer with one app, made by a company that also sells cameras. You connect everything, open a tablet and follow the buttons.
+
+A mini PC is a small Windows computer strapped to your telescope. You install N.I.N.A., a free and open-source imaging program,[^nina] the guiding program PHD2, and a driver for each device. You control it from indoors through a remote screen.
+
+Both plan targets, center them by recognizing the stars, focus, guide, flip the mount and save the same raw files. The sky cannot tell which one you use.
+
+## Where does the closed box win?
+
+- **Time.** From cold start to first exposure in a few minutes. On a balcony with a two-hour gap between trees, this decides everything.
+- **Power.** The ASIAIR, for example, has switched 12-volt outputs built in. A mini PC needs a separate power box.
+- **Fewer things to break.** No updates in the middle of the night, no missing drivers.
+- **Travel.** One small box and a phone.
+
+## Where does the computer win?
+
+- **Any brand.** N.I.N.A. talks to almost everything that has a standard astronomy driver. A closed box supports what its maker allows.
+- **Deep guiding tools.** PHD2 on a computer includes a guiding assistant, which measures your mount and air and suggests settings, as well as a backlash test.[^phd2tools]
+- **Automation.** N.I.N.A. handles domes, weather devices and safety monitors, and has a sequencer for complex nights. It can use a horizon that follows your trees, and a wizard for flat frames.[^nina]
+- **Extras.** Plugins add tilt analysis, flexure correction and more.
+
+For [unattended nights with a roof](/articles/rain-sensor-safety), the computer is the clear choice.
+
+## Which limits should you check first?
+
+An unofficial user manual for the ASIAIR, written by owners, is the best list of practical limits we found. Among other things, it says:[^airmanual]
+
+- recognizing star fields works best with a main camera view between 0.4 and 33 degrees;
+- polar alignment has trouble with views smaller than 0.5 degrees;
+- too much load on the 12-volt outputs can cause crashes;
+- guide logs are stored in PHD2's format, so you can analyze them later on a computer.
+
+Software changes often, so check the current version before you rely on any of this.
+
+The view matters more than people think. A telescope of 2000 mm with a small sensor sees about 0.3 degrees. If that is you, test the controller first or plan on a computer.
+
+## How much data will you make?
+
+Storage is often forgotten. A 26-megapixel frame is about 50 megabytes.
+
+<Dial id="nightdata" />
+
+A normal night fits on anything. Short exposures change that. With 10-second frames you can fill 128 GB in one long night, and copying it over Wi-Fi in the morning takes hours. Use a USB stick or a cable.
+
+## What does each really cost?
+
+```table
+Item | Closed controller | Mini PC
+The box itself | 200 to 400 | 150 to 350
+Power distribution | included | 100 to 300 extra
+Software | included | free
+Your evenings to set it up | 1 | 3 to 6
+Freedom to buy any camera later | limited | full
+```
+
+These are rough price ranges in dollars, not quotes. The last two rows are the ones that decide. If a closed system makes you pay more for the next camera, the cheap box was not cheap. If the computer costs you ten clear evenings, it was not free.
+
+## Does it matter for a harmonic mount?
+
+It can. Harmonic mounts need [quick guiding](/articles/harmonic-mount-guiding), about one correction per second. What counts is the whole chain: camera readout, USB, processor. A large guide sensor on a slow box may not keep up at half-second exposures.
+
+You can check this on both systems. Look at the time stamps in the guide log. If you set 0.5 seconds and find a correction only every 2 seconds, use a smaller area of the guide sensor or longer exposures.
+
+## So which one?
+
+1. **First setup, one brand, you want pictures this month:** closed controller.
+2. **Mixed brands, or you enjoy computers:** mini PC.
+3. **Permanent observatory:** mini PC with proper safety hardware.
+4. **You already own a controller and it works:** keep it. Change only when you can name the feature you are missing.
+
+You can also start with the box and move later. Your raw files, your cables and most of your habits come with you.
+
+<Note title="The honest downside of each">
+
+The closed box will one day not support something you want. The computer will one day ask for a restart in the best hour of the year. Pick the annoyance you can laugh about.
+
+</Note>

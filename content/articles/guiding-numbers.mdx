@@ -1,0 +1,98 @@
+---
+title: 0.4 arcseconds on the graph, eggs in the picture
+seo: "Guiding RMS Looks Great but Stars Are Long? Here's Why"
+deck: Your guide graph grades its own homework. It can only report on the star it is watching, not on the picture you are taking.
+answer: A low guiding RMS shows that the guide star stayed still, not that your picture is sharp. Modern guiding averages several stars, which smooths the reported figure too. Judge the night by the main camera instead. Measure the size and roundness of its stars. If they are round but large, blame focus or air. If they are long, compare right ascension with declination, then look for flexure, wind or a drifting field.
+stop: mount
+goals: [deep-sky, round-stars]
+number: +11%
+numberLabel: "star size added by good guiding of 0.5″ under average air"
+order: 3
+published: "2026-12-24"
+terms: guiding RMS PHD2 multi-star eccentricity FWHM elongated stars right ascension declination flexure seeing
+gear:
+  - { handle: quorvane-q220m-mini-guide-camera, why: A larger guide sensor finds more stars to average. }
+  - { handle: quorvane-guide-scope-50-f-4, why: "More aperture means more guide stars in short exposures." }
+  - { handle: quorvane-off-axis-guider-m42-m48, why: The fix when the graph is good and the stars are not. }
+related: [off-axis-guider-or-guide-scope, harmonic-mount-guiding, sensor-tilt-or-backfocus]
+---
+
+You post your guide graph in the forum, and everyone is impressed. Then you open the pictures. Every star is an egg.
+
+The graph is not lying. It is answering a question you did not ask.
+
+## What does the RMS number measure?
+
+RMS is a kind of average of how far the guide star was from its target. Small means the guide star hardly moved. That is good, but notice what is missing: your main camera is not part of the measurement at all.
+
+Three things can make the number look better than the night was.
+
+- **Averaging.** PHD2 finds up to a dozen stars and can use up to nine of them together, weighted by how clear they are.[^phd2] This is a real improvement, because the air shakes each star differently. It also makes the graph calmer. So do not compare it with a friend's single-star figure.
+- **Long guide exposures.** A 4-second exposure blurs fast jumps into a slightly larger dot. The dot's center looks steady, but the main camera recorded every jump.
+- **Scale.** RMS in pixels means nothing to anyone else. Always use arcseconds.
+
+## How good does guiding need to be?
+
+Less good than most people think. Your star's size comes from the air, the optics, focus and guiding together, and they add up in squares. The largest one wins.
+
+<Dial id="rms" />
+
+```table
+Guiding RMS | Star of 2.5″ becomes | Growth
+0.3″ | 2.6″ | 4%
+0.5″ | 2.8″ | 11%
+0.8″ | 3.1″ | 25%
+1.0″ | 3.4″ | 37%
+```
+
+This is our own calculation. Going from 0.8 to 0.5 arcseconds is worth some effort. Going from 0.5 to 0.3 is hardly visible, and better focus will gain you more.
+
+## Then why are the stars long?
+
+Because length comes from a difference. If guiding is equally rough in both directions, stars grow but stay round. If right ascension is much worse than declination, they stretch.
+
+An imager who worked this out for his own setup found that a star starts to look stretched when its shape reaches an eccentricity of about 0.42, where the short side is 91% of the long one. A ratio of 1.6 between the two axes was enough to show at an RMS of 0.5 arcseconds, if the stars were otherwise tight.[^ecc]
+
+So write down two numbers, not one: RMS in right ascension and RMS in declination.
+
+## How much is the mount and how much is the air?
+
+Here is a neat piece of arithmetic. The air shakes a star about equally in both directions. The declination motor hardly runs, so its figure is mostly air. The right ascension figure is air plus the gear.
+
+Take the square of the first, subtract the square of the second, and take the root. If right ascension is 0.7 and declination is 0.4, the gear is responsible for about 0.57 arcseconds. This is a rule of thumb. It fails if your declination axis is drifting or has a lot of free play.
+
+If the result is close to zero, a better mount will not help you. The air is the limit.
+
+## How do you find the real culprit?
+
+Look at the direction of the stretch in your pictures.
+
+```table
+What you see in the main image | Likely cause | What to do
+Long in the right ascension direction | gear error, or wind | shorter guide rhythm, less aggressiveness
+Long in declination | free play or polar alignment | measure backlash in PHD2
+Same direction all night, graph is flat | flexure | off-axis guider, tie down cables
+Curved around one point | field rotation | improve polar alignment
+Long only in the corners | tilt or spacing | check the optics, not the mount
+Round but large | focus or air | refocus, wait
+```
+
+The third row is the classic one. The guide scope and the main telescope bend apart by a hair, and the guider cannot know. We cover it in [off-axis guider or guide scope](/articles/off-axis-guider-or-guide-scope).
+
+For the row about corners, see [tilt or spacing](/articles/sensor-tilt-or-backfocus).
+
+## A test that settles it
+
+Take one 5-second exposure and one 5-minute exposure of the same field. Measure star size and roundness in the center of both. Free programs such as ASTAP and Siril can do it.
+
+- **Both round, similar size:** guiding is fine. Stop tinkering.
+- **Short one round, long one stretched:** the mount, the guiding or flexure.
+- **Both stretched:** optics, tilt or vibration. No guide setting will help.
+
+It takes six minutes, and it tells you more than a week of staring at the graph.
+
+<Note title="When to ignore the graph completely">
+
+If your stars are round and as small as your air allows, the number does not matter. Nobody has ever hung a guide graph on the wall.
+
+</Note>

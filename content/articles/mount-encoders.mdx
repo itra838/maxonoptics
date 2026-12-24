@@ -1,0 +1,84 @@
+---
+title: Pay for an encoder, and your guider gets to be lazy
+seo: "Do You Need Encoders on a Harmonic Mount? The Trade-Off"
+deck: An encoder does not make guiding unnecessary. It gives you time, and at long focal lengths time is what you are short of.
+answer: An encoder on the right ascension axis measures where the axis really is and corrects it many times a second. That removes most of the gear's own error, so you can guide with exposures of 2 to 4 seconds instead of 0.5, and find faint guide stars. It pays off above about 1000 mm, with an off-axis guider or for short unguided exposures. Below 600 mm, good guiding does the same job for much less money.
+stop: mount
+goals: [deep-sky, round-stars]
+number: ±2.5″
+numberLabel: "stated for a harmonic mount with an encoder, ±30″ without"
+order: 4
+published: "2026-12-24"
+terms: encoder harmonic mount RST-135E WD-20E unguided long focal length off-axis guider power failure brake strain wave
+gear:
+  - { handle: drexmoor-harmonic-h40-encoder, why: "Absolute encoder on the right ascension axis, built for long focal lengths." }
+  - { handle: quorvane-off-axis-guider-large-m54-m68, why: The natural partner for longer guide exposures. }
+  - { handle: quorvane-q220m-mini-guide-camera, why: Good sensitivity for the faint stars an off-axis guider offers. }
+related: [harmonic-mount-guiding, off-axis-guider-or-guide-scope, guiding-numbers]
+---
+
+You have a big telescope and an off-axis guider. In its tiny window there is one star, and it is faint. It needs 3 seconds of exposure. Your harmonic mount needs a correction every second.
+
+You cannot have both. Unless something else watches the gear in the meantime.
+
+## What does an encoder do?
+
+It is a finely marked ring on the axis with a sensor that reads the marks. The mount knows where the axis should be at every moment. The encoder tells it where the axis is. If the two differ, the motor corrects at once.
+
+Without an encoder, the motor turns and hopes. Everything the gear adds on the way goes straight into the picture until your guider sees it.
+
+The difference can be large. Rainbow Astro states about plus or minus 30 arcseconds over 430 seconds for its RST-135, which has no encoder.[^rstreview] The version with an encoder is sold with a figure of plus or minus 2.5 arcseconds.[^rst] These are the maker's and seller's numbers, not our measurements.
+
+<Fig id="encoder">Peak drift speed calculated from those two figures, both over 430 seconds.</Fig>
+
+By our calculation, the peak drift falls from 0.44 to 0.04 arcseconds per second. Between two corrections 3 seconds apart, the first mount wanders 1.3 arcseconds. The second wanders 0.1.
+
+## So can you stop guiding?
+
+For short exposures, often yes. The seller of that encoder mount suggests unguided use up to about 500 mm of focal length.[^rst]
+
+For long exposures, no. An encoder watches the axis of the mount and nothing else. It does not see:
+
+- polar alignment error, which makes the field drift;
+- the air bending starlight as the target sinks;
+- the telescope tube sagging, or a mirror moving;
+- wind pushing the tripod.
+
+A guider sees most of those. So the best use of an encoder is not to replace the guider. It lets the guider take its time.
+
+## What do you change in the settings?
+
+Slow everything down. This is where people waste their money: they buy the encoder and keep the hectic settings of the old mount.
+
+- **Guide exposure:** 2 to 4 seconds. More stars become visible, and the twinkling averages out.
+- **Guide rate:** low, about 0.1 to 0.3 times the speed of the sky. You only want to nudge.
+- **Aggressiveness:** moderate. There is no hurry.
+
+If your graph gets better when you guide faster, the encoder may not be switched on, or the problem is not in the gear.
+
+## What about a power cut?
+
+This is worth asking before you buy. A harmonic gear holds position well when it is still, but heavy, unbalanced loads can turn some gears backward when the power fails. Many harmonic mounts have a brake for this reason.
+
+Do not assume that a model has one. We looked at product pages for several encoder mounts. One maker lists an emergency brake for its larger model, and we could not find any mention of a brake for two smaller ones. That does not prove it is missing. Ask the seller in writing, and ask what the mount remembers after the power returns.
+
+An "absolute" encoder helps here. It knows its position as soon as it is switched on, so the mount does not need to find its home again.
+
+## Who should buy one?
+
+```table
+Your setup | Encoder?
+Refractor under 600 mm, guide scope | no
+700 to 1000 mm, off-axis guider, plenty of stars | nice, not needed
+Over 1000 mm, off-axis guider, few stars | yes
+Many short exposures without a guider | yes
+Remote observatory | yes, mainly for finding its position after a restart
+```
+
+Compare prices honestly. The extra cost is often as much as a second camera. If you have not yet tried an off-axis guider, faster guide exposures and guiding on several stars, try those first. They cost far less, and [good guiding on a plain harmonic mount](/articles/harmonic-mount-guiding) reaches half an arcsecond in many reports.
+
+<Note title="The trade-off">
+
+An encoder is one more part to fail, and a dirty ring can cause errors that look like a broken gear. For a travel setup, simple is a feature.
+
+</Note>

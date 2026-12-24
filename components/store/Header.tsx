@@ -37,9 +37,9 @@ function SearchBox() {
 
   return (
     <form ref={box} role="search" action="/search" className="relative" onSubmit={(e) => { e.preventDefault(); if (at >= 0 && hits[at]) go(`/products/${hits[at].handle}`); else if (q.trim()) go(`/search?q=${encodeURIComponent(q.trim())}`) }}>
-      <label htmlFor={`${id}-q`} className="sr">Search products, threads and specs</label>
+      <label htmlFor={`${id}-q`} className="sr">Search products, threads, specs and articles</label>
       <input
-        id={`${id}-q`} name="q" type="search" autoComplete="off" value={q} placeholder="Search a product, thread or spec" className="field !border-transparent !bg-white !text-[#0c1324] pr-12"
+        id={`${id}-q`} name="q" type="search" autoComplete="off" value={q} placeholder="Search products, specs, articles" className="field !border-transparent !bg-white !text-[#0c1324] pr-12"
         role="combobox" aria-expanded={show} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={at >= 0 ? `${id}-${at}` : undefined}
         onFocus={() => { setOpen(true); void loadCatalogue().catch(() => {}) }}
         onChange={(e) => { setQ(e.target.value); setAt(-1); setOpen(true) }}

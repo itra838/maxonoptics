@@ -14,7 +14,7 @@ gear:
   - { handle: lumenwick-h-alpha-3-nm-narrowband-filter, why: "A band this narrow suits f/4 and slower. At f/3 or faster, ask for a version made for your focal ratio." }
   - { handle: lumenwick-duoband-7-nm-filter, why: A wider band gives you room for the shift. }
   - { handle: tarnfield-astrograph-8in-f-4-carbon-newtonian, why: "At f/4 the shift is about 0.6 nm, close to where 3 nm filters start to feel it." }
-related: [moonlight-astrophotography, drizzle-integration]
+related: [moonlight-astrophotography, drizzle-integration, light-pollution-filters-led]
 ---
 
 You bought the fastest telescope you could afford. You bought the narrowest filter you could afford. You put them together, and your nebula looks weaker than your friend's, who paid half as much.
@@ -53,6 +53,26 @@ These figures come from a guide by the filter maker Chroma, and the last column 
 **Use a filter made for fast light.** The maker starts with the window slightly too far to the red. The slant then slides it into place. In Chroma's model, a 3 nm filter designed for f/3 passes 99% at f/3 and 92% at f/2.5.[^chroma] The catch is that it suits only a range of focal ratios. Move it to a slow telescope and it sits too far to the red.
 
 **Use a wider filter.** An 8 nm filter still passes about 81% at f/2.[^chroma] You let in more skyglow, but you keep your nebula. Under a dark sky that can be the better and cheaper choice.
+
+## Why your f/2 telescope may be working at f/3.6
+
+The slant is not the same across the beam. Light from the middle of the mirror arrives almost straight. Light from the rim arrives at the steepest angle and shifts the most.
+
+So a narrow filter does not dim the whole beam evenly. It cuts off the rim, as if you had put a ring over the front of the telescope. If we picture the 3 nm band as a box with sharp edges, about 31% of the light gets through at f/2. That is the light of an f/3.6 telescope. At f/3 the same sum gives 68%, which also works out near f/3.6. Our box is crude, yet it lands close to Chroma's figures of 33% and 72%.
+
+Below about f/3.6, then, an ordinary 3 nm filter gives you no extra speed at all. You paid for the rim, and the filter threw it away.
+
+## What does a camera in front of the mirror change?
+
+Telescopes such as the RASA or a HyperStar setup have a camera sitting in the middle of the beam. It blocks the center, which is the only part where light arrives nearly straight.
+
+That makes the average shift larger. With a central obstruction of 45% of the width, the average ray shifts about 20% more than in an open telescope of the same focal ratio. In our box model at f/2, the share that gets through an ordinary 3 nm filter falls from 31% to about 14%. Tell the filter maker which telescope you use, not only its focal ratio.
+
+## Does stopping down a short camera lens help?
+
+It helps in the center and not at the edges. Closing the aperture narrows the cone, so the middle of the picture improves.
+
+The corners have a second problem. With a short lens, light heading for the corner of the sensor crosses the filter at a slant even when the aperture is tiny. For a 50 mm lens and a sensor 28 mm across the diagonal, that slant is about 16 degrees, if the filter sits behind a simple lens. That alone shifts a hydrogen filter by about 6 nm. Only a longer lens, a smaller sensor, a wider band or a filter in front of the lens changes it.
 
 ## Which number counts as your focal ratio?
 

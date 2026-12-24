@@ -1,0 +1,86 @@
+---
+title: Your harmonic mount is not bad at guiding. It is just in a hurry
+seo: "How to Guide a Harmonic Mount: Speed Beats Peak Error"
+deck: "A strain wave mount can wander four times as far as a worm gear mount and still take round stars. What decides is not how far it moves but how fast."
+answer: Guide a harmonic mount by speed, not by its periodic error figure. What hurts is how many arcseconds the mount drifts per second, because your guider can only fix what has already gone wrong. Use guide exposures of about 0.5 to 1 second, guide on several stars, and check how often corrections really go out. If the graph swings evenly from side to side, turn the aggressiveness down. More correction is not the cure for every wobble.
+stop: mount
+goals: [deep-sky, round-stars]
+number: 0.44″
+numberLabel: "peak drift per second, for ±20″ of error over 288 seconds"
+order: 1
+published: "2026-12-24"
+terms: harmonic mount strain wave guiding AM5 periodic error PHD2 exposure aggressiveness slope RMS tuning
+gear:
+  - { handle: drexmoor-harmonic-h15, why: A strain wave mount in the size most imagers use. }
+  - { handle: quorvane-q290m-mini-guide-camera, why: "Short guide exposures need a sensitive, quick camera." }
+  - { handle: quorvane-off-axis-guider-m42-m48, why: Worth adding when your focal length passes about 800 mm. }
+related: [guiding-numbers, counterweight-free-tripod, mount-encoders]
+---
+
+The test sheet in the box says plus or minus 20 arcseconds. Your old mount managed 5. You have just paid more money for four times the error, or so it seems.
+
+Then you take a 5-minute exposure, and the stars are round. Something about that number is not telling the whole story.
+
+## Why do harmonic mounts wander so much?
+
+They use a strain wave gear. A thin, flexible steel cup is pressed into an oval and rolls inside a toothed ring. It is compact, has almost no play, and carries a heavy telescope without a counterweight.
+
+The price is a built-in error. Engineers who studied these gears on a test rig describe a position error that repeats as the gear turns. They found that it has two parts: one from the teeth and one from the gear twisting slightly under load. The result changes with load, assembly and speed.[^ghorbel] Another team wrote that the behavior is hard to predict from a catalog.[^tuttle]
+
+So a correction curve recorded once does not fit every night, as it can with a good worm gear.
+
+## Why does speed matter more than size?
+
+Your guider works like a driver who may only look at the road once a second. A long gentle bend is easy, however far it turns. A short sharp one is not.
+
+An imager who tested the AM5 for ZWO puts it the same way: what counts is the slope of the error, not its size. In that test the mount wandered by about 20 arcseconds, and guiding still held it to 0.47 arcseconds over two hours.[^yage]
+
+You can work out the slope yourself from the size and the period.
+
+<Dial id="slope" />
+
+<Fig id="slopes">Peak drift speed for different errors, by our calculation. The small fast error is the hardest to guide out.</Fig>
+
+Look at the last bar. A tiny ripple of half an arcsecond that repeats every 3 seconds moves faster than the main 20-arcsecond wave. No guider catches that. If your graph has a fast ripple that settings do not change, it comes from the gear itself.
+
+## How short should the guide exposure be?
+
+Take the slope and ask how far the mount drifts between two corrections. At 0.44 arcseconds per second, a 3-second rhythm lets it drift 1.3 arcseconds. A 1-second rhythm lets it drift 0.44.
+
+So start at 1 second, and try 0.5. The PHD2 guiding manual accepts exposures of 0.5 to 1 second when you guide on several stars at once.[^phd2] With a single star, very short exposures mostly chase the twinkling of the air. Averaging several stars calms that.
+
+There is a trap. An exposure of 0.5 seconds does not mean two corrections per second. Reading the camera, sending the image over USB, saving files and moving the mount all take time. Look at the time stamps in your guide log. If corrections go out every 2 or 3 seconds, shorten the chain: use a small window on the sensor, a USB 3 port, or a faster computer.
+
+## Should you turn the aggressiveness up?
+
+This is where many people overshoot, in both senses. Aggressiveness is the share of the measured error that the guider tries to fix in one step. A harmonic mount answers at once, because it has no slack. A setting that was needed to wake up an old worm gear can now push it too far.
+
+- **Even zigzag around zero:** too much. Go down in steps of 10%.
+- **Long drift to one side, then back:** too little, or too slow. Shorten the rhythm first, then raise it.
+- **Random fuzz that does not change:** that is air. Leave it alone.
+
+Change one thing at a time and give it 10 minutes. The large wave takes several minutes to pass, so a 2-minute test can look perfect by luck.
+
+## What does the test sheet tell you, then?
+
+More than people think, if you read the slope. ZWO published an example of its own report: 35.9 arcseconds from top to bottom, moving at 0.21 arcseconds per second in the steep part. The company points out that the error does not repeat neatly.[^zwope]
+
+When you compare two mounts, compare that slope. If only the size is printed, ask for the curve.
+
+## Is a harmonic mount right for you?
+
+```table
+You want | Better choice
+Light travel setup, 200 to 700 mm | harmonic mount
+No balancing, quick start, small balcony | harmonic mount
+Unguided exposures | worm gear, or a mount with an encoder
+Fixed setup, more than 1500 mm | large worm gear, or encoder
+```
+
+A harmonic mount always needs guiding for long exposures. If you want to avoid that, look at [encoders](/articles/mount-encoders). If your stars are still long after all this, the cause may not be the gear. [Check what your guiding numbers really say](/articles/guiding-numbers).
+
+<Note title="The trade-off">
+
+You save the weight of a counterweight and an hour of balancing. In return, the mount depends on its guider every second. If the guide camera loses its star for half a minute, that frame is gone.
+
+</Note>

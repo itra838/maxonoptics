@@ -1,0 +1,83 @@
+---
+title: Stop buying shims until you know which way your stars point
+seo: "Sensor Tilt or Backfocus? How to Read Your Corner Stars"
+deck: "Tilt, wrong spacing and a sagging focuser all ruin corner stars, each in its own pattern. Software can measure it, but its number is not a spacer length."
+answer: Look at all four corners. If they are equally bad, suspect the spacing between flattener and camera. If one side is bad and the opposite side is good, suspect tilt. If the bad side changes when the telescope points somewhere else, something is bending. Software that reports a backfocus error is measuring how far apart two focus positions are. It is not telling you how thick a spacer to buy.
+stop: camera
+goals: [deep-sky, round-stars]
+number: "3"
+numberLabel: faults that look alike until you compare the corners
+order: 3
+published: "2026-12-24"
+terms: sensor tilt backfocus Hocus Focus ASTAP N.I.N.A. aberration inspector HFD corner stars shims flexure field curvature
+gear:
+  - { handle: brackwater-tilt-adjuster-m54, why: "Lets you correct tilt in small, repeatable steps once you have measured it." }
+  - { handle: quorvane-autofocus-motor, why: Tilt measurement by focus run needs a focuser that reports its position. }
+  - { handle: brackwater-m48-fine-tuning-shims-set, why: For spacing changes smaller than your thinnest spacer. }
+related: [filter-thickness-backfocus, drizzle-integration, collimation-off-axis]
+---
+
+The software gave you a number: backfocus error, 140 microns. So you bought a 0.14 mm shim. Now the number says 90. You bought another.
+
+This can go on for months, because the number never meant what you thought.
+
+## What are the three patterns?
+
+Bad corners have three common causes, and you can often tell them apart by eye.
+
+<Fig id="corner-patterns">Size of each dot stands for how blurred the stars are. These are teaching sketches, not real data.</Fig>
+
+- **Wrong spacing** treats all corners alike. The center is sharp, and the stars get worse in every direction by about the same amount.
+- **Tilt** has a good side and a bad side. The sensor leans, so one edge sits in front of the focus and the opposite edge sits behind it.
+- **Flexure** looks like tilt but moves. The bad side changes when you point the telescope to another part of the sky, because a focuser tube or adapter is sagging.
+
+Real images often mix two of them. Fix tilt first, because it hides the symmetry you need to judge spacing.
+
+## How little tilt does it take?
+
+Very little. At f/4, light arrives in a cone that is a quarter as wide as it is long. If one edge of the sensor is 0.02 mm out of focus, a star there spreads into a disc 0.02 ÷ 4 = 0.005 mm wide. That is 5 microns, more than one pixel on most modern cameras.
+
+A hair is several times thicker than that error. So a camera can be well made, carefully screwed on and still show tilt at f/4. At f/8 the same error makes half the blur.
+
+## What does the software measure?
+
+There are two approaches, and they answer different questions.
+
+**One image.** ASTAP can take a single frame, measure the width of the stars and compare the median in nine areas. It is quick. Its manual treats a tilt reading up to about 10% as good and 20% or more as a sign of a problem. It also warns that the reading varies between images, and suggests using a few hundred stars.[^astap]
+
+**A whole focus run.** Other tools record a series of frames while the focuser steps through focus. They find the best focus position separately for the center and for each corner. The guide to one such tool, in KStars, explains the result: differences between corners mean tilt, measured in focuser steps and converted to distance.[^ekos] ASTAP can work this way too. N.I.N.A. users do it with a plugin called Hocus Focus.
+
+The second method is slower but more direct. A single image cannot tell you which side of focus a blurred star is on.
+
+## Why is "backfocus error" not a spacer length?
+
+Because it is a difference between two focus positions. It says that the corners reach focus, for example, 140 microns before the center does. That describes how curved the sharp surface is.
+
+How much spacer it takes to flatten that surface depends on your corrector's design. A 1 mm change might move the corners by 50 microns in one telescope and 300 in another. So treat the reading as a compass, not a ruler:
+
+1. Measure.
+2. Change the spacing by a known amount, such as 0.5 mm.
+3. Measure again.
+4. Work out how far the reading moved, and scale your next step from that.
+
+If it got worse, go the other way. The KStars guide describes the same loop of adjust, run again and reverse if needed.[^ekos] Two measurements give you the ratio for your own telescope. After that, one more change is often enough.
+
+## How do you get a reading you can trust?
+
+- **Expose for 10 to 15 seconds.** Very short frames catch the air wobbling, and that changes star shapes from one corner to another.
+- **Do not saturate the stars.** Flat-topped stars measure wrong.
+- **Check the focuser.** Always approach focus from the same direction, so slack in the gears does not count as tilt.
+- **Repeat it.** Three runs that agree are worth more than one with a pretty graph.
+- **Point elsewhere.** Measure near the zenith, then low in the east and low in the west. If the tilt follows the direction, tighten things before you adjust anything.
+
+## When should you stop?
+
+Stop when the pattern is smaller than the change from one run to the next. At that point you are correcting noise.
+
+Look at a normal image at normal size as well. If you cannot see the fault in your finished picture, it does not need a shim. Start with the right [calculated spacing](/tools/backfocus), including [a third of any filter's thickness](/articles/filter-thickness-backfocus), and let the measurements do only the last part.
+
+<Note title="A camera rotated is a test for free">
+
+Turn only the camera by 90 degrees and shoot again. If the bad corner stays in the same place in the picture, the fault is in the camera or its adapter. If the bad corner moves in the picture, the fault is in the telescope or focuser.
+
+</Note>

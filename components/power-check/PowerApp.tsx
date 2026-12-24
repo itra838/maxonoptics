@@ -87,6 +87,7 @@ function SourcesDrawer() {
             <li>Voltage sag. A cold or nearly empty battery can dip under load, and the EQ6-R manual says its motors stop when the voltage is too low.</li>
             <li>Warmth from use, or from an insulated box. Both help, so real results can be better.</li>
           </ul>
+          <p>Thin cables and mains inverters waste power too. See <Link href="/articles/voltage-drop">what a long cable costs you</Link> and <Link href="/articles/camera-cooling">when a cooled camera is worth the power</Link>.</p>
           <p>These are planning figures. Your battery’s manual comes first, above all for charging.</p>
         </div>
         <div className="pc-sources">

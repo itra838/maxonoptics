@@ -1,0 +1,82 @@
+---
+title: You can skip the dark frames, but not the one people skip with them
+seo: "Do You Need Dark Frames? IMX571, IMX533 and IMX455"
+deck: Modern sensors make so little heat signal that darks are often optional. Forget the offset, though, and your flat frames will quietly spoil the background.
+answer: With a cooled camera that has no amp glow, such as those built on the IMX571, IMX533 or IMX455, you can often skip dark frames if you move the telescope slightly between exposures and stack plenty of them. You cannot skip the offset. Subtract a bias frame, or a fixed number, from your lights and your flats before you divide. Without that step, flats correct by the wrong amount and leave dark or bright corners.
+stop: computer
+goals: [deep-sky]
+number: 0.024%
+numberLabel: of pixels ran warm in a tested IMX455 camera at −10 °C
+order: 1
+published: "2026-12-24"
+terms: dark frames bias offset flat frames synthetic bias dithering calibration IMX571 IMX533 IMX455 Siril amp glow warm pixels
+gear:
+  - { handle: quorvane-q571c-pro-cooled-color-camera, why: A cooled camera in the class this shortcut was made for. }
+  - { handle: quorvane-q290m-mini-guide-camera, why: "Guiding software can also shift the view between frames, which is what replaces darks." }
+related: [blinking-pixels-cmos, camera-cooling, drizzle-integration]
+---
+
+At 2 am the target sets, the telescope is dripping, and the guide you follow says you still owe it forty dark frames. So you cap the telescope and wait an hour in the cold.
+
+You could probably have gone to bed. But there is a catch, and it hides in the frames nobody talks about.
+
+## What does a dark frame do?
+
+It is an exposure with the cap on. It records the camera's own signal: the heat pattern, the warm pixels, any glow from the electronics, and a fixed starting level called the offset. Subtract it from your picture and those disappear.
+
+On older cameras this was essential. Glow in the corner could be brighter than the nebula.
+
+## Why are darks less important now?
+
+Because there is less to remove. Astronomers tested a QHY600 camera with the IMX455 sensor. At −10 °C it gave 0.011 electrons per second in each pixel, no glow in any dark frame, and only 0.024% of pixels with more heat signal than read noise.[^alarcon]
+
+That is still about 15,000 warm pixels in a 61-megapixel image. They do not vanish by themselves. But they stay in the same place on the sensor. If the telescope moves by a few pixels between frames, each warm pixel lands on a different bit of sky every time, and the stacking software throws it out as a stray. This is called dithering.
+
+So the honest version is not "modern cameras need no darks". It is "dithering plus many frames can do the job of darks on a clean sensor".
+
+## Why can you not skip the offset?
+
+Cameras add a constant to every pixel so that readings never go below zero. A flat frame corrects your picture by division, and division only works if that constant is gone first.
+
+Say the corner of your image really gets 60% of the light that the center gets. The flat should read 60%. With an offset of 500 counts left in, a flat with 5,000 counts in the center reads 3,500 ÷ 5,500, which is 64%. The corner is then corrected by too little and stays about 6% dark.
+
+<Dial id="offset" />
+
+Six percent sounds small. Under a suburban sky, faint nebulosity can be 1% of the background. The mistake is six times brighter than the thing you came for.
+
+## What can you use instead of darks?
+
+- **A master bias.** Take 50 of the shortest exposures your camera allows with the cap on. It takes a minute, and you can reuse the result for months at the same gain and offset.
+- **A fixed number.** The free program Siril accepts one, which it calls a synthetic bias. Its guide explains that the level is the camera's offset setting times a multiplier, for example 10 for an ASI2600MC and 64 for an ASI294MC.[^sirilbias] Check it against a real bias frame once.
+
+The same Siril guide lists when this shortcut fails: cameras with amp glow, cameras without temperature control, and very long flats.[^sirilbias] Diffraction Limited, a camera maker, adds that very short bias frames from some CMOS cameras sit at a slightly different level. It recommends flat darks, which are capped frames as long as your flats.[^dl]
+
+If you are unsure, take 20 flat darks. They cost a few minutes and are always right.
+
+## So do you need darks or not?
+
+```table
+Your situation | Darks | Offset for flats
+Cooled, no amp glow, dithered, 50 or more frames | optional | always
+Cooled, but few long frames or no dithering | take them | always
+Any camera with amp glow | take them, same time and temperature | flat darks
+Uncooled camera | mismatched darks can hurt, so dither instead | flat darks
+```
+
+There is one more reason to take a set now and then. A dark shows you when something in the camera has changed. Twenty darks on a cloudy evening are a cheap health check.
+
+## Can you scale a dark to another exposure time?
+
+Do not count on it. With older CCD cameras, software could shrink a 10-minute dark to match a 5-minute light. Diffraction Limited's guide says that this does not work on CMOS cameras.[^dl] Match the time, gain, offset and temperature, or skip the dark and dither.
+
+## How should you dither?
+
+Set your guiding software to shift the view by several pixels every one to three frames, in random directions. It costs 10 to 20 seconds each time. Moving always in the same direction is worse than useless, because warm pixels then smear into streaks. People call that walking noise.
+
+A bonus: dithering is also what makes [drizzle](/articles/drizzle-integration) work, and it helps with [blinking pixels](/articles/blinking-pixels-cmos) that no dark can remove.
+
+<Note title="Keep taking darks if">
+
+You measure star brightness for science, or you use a camera with visible glow. In both cases a small leftover error matters more than an hour of sleep.
+
+</Note>

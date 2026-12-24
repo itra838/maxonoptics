@@ -1,0 +1,97 @@
+---
+title: The battery says 80 percent, and your mount just died
+seo: "12 V Voltage Drop in Astrophotography: Cables and Fixes"
+deck: Random disconnects at 2 am are often blamed on USB or software. Look at the thin black power cable first. It may be eating your volts.
+answer: If your mount, camera or focuser drops out when the mount slews or the cooler starts, measure the voltage at the device while that happens. Thin cables lose voltage in proportion to current and length. Five meters of 18-gauge cable carrying 5 amps loses about 1 volt. Use 14-gauge or thicker for the main run, keep it short, avoid car lighter plugs, and power everything directly from 12 volts instead of through an inverter.
+stop: field
+goals: [deep-sky, planets, looking]
+number: 1 V
+numberLabel: lost in 5 m of 18-gauge cable at 5 amps
+order: 1
+published: "2026-12-24"
+terms: voltage drop 12V astrophotography power cable gauge AWG LiFePO4 power station inverter cigarette plug brownout mount disconnect Anderson Powerpole
+gear:
+  - { handle: brackwater-power-and-usb-hub, why: "One thick cable goes up, and each output can be measured." }
+  - { handle: brackwater-fieldcell-256-wh-power-station, why: "Enough for a cooled camera and a mount through most nights." }
+  - { handle: brackwater-12-v-ac-power-supply, why: "At home, a wall supply of ample size beats any battery." }
+related: [dew-heater-banding, camera-cooling, asiair-or-mini-pc]
+---
+
+Everything runs perfectly for an hour. Then the mount swings to a new target, and the camera vanishes from the screen. You swap the USB cable. It works again, until the next slew.
+
+You will swap that USB cable four more times before you suspect the other wire.
+
+## What is voltage drop?
+
+A cable is a very weak heater. It resists the current a little and keeps part of the voltage for itself. How much depends on three things: how thin it is, how long it is, and how many amps flow.
+
+The current has to come back too. So a cable of 5 meters is 10 meters of copper.
+
+At 230 volts from the wall, losing 1 volt means nothing. At 12 volts, it is 8% of everything you have.
+
+<Dial id="voltage" />
+
+```table
+Copper size | Lost at 5 A over 5 m | Lost at 8 A over 5 m
+12 AWG (3.3 mm²) | 0.26 V | 0.42 V
+14 AWG (2.1 mm²) | 0.41 V | 0.66 V
+16 AWG (1.3 mm²) | 0.66 V | 1.05 V
+18 AWG (0.8 mm²) | 1.04 V | 1.67 V
+20 AWG (0.5 mm²) | 1.66 V | 2.65 V
+```
+
+Our calculation uses standard resistance values for copper wire.[^wire] Plugs and old contacts add more. Many cables that come with devices are 20 or 22 gauge.
+
+## Why does it only fail during a slew?
+
+Because current is not constant. A mount that tracks may use half an amp. The same mount slewing with a load can use three or more. A cooled camera pulls hardest in the first minutes. Add dew heaters, and for a few seconds everything peaks together.
+
+At that moment the voltage dips. ZWO, for example, specifies 11 to 14 volts for its cooled cameras.[^zwo2600] Start with 12.0 volts, lose 1.3 in the cable, and you are below the limit. The computer survives, the camera restarts, and the software reports a USB error, because that is all it can see.
+
+## Is a power station part of the problem?
+
+It can be, in two ways.
+
+**The lithium battery in it may be fine.** A pack of four lithium iron phosphate cells sits near 13 volts for most of its charge. That is a full volt more than a tired lead battery, and it gives your cable some room. But power stations often regulate their outputs to their own figure. Look for the words "regulated 12 V" or "13 V" in the manual, and check the limit in amps for each socket.
+
+**The sockets have changed.** Several new models have dropped the small round 12-volt outputs and offer only a car lighter socket. That plug was designed for a cigarette lighter. It is held by a spring, it works loose when the cable moves, and its contact is poor.
+
+If you have to use it, tape the plug in place, and keep the cable from pulling on it.
+
+## Should you use the wall-socket output instead?
+
+Better not. The inverter turns 12 volts into mains voltage, and your power bricks turn it back into 12. Each step loses 10 to 15%. The inverter also uses power when nothing is connected, often 5 to 15 watts. That is as much as a mount and a small computer.
+
+Over ten hours, 10 watts of idling is 100 watt-hours. A small power station holds about 250.
+
+Our [power calculator](/tools/power-check) includes these losses. Enter your devices and compare both ways.
+
+## How do you find the weak link?
+
+You need a multimeter, or an inline power meter that costs about as much as a pizza.
+
+1. Measure at the battery with everything running.
+2. Measure at the far end of the cable, at the device.
+3. Start a slew and watch both numbers.
+4. **Both fall:** the battery or supply is too weak.
+5. **Only the far end falls:** the cable or a plug is too thin or loose.
+6. **Neither falls, and it still drops out:** now you may blame USB.
+
+Touch the plugs after an hour. A warm plug is a bad contact.
+
+## What does a solid setup look like?
+
+- One thick main cable, 14 gauge or better, from the battery up to the telescope.
+- A small distribution box on the telescope, and short thin cables from there to each device.
+- Connectors that lock. Anderson Powerpole is the common choice in the hobby.
+- A fuse close to the battery, sized for the cable. A thick cable without a fuse is a fire risk.
+- A strap that ties the cable to a tripod leg. If you trip over it, the leg holds, not the socket on your camera.
+- Slack where the mount turns.
+
+You do not need to replace everything. The longest and thinnest piece costs you the most, so start there.
+
+<Note title="Do not raise the voltage to cure this">
+
+Some supplies can be turned up to 13.8 volts or more. Check the limit of every device first. When the load drops, the voltage in the cable comes back, and a camera rated to 14 volts will get all of it. A thicker cable has no such risk.
+
+</Note>

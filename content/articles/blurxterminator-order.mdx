@@ -1,0 +1,77 @@
+---
+title: The sharpening tool that can guess, and how to keep it honest
+seo: "BlurXTerminator: Right Order, Settings and Artifacts"
+deck: BlurXTerminator undoes blur with a trained network. Used at the right moment it is close to magic. Used at the wrong one, it draws detail that was never there.
+answer: Run BlurXTerminator once, on linear data, after stacking and combining channels, and before any noise reduction or stretching. Use its Correct Only mode first, then calibrate color, then sharpen. Be careful around burnt-out cores, in areas with few stars, and with undersampled or lightly drizzled images. Every sharpening method makes a guess about what the blur hid, so check new detail against another image before you believe it.
+stop: computer
+goals: [deep-sky, round-stars]
+number: 1 pass
+numberLabel: on unstretched data, before noise reduction
+order: 3
+published: "2026-12-24"
+terms: BlurXTerminator deconvolution PixInsight SPCC correct only artifacts AI4 PSF Richardson Lucy sharpening noise reduction order
+gear:
+  - { handle: velmora-1-0-field-flattener, why: Fixing corner stars in the optics leaves the software less to invent. }
+  - { handle: quorvane-autofocus-motor, why: Sharp focus is the cheapest sharpening there is. }
+related: [siril-or-pixinsight, drizzle-integration, lucky-imaging]
+---
+
+You press one button. Bloated stars shrink to points, and dust lanes appear out of the fog. It feels like cheating.
+
+Sometimes it is. The difference between recovering detail and inventing it comes down to a few choices, and the person who wrote the software explains most of them in his manual.
+
+## What is it trying to do?
+
+Air, optics and tracking smear every point of light into a small blob. If you know the exact shape of the blob, you can try to run the smearing backward. That is called deconvolution.
+
+Astronomers have done it for half a century. The classic method was published by Richardson in 1972 and by Lucy in 1974. Lucy's version improves its guess step by step, and each step fits the observed image a little better.[^richardson, lucy]
+
+The trouble is that many different scenes can produce the same blurred picture. Blur destroys information, and noise hides more. So every method has to add an assumption about what a likely picture looks like. The BlurXTerminator manual says this openly: all deconvolution involves some guesswork.[^bxt]
+
+## Is a neural network worse than the classic method?
+
+It is different. A classic method uses a rule you can write down. A network has learned its rule from many example images. It handles noise and changing star shapes much better, but you cannot inspect the rule.
+
+A 2018 study in medical imaging shows the general danger. Networks trained to make scans look like a set of examples could add or remove tumors, because the examples had more or fewer of them.[^cohen] The authors warned against using such images for diagnosis.
+
+BlurXTerminator was built to limit this. Its author writes that it was trained not to be generative, and avoids a type of training that rewards plausible texture.[^bxt] That is the maker's statement, and we have not tested it. It is a good reason to trust the tool more than an image generator, and not a reason to trust every wisp.
+
+## When should you run it?
+
+<Fig id="bxt-order">Our summary of the order in the maker's manual.</Fig>
+
+1. **Stack and combine** your channels first.
+2. **Do not reduce noise yet.** The tool judges the blur from real noise and real stars.
+3. **Run Correct Only.** This rounds off misshapen stars without sharpening.
+4. **Calibrate color.** The manual reports that color calibration after Correct Only gave the same or a tighter fit than before.[^bxt]
+5. **Sharpen.** Now use the full mode.
+6. **Then** reduce noise and stretch.
+
+The one hard rule for the current version is linear data, which means before you stretch.[^bxt] A stretch changes the shape of every star, and the network expects natural ones.
+
+## Why did my star colors change?
+
+Each color channel has its own blur. Blue stars often have wider halos in blue than in red. When the tool makes the channels equally sharp, light moves from the halo into the core, and the core's color shifts. That is why color calibration belongs after Correct Only, not after a heavy sharpening pass.
+
+## Where do artifacts come from?
+
+- **Burnt-out cores.** The middle of the Orion Nebula is often clipped to pure white. There is no shape left to work with, so you may get a flat patch or odd edges. Blend in a shorter exposure first.
+- **Areas with few stars.** The tool works in tiles of 512 by 512 pixels and reads the blur from the stars in each one. In a nearly empty tile it may sharpen too much. The manual suggests setting the star size by hand, using the width you measure elsewhere in the image.[^bxt]
+- **Lightly drizzled images.** Enlarging the image twofold with too few frames leaves a pattern that the tool mistakes for detail.
+- **Very large stars.** Above about 8 pixels of blur the image is outside its range. Shrink it by half first.[^bxt]
+- **Two rounds of sharpening.** Do not add classic deconvolution on top.
+- **Mosaics.** Correct each panel before you join them, because each has its own blur.
+
+## How do you know whether a detail is real?
+
+Compare. Look up the same object in an image from a larger telescope. If your new filament is there, enjoy it. If not, turn the strength down until it goes away.
+
+A second test costs nothing. Split your frames into two halves, stack them separately and process both the same way. Real detail shows up twice. Invented detail usually does not.
+
+Also zoom out. If the picture looks crunchy at normal viewing size, you have gone too far, whatever the pixels say.
+
+<Note title="The trade-off">
+
+This is a paid add-on, and it cannot replace focus, guiding or good air. A blurred star spreads its light over more pixels of noisy sky, and no software brings back that lost clarity. If your stars are soft every night, fix the telescope before you buy the button.
+
+</Note>

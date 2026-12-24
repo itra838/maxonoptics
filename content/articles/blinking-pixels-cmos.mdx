@@ -7,13 +7,13 @@ stop: camera
 goals: [deep-sky]
 number: 2%
 numberLabel: pixels that misbehaved in a 2023 sensor test
-order: 4
+order: 10
 published: "2026-12-23"
 terms: CMOS blinking pixels random telegraph noise RTN salt and pepper hot warm pixels dark frames dithering IMX455 IMX571 amp glow sigma clipping
 gear:
   - { handle: quorvane-q455m-pro-full-frame-mono-camera, why: "The Sony IMX455 sensor in the 2023 test is a full-frame mono chip of this type." }
   - { handle: quorvane-q571m-pro-cooled-mono-camera, why: "Cooling tames warm pixels. Blinking pixels need dithering as well." }
-related: [drizzle-integration, lucky-imaging]
+related: [drizzle-integration, lucky-imaging, skip-dark-frames]
 ---
 
 You did everything right. You took dark frames at the same temperature and the same exposure. You stacked. And still your background is peppered with tiny specks.

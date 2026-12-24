@@ -1,0 +1,92 @@
+---
+title: Your dew heater is drawing stripes on your pictures
+seo: "Dew Heater Causing Banding? PWM Noise and How to Fix It"
+deck: A dew controller set to 10 percent does not send a gentle trickle. It switches full power on and off, and your camera may be sharing the wire.
+answer: Most dew controllers dim a heater by switching it fully on and off many times a second. The current jumps can disturb the supply voltage, and a camera on the same wire may show faint horizontal bands. Test it by taking a few frames with the heaters off. If the bands go, give the camera its own supply or cable, shorten the shared wiring, and switch the heaters off while you take flat frames. Then use only as much heat as the dew point requires.
+stop: field
+goals: [deep-sky]
+number: 100%
+numberLabel: of full current in every pulse, even at a 10% setting
+order: 2
+published: "2026-12-24"
+terms: dew heater PWM banding horizontal lines CMOS noise dew controller flat panel flicker power supply dew point 12V
+gear:
+  - { handle: brackwater-flexible-dew-shield, why: "Try this first. It needs no power at all." }
+  - { handle: brackwater-dew-heater-strap, why: "Choose the size for your tube, so it can run at a low setting." }
+  - { handle: brackwater-two-channel-dew-controller, why: "Pulse-width type. Feed it from its own cable, apart from the camera." }
+related: [voltage-drop, insulate-schmidt-cassegrain, light-pollution-filters-led]
+---
+
+You stretch your stack and see them: faint horizontal stripes, a little like corduroy. You retake the darks. You replace the USB cable. You read about radio interference and wrap your camera in foil.
+
+Meanwhile a small box on your tripod goes click, click, click, nine hundred times a second, in complete silence.
+
+## What does "10 percent" mean on a dew controller?
+
+It does not mean a tenth of the current. A strap that draws 2 amps draws the full 2 amps, but only for a tenth of the time. Then it is off, then on again. This is called pulse-width modulation, or PWM. It is cheap and wastes almost nothing, so nearly every controller uses it.
+
+For the strap this makes no difference. It is slow and only feels the average.
+
+For everything else on the same wire it does. Each time the heater switches on, 2 extra amps rush through the shared cable, and [the voltage at the far end dips](/articles/voltage-drop). Then it recovers. Your camera sits on that ripple.
+
+<Dial id="pwm" />
+
+Five meters of 18-gauge cable give a dip of about 0.4 volts for a 2-amp strap. The dip is the same at 10% and at 90%. Only the length of each dip changes.
+
+## How does that become stripes?
+
+A camera reads its sensor row by row. The tiny signal in each row is measured against a reference voltage. Good cameras filter their supply well, and most of the time nothing gets through. If a little does, some rows are read slightly brighter than others.
+
+The stripes run along the rows and change from frame to frame, because the heater and the camera are not in step.
+
+We want to be careful here. This is well-known electronics, and owners have reported that a clean supply cured their stripes. We did not find a published measurement for a particular camera. So test your own setup before you spend money.
+
+## How do you test it?
+
+1. Cap the telescope. Take ten short frames with the dew heaters off.
+2. Take ten with the heaters at 30%, and everything else the same.
+3. Stack each set and stretch both in the same way.
+4. Stripes only in the second set? You have found it.
+5. Stripes in both? Look elsewhere: a bad cable, a loose plug, a too weak supply, or the camera's own pattern.
+
+It takes five minutes, and you can do it at noon.
+
+## How do you fix it?
+
+From cheapest to dearest:
+
+- **Separate the wires.** Run one cable for the camera and one for the heaters, and join them only at the battery. This often solves it alone.
+- **Shorten and thicken** the part they share.
+- **Use a second supply** for the heaters. A small battery is fine, because stripes do not matter there.
+- **Turn the heat down** to what you need. The dips are as deep, but shorter.
+- **Pick a slow controller.** Some switch only every few seconds. Your camera then sees one step now and then, and not a constant buzz.
+
+Adding a big capacitor across the heater output is a popular tip, and a poor one. It strains the switch in the controller. If a capacitor helps at all, it belongs on the supply side.
+
+## Why does my flat panel flicker?
+
+For the same reason. A light panel for flat frames that shares the supply will dim slightly with every pulse. Many panels also use PWM for their own brightness. With short exposures, some frames or rows get more pulses than others.
+
+Switch the heaters off while you take flats. Set the panel to full brightness, dim it with sheets of white paper, and use exposures of at least a second.
+
+## How much heat do you really need?
+
+Less than most people use. Dew forms when a surface falls below the dew point of the air. You only need to stay a degree or two above it.
+
+There is a handy rule from a well-known paper on humidity: when the air is damp, above 50%, the dew point drops by about 1 °C for every 5% that the humidity falls below 100.[^lawrence]
+
+<Dial id="dew" />
+
+At 80% humidity the dew point is about 4 degrees below the air. A lens facing the night sky can cool by that much on its own, and then it fogs. At 60% you have 8 degrees to spare, and you may not need heat at all.
+
+Too much heat has its own cost. Warm air rising in front of the lens blurs the stars. A [dew shield](/collections/accessories) without any power solves half of the problem. It hides the lens from the cold sky.
+
+## A sensible order
+
+Shield first. Then a strap at the lowest setting that keeps the glass clear. Then separate wiring. Only then new electronics.
+
+<Note title="If you see no stripes">
+
+Change nothing. Plenty of people run camera and heaters from one box for years without a trace of banding. This article is for those who have stripes, and not a reason to go looking for them.
+
+</Note>

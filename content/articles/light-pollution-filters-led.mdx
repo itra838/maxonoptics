@@ -1,0 +1,83 @@
+---
+title: The filter that worked until the city changed its lamps
+seo: "Do Light Pollution Filters Work Under LED Streetlights?"
+deck: "Light pollution filters were made for orange streetlights. White LEDs shine through the gaps, and software cannot give back the colors a filter removed."
+answer: Under white LED light, broadband light pollution filters help galaxies and star clusters little or not at all. They remove part of the sky, but they remove about the same part of your target. A filter pays off only if the share of target light it keeps is larger than the square root of the share of sky light it keeps. Color calibration cannot repair the missing colors. For galaxies, use no filter. For glowing gas, use a narrow one.
+stop: camera
+goals: [deep-sky]
+number: 3×
+numberLabel: "more blue-green light from white LEDs than from sodium lamps"
+order: 4
+published: "2026-12-24"
+terms: light pollution filter LED streetlight CLS LPS broadband SPCC color calibration galaxy Bortle 8 Bortle 9 sodium lamp
+gear:
+  - { handle: lumenwick-uv-ir-cut-filter, why: The only filter a galaxy needs. It blocks light your optics cannot focus and nothing else. }
+  - { handle: lumenwick-duoband-7-nm-filter, why: "For glowing gas clouds, where the target's light sits in a few narrow lines." }
+  - { handle: lumenwick-city-glow-light-pollution-filter, why: "Worth a try if your streetlights are still orange. Look before you buy." }
+related: [lrgb-city-galaxies, nebula-filters-city, narrowband-filters-fast-telescopes]
+---
+
+For thirty years there was a neat trick. Streetlights glowed orange, almost all of it in a few colors, and a good filter could block those colors and leave the rest of the sky alone.
+
+Then the city sent a truck and swapped the bulbs. Your filter did not change. What it filters did.
+
+## What is different about LED light?
+
+An old sodium lamp puts most of its light into a cluster of yellow and orange colors. A white LED has a blue spike and a broad hump that runs from green to red. It covers nearly the whole visible range.
+
+The US Department of Energy compared lamp types for their effect on the sky. In its data, a 4000 K white LED sends about 26% to 33% of its power into the blue-green range from 405 to 530 nm. High-pressure sodium sends about 9%.[^doe]
+
+<Fig id="lamp-blue">Share of each lamp's radiant power between 405 and 530 nm, from the US Department of Energy report. We show the middle of its range for the LED.</Fig>
+
+Blue light also scatters more in air. Researchers who modeled city skies found that white LEDs and metal halide lamps give 2 to 5 times more skyglow than high-pressure sodium in the band from 350 to 500 nm.[^luginbuhl15] That is part of the range old filters leave wide open.
+
+## Can a filter still win?
+
+Here is a test you can do on paper. A filter keeps some share of your target's light and some share of the sky's. When the sky is your main source of noise, the noise follows the square root of the sky.
+
+So the filter helps only if the target share is bigger than the square root of the sky share.
+
+<Dial id="lpfilter" />
+
+```table
+Case | Target kept | Sky kept | Result against no filter
+Galaxy, sodium sky | 65% | 25% | 30% better
+Galaxy, white LED sky | 65% | 60% | 16% worse
+Glowing nebula, narrow filter, white LED sky | 90% | 4% | 4.5 times better
+```
+
+These are our own round-number examples, not measurements of a product. Try your own filter's figures above. The pattern does not depend on the details. A galaxy is made of stars, and starlight covers all colors, just like the LED. Whatever cuts one cuts the other.
+
+A nebula is different. Its light sits in a few thin lines, so a narrow filter keeps nearly all of it and drops almost all of the sky.
+
+## Why does the picture look better with the filter, then?
+
+Because the background is darker. A single frame with the filter shows a blacker sky, and that looks like progress.
+
+But you can make any background darker with a slider. What matters is how clearly the galaxy stands above the grain. To compare fairly, shoot the same target for the same total time with and without the filter, stretch both to the same background brightness, and look at the noise.
+
+## Can software fix the colors?
+
+Not fully. A broadband filter with gaps removes whole slices of the spectrum. Two stars that differ mainly inside such a gap now look the same to your camera.
+
+PixInsight's color tool, called SPCC, is very good at what it does. It compares your stars with known spectra, takes your filter and sensor curves into account, and works out how strongly to multiply the red, green and blue channels. Its own documentation describes the result as white-balance factors.[^spcc]
+
+That is three numbers for the whole image. Three numbers can set the overall balance so that an average galaxy looks neutral. They cannot restore a color that never reached the sensor. So expect believable stars and slightly wrong everything else. The same documentation is refreshingly frank that color in astrophotography is a chosen concept rather than a single truth.[^spcc]
+
+## What should you do from a city?
+
+- **Galaxies, clusters, reflection nebulae:** no light pollution filter. Use a plain UV/IR-cut filter if your camera has none. Then gather more hours, and [shoot high in the sky](/articles/lrgb-city-galaxies).
+- **Emission nebulae:** a duoband or narrow filter. This is the one real escape from city light.
+- **Orange streetlights still outside:** a broadband filter can still help. Check with a cheap diffraction grating, or tilt a CD under the lamp. Separate bands of color mean an old lamp. A smooth rainbow means LED.
+
+You can compare bandwidths in our [filter section](/collections/accessories?category=filters).
+
+## Is a warm-colored LED better?
+
+Better than a cold one, yes. In the same modeling, warm and filtered LEDs gave 15% to 35% more skyglow than low-pressure sodium between 500 and 650 nm.[^luginbuhl15] They still have a broad spectrum, so the filter problem stays. If your town asks for comments on new lamps, ask for warm, shielded and dimmed ones. That helps every telescope in the street.
+
+<Note title="If you already own a broadband filter">
+
+Do not throw it away. It can tame a strong gradient or a lamp just outside the field. But run the side-by-side test once before you give it another season of galaxy hours.
+
+</Note>

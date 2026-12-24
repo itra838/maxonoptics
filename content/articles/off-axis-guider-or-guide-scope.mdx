@@ -1,0 +1,89 @@
+---
+title: Your guide scope moved by a tenth of a hair
+seo: "Off-Axis Guider vs Guide Scope: When to Switch"
+deck: A guide scope that shifts by six thousandths of a millimeter can stretch every star. No software can see it, because the guider thinks all is well.
+answer: Use a guide scope up to about 600 to 800 mm of focal length, and mount it rigidly. Move to an off-axis guider when the telescope is longer, when its mirror can shift, or when your stars trail while the guide graph is flat. An off-axis guider looks through the main telescope, so bending between the two cannot happen. The price is fewer guide stars, more fiddling and some lost back focus.
+stop: mount
+goals: [deep-sky, round-stars]
+number: 5″
+numberLabel: "shift from 6 µm of movement on a 250 mm base"
+order: 5
+published: "2026-12-24"
+terms: off-axis guider OAG guide scope differential flexure elongated stars SCT mirror shift long focal length dovetail finder shoe
+gear:
+  - { handle: quorvane-off-axis-guider-m42-m48, why: "Slim body, prism adjusts separately from the main camera." }
+  - { handle: quorvane-guide-scope-50-f-4, why: "For shorter refractors, held in rings rather than a finder shoe." }
+  - { handle: quorvane-q571c-duo-dual-sensor-camera, why: Has a guide sensor beside the main one and gives you off-axis guiding without extra parts. }
+related: [guiding-numbers, filter-thickness-backfocus, dew-heater-banding]
+---
+
+Take a human hair and slice it into ten strips. One strip is about how far your guide scope has to slide to ruin a five-minute exposure.
+
+You will never see it move. You will only see that every star in the picture leans the same way.
+
+## What is differential flexure?
+
+Your guide scope and your telescope point at the same patch of sky. The guider keeps the guide scope steady and trusts that the telescope follows.
+
+Between them sit rings, screws, a plate and perhaps a plastic shoe. As the mount turns through the night, gravity pulls from a new direction, and all of these bend a little. If the guide scope bends by a different amount from the telescope, the guider corrects for a movement that never happened in the main camera.
+
+The word differential is the key. Bending is harmless when both bend together.
+
+<Dial id="flex" />
+
+The angle is simple to calculate: the movement divided by the distance between the mounting points. A slip of 6 micrometers over 250 mm is 5 arcseconds. A Canadian retailer works through a similar case for a 1000 mm telescope with small pixels. It finds that half a pixel of trailing takes only 0.38 micrometers of movement over a 200 mm base.[^ontario]
+
+## Why do short telescopes get away with it?
+
+Because of scale. The same 2 arcseconds of flexure are two thirds of a pixel at 250 mm of focal length and more than two pixels at 1000 mm, for a camera with 3.76 micrometer pixels.
+
+So there is no sharp limit. As a rule of thumb, a well-mounted guide scope is fine to about 600 or 800 mm. Exposure length matters as well. Flexure builds up with time, so frames of 60 seconds show a fifth of what 300-second frames show.
+
+## Where does the movement come from?
+
+Check these in order. Most cost nothing.
+
+1. **The finder shoe.** A guide scope on a single foot with two thumbscrews is the most common weak point. Use two rings on a bar.
+2. **Rings with plastic tips.** Three soft screws let the tube rock. Clamp it instead.
+3. **Cables.** A stiff cable that hangs from the guide camera pulls harder as it cools. Tie it to the telescope close to the camera.
+4. **The focuser.** A heavy camera can make it droop. Lock it.
+5. **The main mirror.** In many Schmidt-Cassegrain telescopes the mirror slides to focus, and it can tip slightly when the telescope passes the meridian. No guide scope can ever see that.
+
+One imager put a 50 mm guide scope on an 8-inch Schmidt-Cassegrain and called the result unworkable. The guiding looked fine, but the pictures drifted.[^seand]
+
+## How can you prove that it is flexure?
+
+Take twenty exposures without dithering while guiding normally. Load them in order without aligning them. If the stars wander steadily in one direction while the guide graph stays flat, you have found it.
+
+Slow drift can also come from [polar alignment](/articles/polar-alignment-accuracy), but then the field turns around the guide star. Flexure slides the whole field.
+
+## What does an off-axis guider change?
+
+A small prism at the edge of the main light beam sends some of it to the guide camera. Now both cameras look through the same telescope. If the tube bends or the mirror shifts, the guide star moves too, and the guider corrects it.
+
+You also save things: no second telescope, no second dew heater, no extra balance problem.
+
+## What does it cost you?
+
+- **Fewer stars.** The prism sees a small patch at the edge. Near the galactic poles you may have to turn the camera to find a star.
+- **Focus.** The guide camera must be focused at exactly the same distance as the main one. Set this once in daylight on a distant tower, then fine-tune on a star.
+- **Space.** The guider uses 10 to 20 mm of your [back focus](/tools/backfocus).
+- **Odd stars.** At the edge of the field, stars look like seagulls. Guiding software copes with that.
+- **Filters.** Put the prism in front of the filters, or a narrow filter will dim your guide star.
+
+## Which should you pick?
+
+```table
+Your telescope | Start with
+Camera lens or refractor under 500 mm | guide scope
+Refractor 500 to 800 mm | guide scope in solid rings
+Newtonian 800 to 1000 mm | off-axis guider, or test a rigid guide scope
+Schmidt-Cassegrain or Ritchey-Chrétien | off-axis guider
+Anything on a harmonic mount over 1000 mm | off-axis guider, plus a sensitive camera
+```
+
+<Note title="Skip the off-axis guider if">
+
+Your stars are round. It does not make good stars better. It is a cure for one illness, and a fiddly one.
+
+</Note>

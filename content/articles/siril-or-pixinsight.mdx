@@ -1,0 +1,87 @@
+---
+title: Free or 300 euros, and why your computer gets a vote
+seo: "Siril vs PixInsight: Which One Should You Start With?"
+deck: Siril is free and gets most people to a picture they are proud of. PixInsight costs money, memory and patience, and pays it back only if you use what it adds.
+answer: Start with Siril. It is free, it calibrates and stacks, it has scripts that do the routine work, and since version 1.4 it can balance color against real star spectra. Move to PixInsight when you can name the thing you are missing, such as fine masks, detailed mosaics or a tool that runs only there. Check your computer first. PixInsight's maker asks for at least 16 GB of memory and calls 64 GB the practical minimum.
+stop: computer
+goals: [deep-sky]
+number: 64 GB
+numberLabel: memory PixInsight's maker calls the practical minimum
+order: 4
+published: "2026-12-24"
+terms: Siril PixInsight comparison free astrophotography software GraXpert Cosmic Clarity WBPP SPCC RAM requirements stacking beginner
+gear:
+  - { handle: velmora-scout-60-smart-telescope, why: "It can save its raw frames, which makes a good first project for Siril." }
+  - { handle: quorvane-q533c-pro-cooled-color-camera, why: Small files that an ordinary laptop can stack. }
+related: [blurxterminator-order, skip-dark-frames, asiair-or-mini-pc]
+---
+
+Ask which software to use and you will hear that serious people use PixInsight. Nobody mentions that serious people also bought a computer to run it.
+
+Let us compare what each one really asks of you.
+
+## What do you get for free?
+
+Siril is open-source software written for astronomy. Its authors describe it in a peer-reviewed paper as a tool for processing astronomical images, from calibration to the final result.[^siril]
+
+It covers the core of the job:
+
+- calibration, alignment and stacking, by hand or with a script;
+- drizzle, for short focal lengths;
+- background removal, stretching and noise reduction;
+- color calibration against star spectra, added in version 1.4.[^sirilseestar]
+
+Other free programs fill gaps. GraXpert is a separate tool that removes uneven background light.[^graxpert] Cosmic Clarity offers sharpening and noise removal with trained networks.[^cosmic]
+
+## What does PixInsight add?
+
+Depth. It has hundreds of tools, and you can control almost every step in them. It is strong in masks, mosaics, scripting and careful color work. Many of the best tutorials assume it. Some paid add-ons are made for it.
+
+It costs 300 euros for buyers outside the European Union. Inside the Union, local VAT is added. There are no refunds, but there is a free trial with every feature.[^pibuy] We checked that price in December 2026.
+
+## Can your computer run it?
+
+This is the part that surprises people.
+
+```table
+From PixInsight's own requirements page | Amount
+Lowest memory it lists | 16 GB, marked as unsupported
+Supported minimum for real work | 32 GB
+Practical minimum | 64 GB
+Recommended | 128 GB and up
+Processor on Windows and Linux | must support AVX2 and FMA3
+Windows version | Windows 11
+```
+
+The figures are from the maker's page for version 1.9.4.[^pireq] They describe comfort with large files. With small frames from a smart telescope you can get by on less, but do not judge the program on a ten-year-old laptop.
+
+<Fig id="pi-memory">Memory levels named on PixInsight's requirements page.</Fig>
+
+If a new computer is part of the price, compare it with what else that money buys. For many beginners a [steadier mount](/collections/astrophotography) improves the pictures more.
+
+## Which one is easier?
+
+Siril, at first. You can put your files in four folders, run one script and have a stacked image before your coffee is cold. For smart telescopes there is a dedicated script. The Seestar guide needs just one folder, since that telescope gives you no separate calibration frames.[^sirilseestar]
+
+PixInsight looks and behaves like no other program. Expect several evenings before it feels normal. That time is an investment only if you plan to stay.
+
+## Is the final picture better in PixInsight?
+
+Not by itself. Stacking is well-understood math, and both programs do it well. We found no controlled comparison showing that one gives cleaner stacks than the other.
+
+The differences appear later, in hard cases: a huge mosaic, a faint dust cloud beside a bright star, a set of images from different telescopes. There, more control helps, if you know how to use it.
+
+You can check this yourself. Stack the same frames in Siril and in the PixInsight trial. Stretch both to the same background. If you cannot tell them apart, you have your answer.
+
+## A sensible path
+
+1. **First three months:** Siril with a script. Learn what flats do and what a good stack looks like.
+2. **Next:** add GraXpert if gradients bother you.
+3. **When you hit a wall:** write down what you cannot do. If it is a tool that PixInsight has, start the trial on a cloudy week with data you already know.
+4. **Only then** pay for it, and add paid extras one at a time.
+
+<Note title="Skip PixInsight if">
+
+You enjoy the evenings outside more than the evenings at the desk. A good Siril result in one hour beats a perfect result you never finish.
+
+</Note>

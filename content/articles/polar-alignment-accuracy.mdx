@@ -1,0 +1,93 @@
+---
+title: Stop chasing zero. Five arcminutes is a good night's work
+seo: "How Accurate Must Polar Alignment Be? The Real Numbers"
+deck: Your app says you are 3 arcminutes off, and you reach for the knobs again. The math says you could have started the exposure ten minutes ago.
+answer: If you guide, a polar alignment error of about 5 arcminutes is enough for exposures up to several minutes at common focal lengths. The guider removes the drift, and what remains is a slow turning of the field that stays below a pixel. Aim closer only near the pole, with a large sensor, or without guiding. Chasing less than 1 arcminute rarely pays, because the mount, the tripod and the air shift by more than that.
+stop: mount
+goals: [deep-sky, round-stars]
+number: 5′
+numberLabel: "polar alignment error that guiding handles easily"
+order: 6
+published: "2026-12-24"
+terms: polar alignment accuracy arcminutes field rotation declination drift backlash dithering refraction pier side guiding
+gear:
+  - { handle: quorvane-hub-mini-wireless-controller, why: Its plate-solving routine tells you the error in arcminutes. }
+  - { handle: drexmoor-steel-tripod-st2, why: "Alignment is only as steady as what it stands on." }
+related: [guiding-numbers, telescope-balance, counterweight-free-tripod]
+---
+
+Two arcminutes. One and a half. Three again, because you breathed on the tripod. You are lying in wet grass and turning a knob by the width of a thought, and the best hour of the night is going by.
+
+You can get up now. You were finished at five.
+
+## What does polar alignment error do?
+
+An equatorial mount turns around one axis. If this axis points exactly at the celestial pole, a star stays still in the camera. If it misses by a little, two things happen.
+
+**Drift.** The star slowly slides, mostly in declination. A guider sees this and corrects it.
+
+**Rotation.** The whole field turns around the guide star. A guider cannot correct this, because it cannot turn the camera.
+
+So with a guider, only the second one matters.
+
+## How large are they really?
+
+Here is the drift at its worst.
+
+```table
+Alignment error | Drift per minute | Without guiding, 1 minute at 300 mm
+1′ | 0.26″ | 0.1 pixels
+3′ | 0.79″ | 0.3 pixels
+5′ | 1.3″ | 0.5 pixels
+10′ | 2.6″ | 1 pixel
+30′ | 7.9″ | 3 pixels
+```
+
+And here is the rotation at the corner of an APS-C sensor, about 15 mm from the guide star, over a 5-minute exposure. With an error of 5 arcminutes, a star near the celestial equator smears by half a micrometer. A common pixel is 3.76 micrometers wide. You could be 30 arcminutes off before the smear approaches one pixel.
+
+<Dial id="polar" />
+
+Both tables are our own calculation from the geometry of the sky, for the worst direction. Real errors are smaller for most of the night.
+
+## When do you need better than 5 arcminutes?
+
+- **Near the pole.** At 70 degrees declination, the smear is three times as large. Go for 2 arcminutes if you image M81 or the Iris Nebula with long exposures.
+- **Without a guider.** Then the drift is not corrected. Use the table above and decide what you can accept.
+- **With a full-frame sensor and a guide star far outside the frame.** Rotation grows with distance from the star you guide on.
+- **With 20-minute exposures.** Few people still need them. Our article on [exposure length](/articles/swamp-read-noise) explains why.
+
+Pegasus Astro, which makes mounts, tells its users that an error below 5 arcminutes is sufficient and that zero is not worth chasing.[^pegasus]
+
+## Why does the number change when you check it again?
+
+Because several things move by a few arcminutes.
+
+**The mount itself.** If the two axes are not perfectly square, or the telescope sits slightly crooked, the measurement differs from one side of the mount to the other. Pegasus describes differences of 3 to 4 arcminutes between the two sides, without any fault.[^pegasus]
+
+**The air.** It bends starlight upward. At 40 degrees altitude, which is where the pole stands for much of Europe and North America, that is about 1.2 arcminutes, according to a standard formula.[^bennett] Some software corrects for this and some does not. So two programs can disagree by an arcminute, and both can be right by their own definition.
+
+**The ground.** A tripod leg that sinks by 1 mm on a 1 m wide base tilts the mount by more than 3 arcminutes.
+
+If the ground can move you by three arcminutes, a reading of 0.3 is only a pretty number.
+
+## Can alignment be too good?
+
+There is an odd case where it can. If your declination gear has free play, a perfect alignment leaves the guider with tiny corrections in both directions. Each time the direction changes, the gear has to cross the gap, and for a while nothing happens.
+
+With a small error, the star always drifts the same way. The guider then pushes in one direction only, and the gap stays closed. One imager with a badly worn mount uses about 5 arcminutes on purpose for this reason.[^backlash]
+
+If you do this, set your dithering to right ascension only. Otherwise each dither crosses the gap anyway. On a mount without free play, ignore the trick.
+
+## A five-minute routine
+
+1. Put the tripod on firm ground. Press each leg down.
+2. Load the full weight, cables included, before you align.
+3. Run your software's alignment routine. Move the knobs until you are under 5 arcminutes.
+4. Tighten the bolts gently, in turns. Tightening often moves the mount by an arcminute.
+5. Measure once more. If it still says under 5, start imaging.
+
+<Note title="If you like the number small">
+
+There is no harm in 1 arcminute if you get there in two tries. The harm is in the tenth try. Every ten minutes of tweaking is one or two exposures you did not take.
+
+</Note>

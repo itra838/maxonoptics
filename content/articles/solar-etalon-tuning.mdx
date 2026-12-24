@@ -1,0 +1,83 @@
+---
+title: Your solar filter is on the wrong color by one ten-thousandth
+seo: "How to Tune a Solar Etalon: Tilt, Pressure and Heat"
+deck: Hydrogen-alpha filters pass a band so thin that a change in air pressure can move it. If the Sun looks bland, you may be a hair off, and the cure is a knob.
+answer: Tune a hydrogen-alpha filter every time you set up, and again when the temperature or altitude changes. Turn the tuning control slowly until dark filaments on the disc look darkest, and then a little further each way to be sure. If only part of the Sun shows detail, move the image, because many filters have a sweet spot. Heated filters need several minutes to settle after each step. Never open or adjust the front filter while looking.
+stop: sun
+goals: [sun]
+number: 0.56 Å
+numberLabel: how far a tilt of three quarters of a degree moves the band
+order: 4
+published: "2026-12-24"
+terms: etalon tuning hydrogen alpha solar telescope pressure tuner tilt Quark heater sweet spot altitude Lunt Coronado banding
+gear:
+  - { handle: osterfell-ha60-hydrogen-alpha-telescope, why: "Pressure tuning keeps the view even across the disc." }
+  - { handle: osterfell-ha40-hydrogen-alpha-telescope, why: A small way into the same views. }
+  - { handle: osterfell-hydrogen-alpha-eyepiece-filter, why: "Heat-tuned over USB. Plan for the warm-up time." }
+related: [double-stack-solar, solar-heat-filters, newtons-rings]
+---
+
+You waited for a clear Saturday, invited the neighbors, and pointed your new solar telescope at the Sun. They see a red ball. A smooth, polite, featureless red ball.
+
+The flames and the dark ribbons are there. Your filter is just listening to the station next door.
+
+## How thin is the band?
+
+An angstrom is a tenth of a nanometer. A typical filter passes 0.5 to 0.7 angstroms. The hydrogen line itself is only about one angstrom wide.
+
+Move the band by half an angstrom, and you are looking at the edge of the line. There the light comes from lower, calmer layers, and the picture goes flat. Scientists who modeled how hydrogen-alpha light forms describe the center of the line as coming from high up, where magnetic fields shape the gas.[^leenaarts]
+
+So tuning is not a luxury. It is the difference between the show and the red ball.
+
+## What is an etalon?
+
+It is a pair of very flat, half-mirrored glass plates with a tiny gap. Light bounces between them, and only colors that fit the gap exactly get through.
+
+Three things change which color fits: the width of the gap, the angle of the light, and what is in the gap. This gives you three ways to tune, all described in the technical literature since the early days of such filters.[^atherton]
+
+<Dial id="etalontilt" />
+
+## Which tuning method do you have?
+
+**Tilt.** You lean the filter a little. The band moves toward blue, never toward red. For a filter with an air gap, half a degree moves it by 0.25 angstroms and one degree by a full angstrom. If the tilting filter sits in front of the telescope, the shift is the same over the whole disc. If it sits inside, light from different parts of the Sun crosses it at different angles, and you may see detail only in one band across the disc.
+
+**Pressure.** You turn a cylinder that squeezes the air in the gap. Denser air slows light slightly, and the band moves. The filter stays straight, so the view is even. Lunt, a maker of pressure-tuned telescopes, argues that this is the better way.[^lunttune] Keep in mind that the company sells it.
+
+**Heat.** A small heater warms a solid spacer. This is common in filters that go into the eyepiece holder. The manual for DayStar's Quark describes a knob that moves the band by up to half an angstrom either way, in steps of 0.1. Each step takes 5 to 10 minutes to settle.[^quark]
+
+## How do you tune by eye?
+
+1. Focus on the edge of the Sun first.
+2. Go to a dark filament or an active region on the disc.
+3. Turn the control slowly through its range. The filament appears, darkens, and fades again.
+4. Go back to the darkest point.
+5. For flames at the edge, tune again. They can be brightest at a slightly different setting, because the gas may be moving toward or away from us.
+
+With a heated filter, change one step, set a timer for 10 minutes, and use the time to look. Many disappointed owners turn the knob every 30 seconds and never let it arrive.
+
+## Why is only part of the Sun detailed?
+
+This is the sweet spot. Few etalons are equally good across the whole field. Move the Sun around until your target is in the best area, and remember where that is. Imagers combine several pictures to cover the disc.
+
+If the good zone is a narrow stripe that moves when you tilt, the filter has too much tilt. Go back toward zero and use the other control if you have one.
+
+## Do mountains and weather matter?
+
+For filters with an air gap that is open to the outside, yes. At 2,000 m, air pressure is about 20% lower than at sea level, and the band moves toward blue. By our calculation that is roughly 0.35 angstroms, more than half the width of the filter.
+
+Sealed, pressure-tuned filters are less affected, but the range of the knob can run out at high places. Owners report different limits. If you live or travel above 1,500 m, ask the maker about your exact model before you buy.
+
+Cold matters too. A heated filter may not reach its temperature in winter wind. Give it a stable power supply, and shield it.
+
+## What if it never looks right?
+
+- **Is the Sun quiet?** Check today's images from a professional observatory. On some days there is little to see.
+- **Are you shaded?** Put a dark cloth over your head. A red image at low brightness needs a dark-adapted eye.
+- **Is the magnification too high?** Start at 40 to 50 power.
+- **Is the band simply too wide?** Then [a second filter](/articles/double-stack-solar) helps more than any knob.
+
+<Note title="Safety stays the same">
+
+Tuning never requires you to remove anything from the light path. If a cell is loose, a glass is cracked or a filter looks rusty or cloudy, stop and send it to the maker. Do not look to find out how bad it is.
+
+</Note>

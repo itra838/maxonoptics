@@ -51,4 +51,42 @@ describe('article formulas reproduce the numbers printed in the papers', () => {
     expect(f.scatterShare(1)).toBeLessThan(0.001)
     expect(f.flicker(0.2, 1, 90)).toBeCloseTo(0.0139, 3)
   })
+
+  it('exposure: ten times read noise squared gives 95%, and gain halves the room every 6 dB', () => {
+    expect(f.swampShare(10)).toBeCloseTo(0.953, 3)
+    expect(f.swampTime(10, 1.5, 1)).toBeCloseTo(22.5, 6)
+    expect(f.fullWellAt(40000, 200)).toBeCloseTo(4000, 6)
+    expect(f.darkCurrent(0.01, 0, 12)).toBeCloseTo(0.04, 6)
+  })
+  it('glass, coma and flexure', () => {
+    expect(f.glassShift(3)).toBeCloseTo(1.02, 2)
+    expect(2 * f.comaFreeRadius(5)).toBeCloseTo(2.78, 2)
+    expect(f.flexAngle(6, 250)).toBeCloseTo(4.95, 2)
+    expect(f.guidedWidth(2.5, 0.5)).toBeCloseTo(2.76, 2)
+  })
+  it('mounts: drift speed, polar alignment and field rotation', () => {
+    expect(f.errorSlope(20, 288)).toBeCloseTo(0.436, 3)
+    expect(f.polarDrift(5)).toBeCloseTo(1.31, 2)
+    expect(f.polarSmear(5, 5, 15, 0)).toBeCloseTo(0.48, 2)
+    expect(f.fieldTurn(40, 180, 60)).toBeCloseTo(0.384, 3)
+    expect(f.fieldTurn(40, 90, 45)).toBeCloseTo(0, 6)
+    expect(f.refraction(90)).toBeCloseTo(0, 1)
+    expect(f.refraction(0)).toBeCloseTo(34.5, 0)
+  })
+  it('a load tips the stand when its center of gravity passes the line between two feet', () => {
+    expect(f.tipLoad(10, 50, 20)).toBe(Infinity)
+    const load = f.tipLoad(10, 50, 35)
+    expect((load * 35) / (load + 10)).toBeCloseTo(25, 6)
+  })
+  it('power and dew', () => {
+    expect(f.voltsLost(18, 5, 5)).toBeCloseTo(1.045, 3)
+    expect(f.dewPoint(10, 80)).toBe(6)
+  })
+  it('etalons: half light at half width, and a second one closes the leak', () => {
+    expect(f.etalon(0, 0.7)).toBe(1)
+    expect(f.etalon(0.35, 0.7)).toBeCloseTo(0.5, 6)
+    expect(f.etalonTilt(1)).toBeCloseTo(1, 2)
+    expect(f.etalonLeak(0.7)).toBeCloseTo(0.38, 1)
+    expect(f.etalonLeak(0.7, 2)).toBeCloseTo(0.094, 2)
+  })
 })

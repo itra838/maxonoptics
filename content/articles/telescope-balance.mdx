@@ -1,0 +1,81 @@
+---
+title: Heavy to the east? Only if your mount has gears that rattle
+seo: "East-Heavy Balance: Which Telescope Mounts Need It"
+deck: Generations of imagers were told to leave the telescope slightly out of balance. For half of today's mounts that advice does nothing, or does harm.
+answer: Leaving the mount slightly heavier on its east side helps only when the right ascension gear has free play. The small, steady push keeps the teeth touching on one side. Mounts with spring-loaded worms, belt drives with little play or harmonic gears do not need it, and should be balanced evenly. If you do use the trick, the heavy side changes at the meridian flip, so you must rebalance. Keep the declination axis neutral.
+stop: mount
+goals: [deep-sky, round-stars]
+number: East
+numberLabel: the side that rises, and only for gears with free play
+order: 2
+published: "2026-12-24"
+terms: balance telescope mount east heavy backlash worm gear spring loaded meridian flip declination guiding harmonic
+gear:
+  - { handle: drexmoor-counterweight, why: "A small extra weight makes fine balance much easier than sliding a big one." }
+  - { handle: drexmoor-eq5-goto-equatorial-mount, why: The kind of worm gear mount where this advice was born. }
+related: [guiding-numbers, harmonic-mount-guiding, polar-alignment-accuracy]
+---
+
+Somebody at the club will tell you: always a little heavy to the east. They are not wrong. They are describing their mount, and yours may be a different animal.
+
+## What problem was this meant to solve?
+
+In a classic mount, a screw called a worm turns a big gear wheel. There has to be a hair of space between the teeth, or they would jam. This space is called backlash.
+
+The motor turns at a constant, slow speed. If the telescope is perfectly balanced, nothing decides which side of the gap the teeth rest on. A breath of wind can push the telescope from one side of the gap to the other. In your picture, the star jumps.
+
+Now add a little extra weight on the east side. The telescope leans gently against the drive all the time, and the motor lifts it steadily. The teeth stay in contact, and the gap no longer matters.
+
+<Fig id="balance">A little extra weight on the rising side keeps the teeth pressed together on one face. Without free play there is nothing to press.</Fig>
+
+## Which mounts still need it?
+
+The trick only makes sense where a gap exists.
+
+```table
+Drive type | Balance in right ascension
+Worm gear with a fixed gap | slightly heavy to the east
+Worm gear held in mesh by a spring | even
+Belt drive in front of a worm | even, or a touch to the east if you see jumps
+Harmonic (strain wave) | even, if you use a weight at all
+Direct drive | as even as you can manage
+```
+
+This is our reasoning from how the drives work, and it matches what experienced owners advise. We did not find a measured comparison, so test it on your own mount as described below.
+
+With a spring-loaded worm, the spring already presses the teeth together. If you add a push of your own, you may work against it, and you make the motor work harder for nothing.
+
+A harmonic gear has almost no free play. It does have some spring in it. Engineers have measured how much its position error changes with load.[^ghorbel] So a heavy imbalance bends it a little more, with no benefit in return. One AM5 owner measured the mount with and without its counterweight and found no change in periodic error, and similar guiding of 0.7 and 0.9 arcseconds.[^yage]
+
+## What goes wrong at the meridian?
+
+This is the step that most guides leave out. When your target crosses the highest point of its path, a normal equatorial mount flips over to the other side. The telescope and the weight swap places.
+
+What was heavy to the east is now heavy to the west. The lean goes the wrong way, and the teeth can part. So you need to move the counterweight a little each time. If you sleep while the mount flips, use even balance, because it is wrong by the same small amount on both sides.
+
+## What about the declination axis?
+
+Keep it neutral. While you track, this axis hardly moves. It is asked for tiny corrections in both directions, and a lean helps in one and hurts in the other.
+
+Declination play is better solved in two other ways. PHD2 can measure it and add a correction when the direction changes.[^phd2tools] Or you can leave a small [polar alignment error](/articles/polar-alignment-accuracy), so that all corrections go the same way.
+
+## How do you balance properly?
+
+1. Mount everything, including cables, dew heaters and the camera, and focus roughly. Remove the caps.
+2. Hold the telescope with one hand and release the right ascension clutch slowly.
+3. Slide the weight until it stays where you leave it.
+4. Do the same for declination, by sliding the tube in its rings.
+5. Now turn the tube to point straight up and test declination again. If it tips, something heavy sits to one side, often the focuser or a guide scope.
+6. For the east trick, move the weight only a little. You want a slow lean, not a fall.
+
+Balance again whenever you change the camera. Cables count too: a stiff USB cable that hangs from the focuser can pull harder than any counterweight.
+
+## How do you know whether it helps?
+
+Guide for 20 minutes with even balance. Then guide for 20 minutes slightly heavy to the east, on the same star. Compare the right ascension numbers and look for sudden jumps. If you cannot see a difference, go back to even and forget about it.
+
+<Note title="A safety word">
+
+Never test balance by letting go. Keep one hand on the telescope until you know which way it wants to fall. A clutch is not a brake.
+
+</Note>

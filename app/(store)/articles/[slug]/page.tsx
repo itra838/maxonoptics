@@ -52,7 +52,7 @@ async function ArticlePage({ slug }: { slug: string }) {
           <div className="pb-9">
             <Crumbs trail={[{ href: '/', label: 'Home' }, { href: '/articles', label: 'Articles' }, { href: `/articles#${stop.id}`, label: stop.title }]} />
             <h1 className="h-hero mt-3 !text-[clamp(1.9rem,4vw,3.1rem)]">{a.title}</h1>
-            <p className="mt-5 text-[var(--night-ink)]">By MaxonOptics, {day(a.published)}. {a.minutes} minute read, {a.sources.length} sources.</p>
+            <p className="mt-5 text-[var(--night-ink)]">By MaxonOptics, {day(a.published)}. {a.minutes} minute read, {a.sources.length} {a.sources.length === 1 ? 'source' : 'sources'}.</p>
           </div>
           <div className="art-slice" aria-hidden><LightPath slice={a.stop} hot={slug} /></div>
         </div>

@@ -183,13 +183,17 @@ select.field { appearance: none; padding-right: 36px; background-image: url("dat
 .poster-telescope { background: #0d5c5a; }
 .poster-camera { background: #8c2f1b; }
 .poster-eye { background: #6a2458; }
+.poster-computer { background: #3d3a78; }
+.poster-mount { background: #33475f; }
+.poster-field { background: #4d5a1e; }
+.poster-sun { background: #a8480c; }
 .poster-n { display: block; font-size: clamp(2.75rem, 25cqi, 5.5rem); font-stretch: 115%; font-weight: 700; letter-spacing: -0.04em; line-height: 0.95; white-space: nowrap; }
 .mega a.poster, .mega a.poster span { color: #fff; }
 .mega a.poster { align-items: flex-start; margin: 0; padding: 14px; min-height: 190px; gap: 14px; border-radius: 8px; }
 .mega a.poster .poster-n { font-size: 34px; }
 @media (hover: hover) and (pointer: fine) {
   .poster:hover .poster-t { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .mega a.poster-sky:hover { background: #1d3a8f; } .mega a.poster-telescope:hover { background: #0d5c5a; } .mega a.poster-camera:hover { background: #8c2f1b; } .mega a.poster-eye:hover { background: #6a2458; }
+  .mega a.poster-sky:hover { background: #1d3a8f; } .mega a.poster-telescope:hover { background: #0d5c5a; } .mega a.poster-camera:hover { background: #8c2f1b; } .mega a.poster-eye:hover { background: #6a2458; } .mega a.poster-computer:hover { background: #3d3a78; } .mega a.poster-mount:hover { background: #33475f; } .mega a.poster-field:hover { background: #4d5a1e; } .mega a.poster-sun:hover { background: #a8480c; }
   .mega a.menu-tool:hover { background: transparent; } .mega a.menu-tool:hover b { text-decoration: underline; text-underline-offset: 3px; }
 }
 

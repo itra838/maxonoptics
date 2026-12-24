@@ -1,0 +1,86 @@
+---
+title: Same sensor, same price range, half the room for bright stars
+seo: "IMX585 Cameras Compared: Gain, Full Well and Clipped Stars"
+deck: Many brands build cameras around Sony's IMX585. They do not all switch to low-noise mode at the same gain, and that decides how fast your stars blow out.
+answer: IMX585 cameras have a low-noise mode that switches on at a gain chosen by the maker. The later it switches on, the fewer electrons each pixel can hold once it does. By our calculation from published figures, that is about 4,000 electrons if the switch comes at gain 200 and about 2,200 at gain 252. Check the maker's gain chart for your exact model, then keep your exposures short enough for the stars.
+stop: camera
+goals: [deep-sky]
+number: 2,200
+numberLabel: electrons per pixel if low-noise mode starts at gain 252
+order: 5
+published: "2026-12-24"
+terms: IMX585 HCG high conversion gain full well ASI585MC Pro Uranus-C Pro gain 252 gain 200 unity gain clipped stars dynamic range
+gear:
+  - { handle: quorvane-q585c-pro-cooled-color-camera, why: "Our IMX585-class camera. Ask us for its gain chart before you choose a setting." }
+  - { handle: quorvane-q533c-pro-cooled-color-camera, why: A square sensor with larger 3.76 µm pixels for similar money. }
+  - { handle: quorvane-q571c-pro-cooled-color-camera, why: More than four times the sensor area if your telescope can fill it. }
+related: [swamp-read-noise, camera-cooling, blinking-pixels-cmos]
+---
+
+Two people buy cameras with the same Sony chip. They use the same telescope, the same target and the setting each maker recommends. One gets colorful stars. The other gets white dots.
+
+The chip is identical. The difference is one line of firmware.
+
+## What is the low-noise mode?
+
+Every pixel turns light into electrons, and electrons into a voltage. High conversion gain, or HCG, makes each electron produce a bigger voltage. The signal then stands farther above the electronics' own noise.
+
+The price is room. The voltage hits its ceiling after fewer electrons. It is like swapping a bucket for a measuring cup. You can read small amounts precisely, but it overflows sooner.
+
+Cameras switch this mode on at a gain setting that the maker picks. That pick is where the brands part ways.
+
+## Who switches when?
+
+We read the makers' own pages. Even one maker's pages do not agree with each other.
+
+```table
+Page we read | Full well at gain 0 | Low-noise mode starts at | Electrons left there, our calculation
+ZWO ASI585MC Pro page | 40,000 | gain 252 | about 2,200
+ZWO ASI585MC/MM Pro page | 40,000 | gain 200 | about 4,000
+Player One Uranus-C Pro page | 47,000 | gain 210 | about 4,200
+```
+
+The first three columns come from the product pages.[^zwo585a, zwo585b, uranus] The two ZWO pages may describe different versions, and the pages can change. That is the lesson: the sensor's name does not tell you the setting. The page for your exact model does.
+
+## How did we get the last column?
+
+On these cameras, 200 steps of gain means ten times more amplification. So the room shrinks by the same factor: full well at zero gain, divided by 10 to the power of gain ÷ 200.
+
+It is an estimate. Real cameras drift a little from the ideal line, so trust the maker's chart over our arithmetic where you have one.
+
+<Dial id="fullwell" />
+
+## Is a small full well really bad?
+
+It depends on how you shoot. A smaller cup is no problem if you empty it more often.
+
+What you lose is range in a single exposure. A star that fills 4,000 electrons in 60 seconds needs 30-second frames if the cup holds 2,200. You end up with twice as many files for the same evening. The total light from the nebula is the same.
+
+It becomes a real loss when you cannot shorten the exposure. Narrowband filters are the usual case, because the sky is so dark behind them that you want long frames. Then bright stars clip, and a clipped star loses its color for good.
+
+## What about 16-bit and HDR modes?
+
+Some cameras can read each pixel twice, once in each mode, and merge the two results. That can give low noise and a large full well in one frame.
+
+It is useful for scenes such as the Orion Nebula, with a blazing core and faint wings. Ask what the mode costs in speed, and whether your capture software supports it. You can also do it by hand by mixing a set of short frames with a set of long ones.
+
+## Should you choose this sensor at all?
+
+The IMX585 has small 2.9 µm pixels and an area of about 11 by 6 mm. Those pixels suit short telescopes. At 250 mm of focal length each one covers 2.4 arcseconds.
+
+If you plan to use 600 mm or more, a sensor with larger pixels collects more light in each one and wastes less detail on blurry air. Compare the sizes in our [camera section](/collections/astrophotography).
+
+## What should you ask before you buy?
+
+- At which gain does the low-noise mode start?
+- How many electrons does a pixel hold at that gain?
+- What is the read noise there?
+- Is there a chart for this exact model and firmware?
+
+A maker that publishes all four has nothing to hide. If the answers are missing, ask. If you already own the camera, no harm is done. Set the gain just past the switch point, take a test frame, and shorten the exposure until only the very brightest stars are clipped.
+
+<Note title="Do not chase this if">
+
+You image planets or the Moon. You take thousands of very short frames there, and none of them gets close to filling a pixel for long. Speed and low noise matter more.
+
+</Note>

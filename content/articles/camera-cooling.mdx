@@ -1,0 +1,86 @@
+---
+title: Your camera may not need that cooler tonight
+seo: "Does Camera Cooling Matter? Dark Current vs Sky Glow"
+deck: Cooling cuts one kind of noise. Whether you can see the difference depends on the temperature, the filter and how bright your sky is.
+answer: Cooling matters when the heat signal in your camera is not small next to the light from the sky. On a mild night with a color camera under city skies, the sky usually wins and cooling changes little. With a narrowband filter or on a warm night, the sky signal is so low that heat can dominate, and cooling pays. A set temperature also makes your calibration frames match, which helps every time.
+stop: camera
+goals: [deep-sky]
+number: 12×
+numberLabel: "more heat signal for every 20 °C, from one maker’s figures"
+order: 6
+published: "2026-12-24"
+terms: cooled camera uncooled TEC dark current thermal noise amp glow IMX585 IMX571 temperature dark frames self heating
+gear:
+  - { handle: quorvane-q533c-pro-cooled-color-camera, why: "Cooled, with a set temperature you can repeat for calibration frames." }
+  - { handle: quorvane-q585c-pro-cooled-color-camera, why: The smaller cooled option for short telescopes. }
+  - { handle: lumenwick-duoband-7-nm-filter, why: This is the kind of filter that makes cooling worth paying for. }
+related: [skip-dark-frames, swamp-read-noise, imx585-full-well]
+---
+
+Forum advice on cooling is simple: never buy an uncooled camera. It is good advice about half the time. The other half, you are paying for a refrigerator to chill something that was already lost in the glow of the streetlights.
+
+So let us do the sums.
+
+## What does cooling remove?
+
+Warm silicon makes electrons on its own. A pixel cannot tell them from electrons made by starlight. This is called dark current, because it flows even with the cap on.
+
+The steady part can be subtracted. The randomness in it cannot. If heat adds 4 electrons during an exposure, the noise from it is the square root of that, which is 2 electrons. People often skip that square root and end up twice as worried as they should be.
+
+## How fast does it grow with heat?
+
+It roughly doubles every 5 to 6 °C. One maker lists 0.0004 electrons per second at −20 °C and 0.005 at 0 °C for its IMX585 camera.[^uranus] ZWO lists 0.0022 at 0 °C for a camera with the larger IMX571 sensor.[^zwo2600]
+
+Independent tests are less flattering. Astronomers who measured a QHY600 camera found 0.018 at 0 °C and 0.011 at −10 °C.[^alarcon] That is still tiny, but it is several times the brochure figures for similar chips. Use makers' numbers as the hopeful end.
+
+## When does heat beat the sky?
+
+Your sky also adds electrons, and they carry the same kind of noise. So compare the two rates. If the sky sends ten times more electrons than heat does, cooling can gain you at most about 5% in noise. If they are equal, cooling can cut the noise by almost a third.
+
+<Dial id="heat" />
+
+With our sample figures:
+
+```table
+Night | Sky, electrons per second | Heat, electrons per second | Extra noise from heat
+City, no filter, 20 °C | 3 | 0.062 | 1%
+Dark site, no filter, 20 °C | 0.3 | 0.062 | 10%
+Narrow filter, 20 °C | 0.03 | 0.062 | 75%
+Narrow filter, 0 °C | 0.03 | 0.005 | 8%
+```
+
+These rows are our own estimates, scaled from the maker's figure for an IMX585 camera. The sky rates are typical values, not measurements from your garden. The pattern is what counts. Filters turn a camera that did not need cooling into one that does.
+
+## Then why do so many people cool to −10 °C?
+
+Because a fixed temperature is useful in itself. Warm pixels stand out in every camera, and a dark frame removes them only if it was taken at the same temperature. A cooled camera can be set to −10 °C in July and in January. One set of dark frames then lasts for months.
+
+An uncooled camera drifts all night. Darks taken at a different temperature can add noise instead of removing it. If you shoot uncooled, moving the telescope a few pixels between frames is the safer way to get rid of warm pixels. We cover this in [when you can skip darks](/articles/skip-dark-frames).
+
+## Can a cooled camera still drift?
+
+A little, yes. The camera maker Diffraction Limited warns that a sensor warms itself when it reads out frames quickly, and that a pixel can be a couple of degrees away from the sensor's reported temperature. Its advice is to throw away the first few frames of a fast series, to keep the cooler below 90% power, and to test your darks at two outside temperatures at least 10 °C apart.[^dl]
+
+So do not take flats in a rapid burst and call them cold. Give the camera a moment.
+
+## How cold should you go?
+
+As cold as the camera can hold all night with some power to spare, and no colder. Going from 20 °C to 0 °C does most of the work. From 0 °C to −10 °C is a small bonus. From −10 °C to −20 °C is hard to see in a picture.
+
+A deeper setting costs battery and invites frost on the sensor window. If your cooler sits at 100%, raise the target by 5 °C.
+
+## Who should pay for cooling?
+
+- **You use narrowband or duoband filters:** yes. This is where it shows.
+- **You live somewhere warm:** yes. At 25 °C the heat signal is about twice what it is at 20 °C.
+- **You want to reuse dark frames:** yes, for the convenience alone.
+- **You shoot without filters from a city or suburb in cool weather:** it can wait. Spend the money on the mount.
+- **You image planets:** no. The exposures are far too short.
+
+You can compare [uncooled cameras](/collections/astrophotography?cooling=uncooled) with the cooled ones side by side.
+
+<Note title="The trade-off">
+
+A cooler adds a thirsty power cable. ZWO, for example, recommends a 12 V supply rated for 3 amps for its cooled camera.[^zwo2600] That can be more than the mount and the computer use together. Check your night in our [power calculator](/tools/power-check) before you pack.
+
+</Note>

@@ -13,7 +13,7 @@ const all = getArticles()
 
 describe('articles', () => {
   it('are complete, unique and in path order', () => {
-    expect(all).toHaveLength(18)
+    expect(all).toHaveLength(52)
     for (const key of ['slug', 'title', 'seo', 'deck'] as const) expect(new Set(all.map((a) => a[key])).size, key).toBe(all.length)
     expect([...new Set(all.map((a) => a.stop))]).toEqual(STOPS.map((s) => s.id))
   })
@@ -47,13 +47,13 @@ describe('articles', () => {
   })
   it('filter by goal and by words', () => {
     const cards = all.map(toCard), find = (q: string, goal = '') => filterArticles(cards, { q, goal }).map((c) => c.slug)
-    expect(find('')).toHaveLength(18)
+    expect(find('')).toHaveLength(52)
     expect(find('drizzle')).toContain('drizzle-integration')
     expect(find('grey nebula')).toContain('why-nebulae-look-gray')
     expect(find('MOON filter')).toContain('moonlight-astrophotography')
     expect(find('zzz')).toEqual([])
     expect(find('', 'planets').every((s) => all.find((a) => a.slug === s)!.goals.includes('planets'))).toBe(true)
-    expect(find('', 'bogus')).toHaveLength(18)
+    expect(find('', 'bogus')).toHaveLength(52)
   })
   it('ship their computed pictures', () => { for (const k of [1, 2, 3, 4]) expect(existsSync(`public/figures/spider-${k}.webp`)).toBe(true) })
 })
