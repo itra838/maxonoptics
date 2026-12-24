@@ -112,7 +112,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
     {
       anchor: 'conditions',
       title: 'Tonight’s conditions',
-      body: 'Darkness, the Moon, the live forecast and dew risk. Flagged hours are too cloudy; pick any hour to jump to it.',
+      body: 'Darkness, the Moon, the live forecast and dew risk. Flagged hours are too cloudy; pick any hour to jump to it. Afterwards, the weather scorecard tells you how far to trust it.',
     },
     {
       anchor: 'targets',

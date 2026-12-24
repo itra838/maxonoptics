@@ -5,7 +5,7 @@ import type { ScoredTarget } from '@/lib/astronomy/scoring'
 import type { Hardware } from '@/lib/astronomy/types'
 import { filterFor } from '@/lib/store/fit'
 import { n, type FilterSize, type StoreItem } from '@/lib/store/item'
-import { bestVariant, offers, pickOf, toPick, type Suggestion } from './core'
+import { bestVariant, offers, pickOf, toPick, type Offer, type Suggestion } from './core'
 
 export interface SkyInput {
   hardware: Hardware
@@ -162,22 +162,31 @@ function fitsTube(title: string, apertureMm: number): boolean {
   return !!m && inches >= Number(m[1]) - 0.7 && inches <= Number(m[2] ?? m[1]) + 0.3
 }
 
-function dew(i: SkyInput, items: StoreItem[]): Suggestion | null {
-  if (i.dewSpread === null || i.dewSpread > 3 || i.hardware.mode === 'naked-eye') return null
-  const tube = tubeOf(i.hardware)
-  const air = i.dewSpread <= 0 ? 'The air is at its dew point' : `The air is ${n(i.dewSpread)} °C above its dew point`
-  const tip = (why: string): Suggestion => ({ id: 'sky-dew', kind: 'tip', picks: [], title: 'Dew is likely tonight', why: `${air}. ${why}` })
+/** What keeps dew off this telescope: a strap or shield in its size, or advice when nothing on sale is known to fit. */
+export function dewHelp(h: Hardware, items: StoreItem[]): { offer: Offer | null; shield: boolean; text: string } {
+  const tube = tubeOf(h)
+  const tip = (text: string) => ({ offer: null, shield: false, text })
   if (tube === 'mirror') return tip('Your tube shields the main mirror, so you need no heater there. Keep eyepieces capped or in a warm pocket.')
   if (tube === 'smart') return tip('Turn on the lens heater in the app if yours has one, and plan for the extra battery use.')
   if (tube === 'lens') return tip('Fit the lens hood, and tape a small hand warmer under the front of the lens.')
-  const mm = i.hardware.apertureMm
-  const sized = (tag: string) => offers(items, (x, v) => x.tags.includes(tag) && fitsTube(v.title, mm))[0]
+  const sized = (tag: string) => offers(items, (x, v) => x.tags.includes(tag) && fitsTube(v.title, h.apertureMm))[0]
   const shield = tube === 'sct' ? sized('dew-shield') : undefined
-  const f = shield ?? sized('dew-heater')
-  const free = tube === 'sct' ? 'Roll a foam camping mat into a tube around the front. It works the same way.' : 'Extend the built-in dew shield fully, and cap the telescope between targets.'
-  if (!f) return tip(`Front glass will fog. ${free}`)
   return {
-    id: 'sky-dew', kind: 'add', picks: [pickOf(f)], title: 'Dew is likely tonight', free,
+    offer: shield ?? sized('dew-heater') ?? null, shield: !!shield,
+    text: tube === 'sct' ? 'Roll a foam camping mat into a tube around the front. It works the same way.' : 'Extend the built-in dew shield fully, and cap the telescope between targets.',
+  }
+}
+
+function dew(i: SkyInput, items: StoreItem[]): Suggestion | null {
+  if (i.dewSpread === null || i.dewSpread > 3 || i.hardware.mode === 'naked-eye') return null
+  const air = i.dewSpread <= 0 ? 'The air is at its dew point' : `The air is ${n(i.dewSpread)} °C above its dew point`
+  const { offer, shield, text } = dewHelp(i.hardware, items)
+  if (!offer) {
+    const fog = ['mirror', 'smart', 'lens'].includes(tubeOf(i.hardware)) ? '' : 'Front glass will fog. '
+    return { id: 'sky-dew', kind: 'tip', picks: [], title: 'Dew is likely tonight', why: `${air}. ${fog}${text}` }
+  }
+  return {
+    id: 'sky-dew', kind: 'add', picks: [pickOf(offer)], title: 'Dew is likely tonight', free: text,
     why: `${air}, so front glass will fog. ${shield ? 'A shield slows that down for hours and needs no power.' : 'A heater strap keeps the glass just warm enough. It runs on 12 V.'}`,
   }
 }

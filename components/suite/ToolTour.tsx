@@ -47,8 +47,17 @@ const find = (anchor: string) => document.querySelector<HTMLElement>(`[data-tour
 const PAD = 8
 const GAP = 14
 
+/** Waits a frame before looking for its parts: some only appear together with the tutorial, once the browser's saved data is read. */
 export function ToolTour({ config, onDone }: { config: ToolTourConfig; onDone: () => void }) {
-  const [steps] = useState(() => config.steps.filter((s) => find(s.anchor)))
+  const [steps, setSteps] = useState<ToolTourStep[] | null>(null)
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setSteps(config.steps.filter((s) => find(s.anchor))))
+    return () => cancelAnimationFrame(raf)
+  }, [config])
+  return steps && <TourCard config={config} steps={steps} onDone={onDone} />
+}
+
+function TourCard({ config, steps, onDone }: { config: ToolTourConfig; steps: ToolTourStep[]; onDone: () => void }) {
   const [i, setI] = useState(0)
   const [used, setUsed] = useState(false)
   const [box, setBox] = useState<{ top: number; left: number; width: number; height: number; vw: number; vh: number } | null>(null)

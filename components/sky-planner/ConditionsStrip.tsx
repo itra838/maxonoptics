@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import { CloudOff, Droplets, Moon as MoonIcon, Sunset } from 'lucide-react'
 import type { MoonInfo, NightWindow } from '@/lib/astronomy/ephemeris'
 import type { DewRisk } from '@/lib/astronomy/sky-variables'
@@ -213,6 +214,7 @@ export function ConditionsStrip({
             </tbody>
           </table>
         </div>
+        <Link href="/tools/weather-scorecard" className="mt-1.5 inline-flex min-h-6 items-center text-[12px] text-[var(--sp-text-3)] underline underline-offset-2 hover:text-[var(--sp-text)] pointer-coarse:min-h-9">Was the last forecast right? Score it</Link>
       </div>
     </section>
   )

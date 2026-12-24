@@ -32,7 +32,7 @@ export const PAGE_LISTING: Record<string, Listing> = {
   '/tools/backfocus': 'always',
   '/tools/power-check': 'always',
   '/tools/sky-planner': 'always',
-  '/tools/weather-scorecard': 'always', // toolMeta() keeps it out until its status is 'live'
+  '/tools/weather-scorecard': 'always',
 }
 
 const ruleFor = (path: string): Listing => {

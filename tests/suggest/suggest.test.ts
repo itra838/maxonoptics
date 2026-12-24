@@ -12,6 +12,8 @@ import { suggestTrain, trainHasGap } from '@/lib/suggest/backfocus'
 import { toPick } from '@/lib/suggest/core'
 import { powerHasGap, suggestPower } from '@/lib/suggest/power'
 import { suggestSky, type SkyInput } from '@/lib/suggest/sky'
+import { suggestWeather, weatherNeedsStore } from '@/lib/suggest/weather'
+import type { LostTo, Session } from '@/lib/scorecard/engine'
 
 let items: StoreItem[] = []
 let packs: StorePack[] = []
@@ -202,5 +204,37 @@ describe('Sky Explorer', () => {
   })
   it('still gives the free advice when the store does not load', () => {
     expect(suggestSky(sky({ telescopeId: 'sct-203' }, { dewSpread: 1 }), []).every((x) => x.kind === 'tip')).toBe(true)
+  })
+})
+
+describe('Weather scorecard', () => {
+  const out = (lost: LostTo[], usedHours: number | null = 3): Session => ({
+    night: '2026-12-01', place: { label: 'x', lat: 40, lon: -105, timezone: 'America/Denver' }, start: 7, end: 12, source: 'auto', forecast: { cloud: 10 }, seen: { cloud: 0 }, usedHours, lost, note: '',
+  })
+  const refractor = hardwareFromDraft({ ...DEFAULT_DRAFT, telescopeId: 'frac-80' })
+  it('waits for a pattern', () => {
+    expect(suggestWeather([], refractor, items)).toEqual([])
+    expect(suggestWeather([out(['dew']), out([]), out(['cloud']), out(['cloud'])], refractor, items)).toEqual([])
+    // A full night, or a night indoors, lost no time.
+    expect(suggestWeather([out(['dew'], 5), out(['dew'], null)], refractor, items)).toEqual([])
+  })
+  it('offers a strap in the size of the telescope, with the free fix first', () => {
+    const sessions = [out(['dew']), out(['dew']), out([], 5)]
+    expect(weatherNeedsStore(sessions, refractor)).toBe(true)
+    const [s] = suggestWeather(sessions, refractor, items)
+    expect(s).toMatchObject({ id: 'weather-dew', kind: 'add' })
+    expect(s.why).toContain('cut short 2 of your 3 nights out')
+    expect(s.free).toBeTruthy()
+    expect(s.picks).toHaveLength(1)
+    expect(s.picks[0].handle).toBe('brackwater-dew-heater-strap')
+  })
+  it('sells nothing when the telescope is unknown, or needs no heater', () => {
+    const sessions = [out(['dew', 'wind']), out(['dew', 'wind'])]
+    expect(weatherNeedsStore(sessions, null)).toBe(false)
+    for (const h of [null, hardwareFromDraft({ ...DEFAULT_DRAFT, telescopeId: 'dob-203' })]) {
+      const list = suggestWeather(sessions, h, items)
+      expect(list.map((s) => s.id)).toEqual(['weather-dew', 'weather-wind'])
+      expect(list.every((s) => s.kind === 'tip' && !s.picks.length)).toBe(true)
+    }
   })
 })

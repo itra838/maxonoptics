@@ -1,4 +1,4 @@
-// A small, true picture of each free tool: a capture of the sky view, and the answers two calculators give for their first example.
+// A small, true picture of each free tool: a capture of the sky view, and the answers three tools give for their first example.
 import type { ToolId } from '@/lib/store/site'
 
 export function ToolArt({ id }: { id: ToolId }) {
@@ -13,6 +13,18 @@ export function ToolArt({ id }: { id: ToolId }) {
         <rect x="196" y="40" width="7" height="44" fill="#f3c36b" />
         <path d="M24 108H281M24 103V113M281 103V113" stroke="#b9c4de" strokeWidth="1.5" fill="none" />
         <text x="24" y="150" fill="#fff" fontSize="30" fontWeight="700" letterSpacing="-1">0.68 mm short</text>
+      </svg>
+    )
+  }
+  if (id === 'weather') {
+    return (
+      <svg viewBox="0 0 320 180" role="img" aria-label="Example night: 62% cloud forecast, mostly clear seen" className="size-full">
+        <text x="24" y="38" fill="#b9c4de" fontSize="14">Forecast: 62% cloud</text>
+        <path d="M24 77H296" stroke="#5b7fd6" strokeWidth="1.5" />
+        <rect x="51.2" y="66" width="81.6" height="22" fill="#5b7fd6" />
+        <rect x="190.6" y="56" width="4" height="42" fill="#f3c36b" />
+        <text x="24" y="116" fill="#b9c4de" fontSize="14">You saw: mostly clear</text>
+        <text x="24" y="152" fill="#fff" fontSize="30" fontWeight="700" letterSpacing="-1">Too gloomy</text>
       </svg>
     )
   }

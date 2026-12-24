@@ -24,7 +24,7 @@ The storefront is a concept: its products and reviews are invented samples, and 
 | Sky Explorer: tonight's sky, 12,000+ deep-sky objects (OpenNGC), targets matched to your gear, framing and mosaics for any object, session planning | `/tools/sky-planner` | Ready |
 | Backfocus & Optical-Train Reference: spacing from corrector to sensor | `/tools/backfocus` | Ready |
 | 12V Power & Cold-Derating Sanity Check: what a battery label holds at 12 V, in the cold | `/tools/power-check` | Ready |
-| Weather Bias & Post-Session Scorecard | `/tools/weather-scorecard` | Planned |
+| Weather Bias & Session Scorecard: what was forecast against what you saw, night by night | `/tools/weather-scorecard` | Ready |
 
 Where a tool finds a gap, such as a battery that runs out early or a train that is too short, it shows what would close it: a free step first, then a store product whose listed specs fit. The rules are in `lib/suggest`. They stay silent when nothing is wrong, and each suggestion can be hidden.
 

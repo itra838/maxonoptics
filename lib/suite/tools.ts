@@ -60,13 +60,13 @@ export const SUITE_TOOLS: SuiteTool[] = [
     href: '/tools/weather-scorecard',
     name: 'Weather Bias & Session Scorecard',
     tagline: 'How right was the forecast?',
-    description: 'Score each session against what was forecast and learn how your local forecasts run too optimistic or too gloomy.',
+    description: 'Say how cloudy a night really was, and the tool looks up what was forecast the day before. After five nights it shows whether forecasts run too gloomy or too hopeful where you observe, and what keeps cutting your nights short.',
     seo: {
       title: 'Astronomy Forecast Accuracy Scorecard',
-      description: 'Score each night against what was forecast, and learn whether your local astronomy forecasts run too optimistic or too gloomy.',
+      description: 'Score each night against what was forecast, and learn whether cloud forecasts run too gloomy or too hopeful where you observe. Free, no account.',
       short: 'a forecast scorecard',
     },
-    status: 'soon',
+    status: 'live',
   },
 ]
 

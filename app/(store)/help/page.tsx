@@ -60,7 +60,7 @@ export default function Page() {
             {isConceptStore() && <p className="prose mt-3">What you see is a working concept. The brands, products, stock and reviews are invented to show how the store behaves. The fit checks, shipping estimates and the free tools are real, and you can use them today.</p>}
             <dl className="mt-4">{[['Email', <a key="e" href={`mailto:${CONTACT_EMAIL}`} className="link">{CONTACT_EMAIL}</a>], ['Phone', <span key="p">{CONTACT_PHONE}{isConceptStore() && <span className="dim"> (sample number, so please email)</span>}</span>], ['Setup questions', <Link key="s" href="/setup-check" className="link">Ask for a setup check</Link>]].map(([k, v]) => <div key={String(k)} className="grid gap-x-5 border-b border-[var(--line)] py-3 sm:grid-cols-[200px_1fr]"><dt className="font-[600]">{k}</dt><dd>{v}</dd></div>)}</dl></section>
           <section id="privacy"><h2 className="h-sec">Privacy</h2>
-            <p className="prose mt-2">Your cart, your saved rig and your comparison list stay in this browser. The store has no accounts, no ads and no trackers. If you email us, we use your message to answer you and for nothing else. Clear this site&apos;s data in your browser to erase everything it has saved.</p></section>
+            <p className="prose mt-2">Your cart, your saved rig, your comparison list and what you enter in the free tools stay in this browser. To fetch a forecast, a tool sends the place you chose, but not your name or your notes. The store has no accounts, no ads and no trackers. If you email us, we use your message to answer you and for nothing else. Clear this site&apos;s data in your browser to erase everything it has saved.</p></section>
         </div>
       </div>
     </div>
