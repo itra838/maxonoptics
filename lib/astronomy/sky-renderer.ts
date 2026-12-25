@@ -20,7 +20,7 @@
 import type { RotationMatrix } from 'astronomy-engine'
 import { faintStars, patchesFor } from '@/lib/sky-planner/faint-stars'
 import { BODY_PHOTO, RING_PHOTO } from './body-photos'
-import { CUTOUT, ObjectPhotos } from './object-photo'
+import { cutoutField, ObjectPhotos } from './object-photo'
 import { SATURN_RING_RATIO, type SolarView } from './framing'
 import { altAzToHor, eqjVector, horToAltAz, rotate, type Vec3 } from './ephemeris'
 import { CONSTELLATIONS, STARS } from './star-catalog'
@@ -679,15 +679,18 @@ export class SkyRenderer {
         if (selected) this.point(p[0], p[1], 2, binOf(0.4), vis)
         continue
       }
-      if (covered.some(([x, y, r]) => Math.hypot(p[0] - x, p[1] - y) < r)) continue
+      const inside = covered.some(([x, y, r]) => Math.hypot(p[0] - x, p[1] - y) < r)
+      if (inside && !selected) continue
       const rnd = mulberry32(seedOf(tg.id))
       const north = tg.ra != null && tg.dec != null ? this.northAngle({ ra: tg.ra, dec: tg.dec }, s, b) : -Math.PI / 2
       const rot = tg.pa != null || tg.sizeArcmin[0] !== tg.sizeArcmin[1] ? longAxis(north, tg.pa) : (rnd() - 0.5) * Math.PI
 
-      const photo = real >= PHOTO_FROM && tg.ra != null && tg.dec != null ? this.objectPhotos.get(tg.id, tg.ra, tg.dec, tg.sizeArcmin[0] / 60, tg.type) : null
+      const photo = real >= PHOTO_FROM && tg.ra != null && tg.dec != null ? this.objectPhotos.get(tg.id, tg.ra, tg.dec, tg.sizeArcmin[0] / 60, tg.type, tg.mag) : null
       if (photo) {
-        const half = real * CUTOUT
+        const half = (cutoutField(tg.sizeArcmin[0] / 60) / 2) * pxPerDeg
         ctx.save()
+        // The chosen object's own, sharper picture shows through the wide one it is part of, without adding up to a glare.
+        if (inside) ctx.globalCompositeOperation = 'lighten'
         ctx.globalAlpha = Math.min(1, vis)
         ctx.translate(p[0], p[1])
         ctx.rotate(north + Math.PI / 2)
@@ -696,6 +699,7 @@ export class SkyRenderer {
         covered.push([p[0], p[1], real * 1.1])
         continue
       }
+      if (inside) continue
       if (tg.type === 'dark-nebula') {
         // Dust shows as a patch with no stars, not as a glow.
         ctx.save()
@@ -1046,7 +1050,8 @@ export class SkyRenderer {
       if (occl < 0.05) continue
       const color = PLANET_COLOR[pl.name] ?? ([255, 248, 230] as RGB)
       const diskR = (pl.view.diameterArcsec / 2) * pxPerArcsec
-      const seen = clamp((plLimit - pl.view.mag) / 1.5, 0, 1)
+      // A chosen planet is always shown, as a telescope would, even when the eye alone could not see it.
+      const seen = Math.max(clamp((plLimit - pl.view.mag) / 1.5, 0, 1), pl.id === s.selectedId ? 0.9 : 0)
       if (seen <= 0.02) {
         // Too faint to see from here (e.g. Neptune by eye): mark where it is, draw nothing.
         this.hits.push({ id: pl.id, x: p[0], y: p[1], r: 12 })

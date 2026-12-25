@@ -50,18 +50,23 @@ export const surveysAt = (decDeg: number): SurveyKey[] =>
 const CRISP = new Set(["open-cluster", "globular", "planetary", "double-star", "planet", "moon"]);
 
 /**
- * The survey to open with: Pan-STARRS where it is as good or better (stars, clusters, planetary
- * nebulae and small galaxies in small frames), DSS2 for large glowing things, wide fields and the far south.
+ * The survey to open with: Pan-STARRS where it is as good or better (planetary nebulae, and close-ups of
+ * stars, small clusters and small galaxies), DSS2 for large glowing things, wide fields and the far south.
+ * Pan-STARRS overloads on bright points: small planetary nebulae and double stars then come out as
+ * black and orange blots, so those get DSS2, where they are simply white.
  */
 export function defaultSurvey(
   decDeg: number,
-  target: { type?: string | null; sizeDeg: number; frameDeg: number },
+  target: { type?: string | null; sizeDeg: number; frameDeg: number; mag?: number | null },
 ): SurveyKey {
   const north = decDeg >= SURVEYS.panstarrs.minDec + 1;
   if (!DSS2_ON) return north ? "panstarrs" : "twomass";
-  const { type, sizeDeg, frameDeg } = target;
+  const { type, sizeDeg, frameDeg, mag } = target;
+  const bright = mag != null && ((type === "planetary" && mag < 10.7 && sizeDeg < 1 / 60) || (type === "double-star" && mag < 12));
   const crisp = !type || CRISP.has(type) ? sizeDeg <= 1 : type === "galaxy" && sizeDeg <= 0.1;
-  return north && frameDeg <= 3 && crisp ? "panstarrs" : "dss";
+  // Seen from further out, Pan-STARRS turns every faint star into bright grain and a cluster drowns in it.
+  const near = frameDeg <= (type === "planetary" ? 3 : 0.3);
+  return north && near && crisp && !bright ? "panstarrs" : "dss";
 }
 
 /* Minimal typings for the parts of the Aladin Lite v3 API we use. */

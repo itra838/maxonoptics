@@ -10,7 +10,7 @@ import { Expand, Grid2x2, Loader2, Minus, Plus, RotateCw, Scan, Shrink, Tag, Und
 import { DEEP_SKY } from '@/lib/astronomy/catalog'
 import { BODY_PHOTO, RING_PHOTO_HD } from '@/lib/astronomy/body-photos'
 import { BODY_RADIUS_KM, fmtAngle, SATURN_RING_RATIO, type Panel, type SolarView } from '@/lib/astronomy/framing'
-import { CUTOUT, ObjectPhotos } from '@/lib/astronomy/object-photo'
+import { cutoutField, ObjectPhotos } from '@/lib/astronomy/object-photo'
 import { loadedNgcTargets } from '@/lib/astronomy/openngc'
 import type { TargetType } from '@/lib/astronomy/types'
 import type { Poly } from '@/lib/astronomy/sky-index'
@@ -97,6 +97,7 @@ export function FramingView({
   extent,
   shape,
   type,
+  mag,
   lines,
   frame,
   frameLabel,
@@ -120,6 +121,8 @@ export function FramingView({
   shape?: { maj: number; min: number; pa: number } | null
   /** catalogue type, for the symbol on the star chart */
   type?: TargetType | null
+  /** magnitude where known: very bright small things need another survey */
+  mag?: number | null
   lines?: readonly Poly[]
   frame: { w: number; h: number; circular: boolean }
   frameLabel: string
@@ -312,11 +315,12 @@ export function FramingView({
           g.stroke()
         }
         // The target itself: its survey picture once it is big enough, under the symbol for its kind.
-        if (target && !body && big > 0 && !lines?.length && big * D * P.k > 44 && inside(target, big * D * P.k)) {
+        // (Double stars stay star dots: the surveys only show them as one burned-out blot.)
+        if (target && !body && big > 0 && !lines?.length && type !== 'double-star' && big * D * P.k > 12 && inside(target, big * D * P.k)) {
           pictures.current ??= new ObjectPhotos(() => paint.current())
-          const pic = pictures.current.get(`${raDeg},${decDeg}`, raDeg / 15, decDeg, big, type ?? null)
+          const pic = pictures.current.get(`${raDeg},${decDeg}`, raDeg / 15, decDeg, big, type ?? null, mag)
           if (pic) {
-            const half = (big / 2) * D * P.k * CUTOUT
+            const half = (cutoutField(big) / 2) * D * P.k
             const up = P.at(raDeg, Math.min(90, decDeg + Math.min(0.2, c.span / 20)))
             const mid = P.at(raDeg, decDeg)
             g.save()
@@ -422,11 +426,17 @@ export function FramingView({
       // The frame, or the mosaic's panels.
       const extentPx = big * D * P.k
       if (targetRing && extentPx > 6 && (photo || glows)) {
-        t.strokeStyle = 'rgba(255,255,255,0.55)'
-        t.lineWidth = 1
+        // A dark edge under the line keeps it visible in front of crowded stars.
+        t.strokeStyle = 'rgba(4,7,16,0.6)'
+        t.lineWidth = 4
         trace(targetRing)
         t.stroke()
+        t.strokeStyle = 'rgba(255,255,255,0.8)'
+        t.lineWidth = 1.5
+        t.stroke()
       }
+      // Too small for a ring: point it out among the stars of the photo.
+      if (photo && target && !body && !lines?.length && extentPx < 14) drawSymbol(t, target, () => 7, null, { maj: 1, min: 1, pa: 0 }, 1, true)
       if (mosaic) {
         panels!.forEach((p, i) => {
           t.strokeStyle = 'rgba(150,182,255,0.9)'
@@ -556,7 +566,7 @@ export function FramingView({
       setHud((p) => (p && (Object.keys(next) as (keyof Hud)[]).every((k) => p[k] === next[k]) ? p : next))
     }
     redraw()
-  }, [big, body, corners, decDeg, extent, frame, grid, lines, load, mosaic, name, names, orient, others, panels, phone, photo, raDeg, redraw, shape, targetRing, type])
+  }, [big, body, corners, decDeg, extent, frame, grid, lines, load, mag, mosaic, name, names, orient, others, panels, phone, photo, raDeg, redraw, shape, targetRing, type])
 
   // ── Size ───────────────────────────────────────────────────────────────────────────────────
   const spanRef = useRef(spanFor)

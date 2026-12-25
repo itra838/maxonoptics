@@ -53,10 +53,16 @@ describe('which sky survey a target opens with', () => {
   it('uses DSS2 only where Pan-STARRS is worse or has no pictures', () => {
     expect(pick(41, 'galaxy', 3)).toBe('dss')
     expect(pick(-5, 'emission', 1)).toBe('dss')
-    expect(pick(61, 'open-cluster', 0.2)).toBe('panstarrs')
+    // A cluster in a wide frame drowned in Pan-STARRS's grain of faint stars (M52); close up it is sharper.
+    expect(pick(61, 'open-cluster', 0.2)).toBe('dss')
+    expect(pick(61, 'open-cluster', 0.05, 0.1)).toBe('panstarrs')
     expect(pick(33, 'planetary', 0.03)).toBe('panstarrs')
-    expect(pick(20, 'galaxy', 0.05)).toBe('panstarrs')
+    expect(pick(20, 'galaxy', 0.05, 0.1)).toBe('panstarrs')
+    expect(pick(20, 'galaxy', 0.05)).toBe('dss')
     expect(pick(-47, 'globular', 0.6)).toBe('dss')
+    // Too bright for Pan-STARRS: the Cat's Eye and Albireo came out as orange and black blots.
+    expect(defaultSurvey(66, { type: 'planetary', sizeDeg: 0.4 / 60, frameDeg: 1.5, mag: 8.1 })).toBe('dss')
+    expect(defaultSurvey(28, { type: 'double-star', sizeDeg: 0.01, frameDeg: 1.5, mag: 3.1 })).toBe('dss')
   })
   it('asks for a cutout that covers the object and names the chosen survey', () => {
     const u = new URL(cutoutUrl(0.712, 41.27, 3, 'galaxy'))

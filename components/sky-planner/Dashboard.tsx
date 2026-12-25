@@ -280,11 +280,14 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
     [model, hardware, selected],
   )
 
-  // Zoom so the instrument frame fills about a third of the view.
+  // Zoom so the instrument frame fills about a third of the view, and closer in on a small object:
+  // at the frame's scale a planetary nebula or a far galaxy is only a dot in a ring.
   const fovFor = (t: ScoredTarget) => {
+    const size = t.sizeArcmin[0] / 60
+    if (t.type === 'planet') return size * 7
     const frame = model.scene.frame ? Math.max(model.scene.frame.w, model.scene.frame.h) * 3 : 0
-    const object = (t.sizeArcmin[0] / 60) * 2.5
-    return Math.max(t.type === 'planet' ? 1.2 : 2, Math.min(60, Math.max(frame, object, t.type === 'moon' ? 2 : 0)))
+    const wide = Math.max(frame, size * 2.5, 2)
+    return t.type === 'moon' || t.type === 'double-star' ? wide : Math.max(0.5, Math.min(60, wide, size * 7))
   }
   const pick = (t: ScoredTarget) => {
     setSelectedId(t.id)

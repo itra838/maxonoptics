@@ -26,13 +26,14 @@ export function bestEveningMonth(raHours: number): string {
   return MONTHS[Math.min(11, Math.floor(day / 30.44))]
 }
 
-export function imagingDifficulty(t: Pick<ScoredTarget, 'type' | 'mag' | 'sizeArcmin' | 'id'>): Grade {
+export function imagingDifficulty(t: Pick<ScoredTarget, 'type' | 'mag' | 'magKnown' | 'sizeArcmin' | 'id'>): Grade {
   if (t.type === 'moon') return { level: 1, label: 'Easy', note: 'Bright and large: any camera, even a phone held to the eyepiece, captures it.' }
   if (t.type === 'planet') {
     if (t.id === 'uranus' || t.id === 'neptune') return { level: 4, label: 'Hard', note: 'A tiny disk a few arcseconds across: long focal length, a planetary camera and steady air.' }
     if (t.id === 'mercury') return { level: 4, label: 'Hard', note: 'Always low in twilight, through thick, turbulent air near the horizon.' }
     return { level: 3, label: 'Moderate', note: 'Small but bright: record video with a planetary camera and stack the sharpest frames.' }
   }
+  if (t.type === 'double-star' && (t.magKnown === false || t.mag > 9)) return { level: 3, label: 'Challenging', note: 'A faint, close pair: long focal length, steady air and good tracking to split it.' }
   if (t.type === 'double-star') return { level: 1, label: 'Easy', note: 'Bright stars: short exposures on almost any setup split them.' }
   const area = Math.max(0.01, t.sizeArcmin[0] * t.sizeArcmin[1])
   const surface = t.mag + 2.5 * Math.log10(area) // ≈ mag per arcmin²

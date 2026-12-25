@@ -52,6 +52,7 @@ import {
   surveysAt,
   type SurveyKey,
 } from "@/lib/sky-planner/aladin";
+import { cutoutField } from "@/lib/astronomy/object-photo";
 import { FramingView, type FramingHandle, type Orientation } from "./FramingView";
 import { AltitudeChart, BestMonthsChart, MONTH_NAMES } from "./PlannerCharts";
 
@@ -165,6 +166,7 @@ export function TargetPlanner({
     defaultSurvey(dec ?? 0, {
       type: subject.type,
       sizeDeg: big,
+      mag: subject.mag,
       frameDeg: Math.max(frame.w, frame.h),
     }),
   );
@@ -317,15 +319,23 @@ export function TargetPlanner({
       `The Moon is only ${Math.round(moonNear.sep)}° away at its best time and ${Math.round(moonNear.illum * 100)}% lit, so expect a bright sky around it.`,
     );
   const [copied, setCopied] = useState(false);
+  /** shown to copy by hand where the browser doesn't allow it */
+  const [copyText, setCopyText] = useState<string | null>(null);
   const copyCoords = () => {
     if (ra == null || dec == null) return;
     const text = `${subject.name}  RA ${fmtRa(ra)}  Dec ${fmtDec(dec)} (J2000${body ? `, at ${formatTime(viewingTime, tz)}` : ""})${frame.circular ? "" : `  PA ${pa}°`}`;
-    void navigator.clipboard?.writeText(text).then(
+    const byHand = () => {
+      setCopied(false);
+      setCopyText(text);
+    };
+    if (!navigator.clipboard) return byHand();
+    void navigator.clipboard.writeText(text).then(
       () => {
+        setCopyText(null);
         setCopied(true);
         setTimeout(() => setCopied(false), 1600);
       },
-      () => setCopied(false),
+      byHand,
     );
   };
 
@@ -374,6 +384,7 @@ export function TargetPlanner({
                 extent={extent}
                 shape={subject.shape}
                 type={subject.type}
+                mag={subject.mag}
                 lines={subject.lines}
                 frame={frame}
                 frameLabel={frameLabel}
@@ -394,7 +405,7 @@ export function TargetPlanner({
                   : ""}
                 {view === "photo"
                   ? `Sky photo: ${SURVEYS[survey].credit}, via CDS Aladin Lite v${ALADIN_VERSION}.`
-                  : `Star chart: real stars to magnitude 11 (Hipparcos and Tycho-2). The object itself is a survey photo (${SURVEYS[defaultSurvey(dec, { type: subject.type, sizeDeg: big, frameDeg: big * 1.7 })].credit}, via CDS), or a symbol while it is small.`}
+                  : `Star chart: real stars to magnitude 11 (Hipparcos and Tycho-2). The object itself is a survey photo (${SURVEYS[defaultSurvey(dec, { type: subject.type, sizeDeg: big, frameDeg: cutoutField(big), mag: subject.mag })].credit}, via CDS), or a symbol while it is small.`}
               </p>
               {tooBig && (
                 <p role="status" className="mt-2 rounded-lg border border-[color-mix(in_srgb,var(--sp-warn)_40%,transparent)] bg-[color-mix(in_srgb,var(--sp-warn)_8%,transparent)] px-3 py-2 text-[12.5px] text-[var(--sp-text-2)]">
@@ -745,6 +756,11 @@ export function TargetPlanner({
                 </span>
               )}
             </button>
+          )}
+          {copyText && (
+            <p className="mt-2 text-[12px] text-pretty text-[var(--sp-text-2)]" role="status">
+              Your browser didn’t allow copying. Select and copy this: <span className="font-mono select-all">{copyText}</span>
+            </p>
           )}
         </div>
       </div>

@@ -5,15 +5,21 @@ import { defaultSurvey, SURVEYS } from '@/lib/sky-planner/aladin'
 
 /** Side of the cutout, as a multiple of the object's longest side. */
 export const CUTOUT = 1.7
+/** Smallest field worth asking for, degrees: closer in, the surveys only show a blur. */
+const MIN_FIELD = 2.5 / 60
+/** Field of an object's picture across its shorter side, degrees. */
+export const cutoutField = (sizeDeg: number) => Math.max(MIN_FIELD, sizeDeg * CUTOUT)
 const PIXELS = 480
 const AT_ONCE = 3
 const KEEP = 60
 
 /** The picture's address and the credit that has to be shown with it. */
-export function cutout(raHours: number, decDeg: number, sizeDeg: number, type: string | null): { url: string; credit: string } {
-  const fov = sizeDeg * CUTOUT
-  const survey = SURVEYS[defaultSurvey(decDeg, { type, sizeDeg, frameDeg: fov })]
-  const q = new URLSearchParams({ hips: survey.id, width: String(PIXELS), height: String(PIXELS), fov: fov.toFixed(5), projection: 'TAN', coordsys: 'icrs', ra: (raHours * 15).toFixed(5), dec: decDeg.toFixed(5), format: 'jpg' })
+export function cutout(raHours: number, decDeg: number, sizeDeg: number, type: string | null, mag?: number | null, [w, h]: readonly [number, number] = [PIXELS, PIXELS]): { url: string; credit: string } {
+  const side = cutoutField(sizeDeg)
+  const survey = SURVEYS[defaultSurvey(decDeg, { type, sizeDeg, frameDeg: side, mag })]
+  // The service takes the field across the longer side.
+  const fov = (side * Math.max(w, h)) / Math.min(w, h)
+  const q = new URLSearchParams({ hips: survey.id, width: String(w), height: String(h), fov: fov.toFixed(5), projection: 'TAN', coordsys: 'icrs', ra: (raHours * 15).toFixed(5), dec: decDeg.toFixed(5), format: 'jpg' })
   return { url: `https://alasky.cds.unistra.fr/hips-image-services/hips2fits?${q}`, credit: `${survey.credit}, via CDS` }
 }
 export const cutoutUrl = (...of: Parameters<typeof cutout>) => cutout(...of).url
@@ -28,7 +34,7 @@ export class ObjectPhotos {
   constructor(private onLoad: () => void) {}
 
   /** The object's picture, or null while it is on its way (or can't be had). */
-  get(id: string, raHours: number, decDeg: number, sizeDeg: number, type: string | null): HTMLCanvasElement | null {
+  get(id: string, raHours: number, decDeg: number, sizeDeg: number, type: string | null, mag?: number | null): HTMLCanvasElement | null {
     const e = this.all.get(id)
     if (e) {
       // Most recently used last, so the oldest is dropped first.
@@ -37,7 +43,7 @@ export class ObjectPhotos {
       return e.canvas
     }
     this.all.set(id, { canvas: null, state: 'waiting' })
-    this.queue.push({ id, url: cutoutUrl(raHours, decDeg, sizeDeg, type) })
+    this.queue.push({ id, url: cutoutUrl(raHours, decDeg, sizeDeg, type, mag) })
     this.next()
     return null
   }

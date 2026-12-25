@@ -139,6 +139,12 @@ const LABEL_DIFFERS: Partial<Record<NgcKind, true>> = {
   association: true,
 }
 
+/**
+ * Field to assume, in arcminutes, where the catalogue gives no size: wide enough to take the object
+ * in. It is only used to aim pictures and views, and is never shown as the object's size.
+ */
+const ASSUMED: Partial<Record<DsoType, number>> = { 'open-cluster': 6, emission: 4, nebula: 4, snr: 15, 'double-star': 0.1 }
+
 const squash = (x: string) => x.replace(/\s+/g, '')
 
 /**
@@ -152,7 +158,7 @@ export function ngcTargets(list: readonly NgcObject[], curatedIds: readonly stri
   for (const o of list) {
     if (curated.has(squash(o.name)) || o.other.some((x) => curated.has(squash(x)))) continue
     const type = NGC_TARGET_TYPE[o.kind] ?? 'nebula'
-    const maj = o.maj ?? (type === 'double-star' ? 0.1 : 1)
+    const maj = o.maj ?? ASSUMED[type] ?? 1
     out.push({
       id: ngcId(o),
       name: ngcDisplay(o),
@@ -162,6 +168,7 @@ export function ngcTargets(list: readonly NgcObject[], curatedIds: readonly stri
       mag: o.mag ?? (type === 'double-star' ? 9 : 14),
       magKnown: o.mag != null,
       size: [maj, o.min ?? maj],
+      ...(o.maj == null ? { sizeKnown: false } : {}),
       constellation: o.con,
       ...(o.pa != null && o.maj && o.min && o.maj / o.min > 1.15 ? { pa: o.pa } : {}),
       ...(LABEL_DIFFERS[o.kind] ? { label: NGC_LABEL[o.kind] } : {}),

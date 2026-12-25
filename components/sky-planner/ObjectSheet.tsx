@@ -25,12 +25,16 @@ import {
   type Grade,
   type VisibilityContext,
 } from "@/lib/astronomy/insights";
+import { aboutTarget } from "@/lib/astronomy/about";
 import type { ScoredTarget } from "@/lib/astronomy/scoring";
 import { CONSTELLATION_FACTS } from "@/lib/astronomy/sky-index";
+import { ObjectPicture } from "./ObjectPicture";
 
 type Load =
   | { state: "loading" }
   | { state: "ok"; info: ObjectInfo }
+  /** no article about it: common for the fainter catalogue objects */
+  | { state: "none" }
   | { state: "error"; message: string };
 
 function GradeChip({
@@ -103,6 +107,10 @@ export function ObjectSheet({
     fetch(`/api/object-info?id=${encodeURIComponent(target.id)}`)
       .then(async (r) => {
         const j = (await r.json()) as ObjectInfo & { error?: string };
+        if (r.status === 404) {
+          if (!stale) setLoad({ state: "none" });
+          return;
+        }
         if (!r.ok || j.error) throw new Error(j.error ?? `HTTP ${r.status}`);
         if (!stale) setLoad({ state: "ok", info: j });
       })
@@ -159,21 +167,8 @@ export function ObjectSheet({
               />
             </div>
           </div>
-        ) : info?.image ? (
-          <Image
-            src={info.image.src}
-            alt={`${target.name}, from Wikipedia`}
-            fill
-            sizes="440px"
-            className="object-cover"
-            priority
-          />
-        ) : load.state === "loading" ? (
-          <div className="sp-skeleton absolute inset-0" />
         ) : (
-          <div className="absolute inset-0 grid items-end justify-items-center pb-5 text-[12px] sm:place-items-center sm:pb-0 text-[var(--sp-text-3)]">
-            No image available
-          </div>
+          <ObjectPicture target={target} wiki={info?.image ?? null} loading={load.state === "loading"} />
         )}
         <div
           className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/55 to-transparent"
@@ -252,7 +247,7 @@ export function ObjectSheet({
             : ""}
         </p>
 
-        <div className="mt-3 min-h-[84px] text-[13.5px] leading-relaxed text-[var(--sp-text-2)]">
+        <div className="mt-3 min-h-[60px] text-[13.5px] leading-relaxed text-[var(--sp-text-2)]">
           {load.state === "loading" && (
             <div className="space-y-2" aria-busy="true">
               <div className="sp-skeleton h-3 w-full rounded" />
@@ -261,6 +256,7 @@ export function ObjectSheet({
             </div>
           )}
           {info && <p className="line-clamp-6">{info.extract}</p>}
+          {load.state === "none" && <p>{aboutTarget(target)}</p>}
           {load.state === "error" && (
             <p className="flex items-center gap-2">
               Couldn’t load the Wikipedia summary ({load.message}).

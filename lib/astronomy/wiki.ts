@@ -41,6 +41,30 @@ export function wikiTitlesFor(id: string): string[] {
   return o.name !== o.id ? [o.name, o.id] : [o.id]
 }
 
+/** A map, chart, drawing or negative rather than a photo of the object, going by the file's name. */
+const NOT_A_PHOTO = /\.svg|\.gif|invert|(^|[_\W])(map|chart|diagram|sketch|annotated|locat\w*|iau)(?=[_\W]|$)/i
+
+/** Objects whose article opens with a photo of another part of the sky. */
+const OTHER_PART = new Set(['NGC 6992', 'ngc:NGC 6992', 'ngc:NGC 6995', 'ngc:NGC 6974', 'ngc:NGC 6979', 'ngc:IC 1340'])
+
+/**
+ * Whether an article's lead picture shows this very object as a photo. Constellations and star
+ * patterns are the exception: for those a map is the right picture.
+ */
+export function wikiPhotoFits(id: string, file: string, title: string): boolean {
+  if (id.startsWith('con:') || id.startsWith('ast:') || id.startsWith('star:')) return true
+  let name = file
+  try {
+    name = decodeURIComponent(file)
+  } catch {
+    // keep the encoded name
+  }
+  if (NOT_A_PHOTO.test(name.split('/').pop() ?? '') || OTHER_PART.has(id)) return false
+  // A redirect to a neighbour's own article ("NGC 3584" to "NGC 3576") brings the neighbour's photo.
+  if (id.startsWith('ngc:') && /^(NGC|IC) \d/.test(title)) return new RegExp(`\\D${id.replace(/^\D+/, '')}(?!\\d)`).test(` ${title}`)
+  return true
+}
+
 /**
  * Words the article summary must contain to be accepted, so a redirect that lands on an unrelated
  * page (a band, a TV episode) is never shown as the object's description.

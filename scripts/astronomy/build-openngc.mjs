@@ -71,6 +71,9 @@ for (const r of [...rows('NGC.csv'), ...rows('addendum.csv')]) {
     cross.join('|'),
   ])
 }
+// The database gives the Coalsack no size: it covers nearly 7° × 5° (en.wikipedia.org/wiki/Coalsack_Nebula).
+const coalsack = out.find((o) => o[0] === 'C 99')
+if (coalsack && coalsack[5] == null) [coalsack[5], coalsack[6]] = [400, 300]
 out.sort((a, b) => (a[4] ?? 99) - (b[4] ?? 99))
 
 mkdirSync('public/data', { recursive: true })

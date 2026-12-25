@@ -5,109 +5,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RotationMatrix } from 'astronomy-engine'
 import { Search, X } from 'lucide-react'
-import { DEEP_SKY, TYPE_LABEL } from '@/lib/astronomy/catalog'
 import { eqjVector, horToAltAz, rotate } from '@/lib/astronomy/ephemeris'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
 import { coordId, formatCoords, parseCoords } from '@/lib/astronomy/coords'
-import { loadOpenNgc, NGC_LABEL, ngcDisplay, ngcId, type NgcObject } from '@/lib/astronomy/openngc'
-import { ASTERISMS, CONSTELLATION_FACTS, bayerSpelled, figureSpan, starFacts } from '@/lib/astronomy/sky-index'
-import { STARS } from '@/lib/astronomy/star-catalog'
-
-type Kind = 'solar' | 'deep' | 'star' | 'con' | 'ast' | 'coord'
-interface Entry {
-  id: string
-  name: string
-  detail: string
-  kind: Kind
-  ra: number
-  dec: number
-  /** brightness, lower first, for ordering */
-  mag: number
-  /** normalised search text */
-  text: string
-}
-
-const GREEK_RE = /[αβγδεζηθικλμνξοπρστυφχψω]/g
-export function normalise(s: string): string {
-  return s
-    .replace(GREEK_RE, (g) => ` ${bayerSpelled(g)?.toLowerCase() ?? g} `)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[¹²³⁴⁵⁶⁷⁸⁹⁰]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-}
-
-function buildStatic(): Entry[] {
-  const out: Entry[] = []
-  for (const c of CONSTELLATION_FACTS.values()) {
-    const span = figureSpan(c.lines)
-    out.push({ id: `con:${c.id}`, name: c.name, detail: `Constellation · ${c.id}`, kind: 'con', ra: span.ra, dec: span.dec, mag: 0, text: normalise(`${c.name} ${c.id} ${c.genitive}`) })
-  }
-  for (const a of ASTERISMS) {
-    const span = figureSpan(a.lines)
-    const cons = a.cons.map((c) => CONSTELLATION_FACTS.get(c)?.name ?? c)
-    out.push({ id: `ast:${a.id}`, name: a.name, detail: `Star pattern · ${cons.slice(0, 3).join(', ')}`, kind: 'ast', ra: span.ra, dec: span.dec, mag: 0, text: normalise(`${a.name} asterism ${cons.join(' ')}`) })
-  }
-  for (const d of DEEP_SKY) {
-    const con = CONSTELLATION_FACTS.get(d.constellation)?.name ?? d.constellation
-    out.push({
-      id: d.id,
-      name: d.name !== d.id ? d.name : d.id,
-      detail: `${TYPE_LABEL[d.type] ?? 'Deep sky'}${d.name !== d.id ? ` · ${d.id}` : ''} · ${con}`,
-      kind: 'deep',
-      ra: d.ra,
-      dec: d.dec,
-      mag: d.mag,
-      text: normalise(`${d.name} ${d.id} ${d.id.replace(/^M(\d+)$/, 'messier $1')} ${TYPE_LABEL[d.type] ?? ''} ${con}`),
-    })
-  }
-  for (const s of STARS) {
-    if (!s.hip) continue
-    const f = starFacts(s.hip)
-    if (!f || (!f.properName && !f.bayer && !f.flamsteed)) continue
-    const abbr = f.con ?? ''
-    const bayerShort = f.bayer ? `${f.bayer.split(' ')[0]} ${abbr}` : ''
-    out.push({
-      id: `star:${s.hip}`,
-      name: f.display,
-      detail: `Star · mag ${s.mag.toFixed(1)}${f.properName && f.bayer ? ` · ${f.bayer}` : ''}`,
-      kind: 'star',
-      ra: s.ra,
-      dec: s.dec,
-      mag: s.mag,
-      text: normalise(`${f.properName ?? ''} ${f.bayer ?? ''} ${bayerShort} ${f.flamsteed ?? ''} ${f.flamsteed ? `${f.flamsteed.split(' ')[0]} ${abbr}` : ''} hip ${s.hip} ${f.hd ? `hd ${f.hd}` : ''}`),
-    })
-  }
-  return out
-}
+import { loadOpenNgc } from '@/lib/astronomy/openngc'
+import { buildNgc, buildStatic, normalise, searchSky, withNames, type Entry, type Kind } from '@/lib/astronomy/sky-search'
 
 let STATIC: Entry[] | null = null
 let NGC_ENTRIES: Entry[] | null = null
-
-/** OpenNGC objects that aren't already curated targets (matched by designation or Messier number). */
-function buildNgc(list: readonly NgcObject[]): Entry[] {
-  const key = (x: string) => x.replace(/\s+/g, '')
-  const curated = new Set(DEEP_SKY.map((d) => key(d.id)))
-  const out: Entry[] = []
-  for (const o of list) {
-    if (curated.has(key(o.name)) || o.other.some((x) => curated.has(key(x)))) continue
-    const con = CONSTELLATION_FACTS.get(o.con)?.name ?? o.con
-    const display = ngcDisplay(o)
-    out.push({
-      id: ngcId(o),
-      name: display,
-      detail: `${NGC_LABEL[o.kind]}${display !== o.name ? ` · ${o.name}` : ''}${o.mag != null ? ` · mag ${o.mag.toFixed(1)}` : ''} · ${con}`,
-      kind: 'deep',
-      ra: o.ra,
-      dec: o.dec,
-      mag: o.mag ?? 99,
-      text: normalise(`${o.name} ${key(o.name)} ${o.common.join(' ')} ${o.other.join(' ')} ${o.other.map(key).join(' ')} ${NGC_LABEL[o.kind]} ${con}`),
-    })
-  }
-  return out
-}
 
 const TABS: { key: Kind | 'all'; label: string }[] = [
   { key: 'con', label: 'Constellations' },
@@ -116,23 +21,6 @@ const TABS: { key: Kind | 'all'; label: string }[] = [
   { key: 'deep', label: 'Deep sky' },
   { key: 'solar', label: 'Planets' },
 ]
-
-function score(e: Entry, q: string, tokens: string[]): number {
-  const name = normalise(e.name)
-  if (name === q) return 0
-  if (name.startsWith(q)) return 1
-  // Every word typed must match: a whole word scores best, then the start of a word, then (for 3+
-  // letters) anywhere inside one, so "alpha ori" finds α Orionis before α Canis Majoris.
-  const words = e.text.split(' ')
-  let total = 2
-  for (const t of tokens) {
-    if (words.includes(t)) continue
-    if (words.some((w) => w.startsWith(t))) total += 0.4
-    else if (t.length >= 3 && e.text.includes(t)) total += 1.2
-    else return Infinity
-  }
-  return total + (e.kind === 'star' ? 0.1 : 0)
-}
 
 export function SkySearch({
   targets,
@@ -173,7 +61,11 @@ export function SkySearch({
     let stale = false
     loadOpenNgc().then(
       (list) => {
-        NGC_ENTRIES ??= buildNgc(list)
+        if (!NGC_ENTRIES) {
+          const { entries, also } = buildNgc(list)
+          STATIC = withNames(STATIC ?? buildStatic(), also)
+          NGC_ENTRIES = entries
+        }
         if (!stale) setNgc(NGC_ENTRIES)
       },
       () => {
@@ -202,12 +94,7 @@ export function SkySearch({
     const q = normalise(query)
     let list: Entry[]
     if (q) {
-      const tokens = q.split(' ')
-      list = all
-        .map((e) => ({ e, s: score(e, q, tokens) }))
-        .filter((x) => x.s < Infinity)
-        .sort((a, b) => a.s - b.s || a.e.mag - b.e.mag)
-        .map((x) => x.e)
+      list = searchSky(all, query)
     } else {
       // Browsing deep sky lists the curated targets and NGC/IC objects to mag 9; typing searches all.
       list = all.filter((e) => e.kind === tab && (tab !== 'star' || e.name.charCodeAt(0) > 64) && (tab !== 'deep' || !e.id.startsWith('ngc:') || e.mag <= 9))

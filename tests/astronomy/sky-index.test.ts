@@ -13,7 +13,7 @@ import {
   temperatureFromBV,
 } from '@/lib/astronomy/sky-index'
 import { wikiMustMatch, wikiTitlesFor } from '@/lib/astronomy/wiki'
-import { normalise } from '@/components/sky-planner/SkySearch'
+import { normalise } from '@/lib/astronomy/sky-search'
 
 describe('star facts', () => {
   it('names Betelgeuse with its catalogue designations', () => {

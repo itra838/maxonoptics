@@ -34,6 +34,8 @@ export interface DeepSkyObject {
   /** "ngc": from the full OpenNGC list rather than the curated showpieces; mag null = not catalogued */
   source?: 'ngc'
   magKnown?: boolean
+  /** false when the catalogue lists no size (size is then only a field to aim at) */
+  sizeKnown?: boolean
   /** a Messier object from the full list: ranked with the showpieces */
   showpiece?: boolean
 }

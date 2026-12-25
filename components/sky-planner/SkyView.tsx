@@ -12,7 +12,8 @@ export interface SkyViewHandle {
 }
 
 const clampAlt = (a: number) => Math.max(-8, Math.min(89.5, a))
-const clampFov = (f: number) => Math.max(0.5, Math.min(100, f))
+/** Close enough for the disk of Neptune, 2.3 arcseconds across. */
+const clampFov = (f: number) => Math.max(0.02, Math.min(100, f))
 const wrap = (a: number) => ((a % 360) + 360) % 360
 
 export function SkyView({
@@ -271,7 +272,7 @@ export function SkyView({
         </div>
       )}
       <div className="sp-num pointer-events-none absolute bottom-3 left-3 rounded-md bg-[color-mix(in_srgb,var(--sp-bg)_70%,transparent)] px-2 py-1 text-[11px] text-[var(--sp-text-2)]">
-        {cardinal} {Math.round(readout.az)}° · Alt {Math.round(readout.alt)}° · FOV {readout.fov < 10 ? readout.fov.toFixed(1) : Math.round(readout.fov)}°
+        {cardinal} {Math.round(readout.az)}° · Alt {Math.round(readout.alt)}° · FOV {readout.fov < 1 ? `${(readout.fov * 60).toFixed(readout.fov < 0.17 ? 1 : 0)}′` : `${readout.fov < 10 ? readout.fov.toFixed(1) : Math.round(readout.fov)}°`}
       </div>
     </div>
   )

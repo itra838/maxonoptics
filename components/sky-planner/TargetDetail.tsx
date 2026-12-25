@@ -86,7 +86,7 @@ export function TargetDetail({
         <Stat label="Best tonight" value={target.maxAlt > 0 ? formatTime(target.bestTime, tz) : '—'} note={target.maxAlt > 0 ? `peaks ${Math.round(target.maxAlt)}°` : 'not up while dark'} />
         <Stat label="Score" value={`${target.score}/100`} note={target.type === 'moon' ? undefined : `Moon ${Math.round(target.moonSepDeg)}° away`} />
         <Stat label="Magnitude" value={target.magKnown === false ? 'n/a' : target.mag.toFixed(1).replace('-', '−')} />
-        <Stat label="Size" value={fmtSize(target.sizeArcmin[0])} />
+        <Stat label="Size" value={target.sizeKnown === false ? 'n/a' : fmtSize(target.sizeArcmin[0])} />
         <Stat label="Hours > 30°" value={`${target.hoursUp.toFixed(1)} h`} />
       </dl>
 
@@ -113,14 +113,14 @@ export function TargetDetail({
                 note={optics.sampling === 'well-sampled' ? 'Well sampled' : optics.sampling === 'oversampled' ? 'Oversampled' : 'Undersampled'}
               />
               <Stat label="Field" value={`${fmtDeg(optics.fovWidthDeg)}×${fmtDeg(optics.fovHeightDeg)}`} note={`f/${optics.focalRatio.toFixed(1)}`} />
-              <Stat label="Target fills" value={`${fill < 1 ? fill.toFixed(1) : Math.round(fill)}%`} note={fill > 100 ? 'Bigger than the frame' : fill < 10 ? 'Small in frame' : 'of frame'} />
+              <Stat label="Target fills" value={target.sizeKnown === false ? 'n/a' : `${fill < 1 ? fill.toFixed(1) : Math.round(fill)}%`} note={target.sizeKnown === false ? 'size not catalogued' : fill > 100 ? 'Bigger than the frame' : fill < 10 ? 'Small in frame' : 'of frame'} />
             </>
           )}
           {optics.kind === 'visual' && (
             <>
               <Stat label="Magnification" value={`${Math.round(optics.magnification)}×`} note={`max useful ${Math.round(optics.maxUsefulMag)}×`} />
               <Stat label="Exit pupil" value={`${optics.exitPupilMm.toFixed(1)} mm`} note={optics.exitPupilMm > 7 ? 'Wider than your pupil' : optics.exitPupilMm < 0.7 ? 'Dim, very high power' : undefined} />
-              <Stat label="True field" value={`${optics.trueFovDeg.toFixed(2)}°`} note={target.type === 'planet' ? undefined : fill > 100 ? 'object overflows' : `object fills ${Math.round(fill)}%`} />
+              <Stat label="True field" value={`${optics.trueFovDeg.toFixed(2)}°`} note={target.type === 'planet' || target.sizeKnown === false ? undefined : fill > 100 ? 'object overflows' : `object fills ${Math.round(fill)}%`} />
               <Stat label="Dawes limit" value={`${optics.dawesArcsec.toFixed(2)}″`} />
               <Stat label="Reach" value={`mag ${optics.limitingMag.toFixed(1)}`} note="dark-sky limit" />
             </>
