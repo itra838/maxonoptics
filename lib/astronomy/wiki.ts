@@ -13,6 +13,9 @@ const SOLAR_TITLES: Record<string, string> = {
   neptune: 'Neptune',
 }
 
+/** By catalogue number: the few satellites with an article of their own. */
+const SATELLITE_TITLES: Record<string, string> = { '25544': 'International Space Station', '48274': 'Tiangong space station', '20580': 'Hubble Space Telescope' }
+
 /** Candidate Wikipedia titles for a known target id, best first; empty for unknown ids (so the API is not an open proxy). */
 export function wikiTitlesFor(id: string): string[] {
   const [kind, key] = id.includes(':') ? id.split(':', 2) : ['', '']
@@ -26,6 +29,11 @@ export function wikiTitlesFor(id: string): string[] {
     const full: Record<string, string> = { B: 'Barnard', C: 'Caldwell', Mel: 'Melotte', Cr: 'Collinder' }
     return [`${full[m[1]] ?? m[1]} ${m[2]}`]
   }
+  // Comets and asteroids as JPL names them; the patterns keep this from proxying arbitrary titles.
+  if (kind === 'asteroid') return /^\d{1,6} [A-Z][a-z]{1,20}$/.test(key) ? [key] : []
+  if (kind === 'comet') return /^(\d{1,3}P\/|[CP]\/\d{4} [A-Z]{1,2}\d{1,3}(-[A-Z])? \()[A-Za-z0-9 -]{2,40}\)?$/.test(key) ? [...new Set([key, key.replace(/-(?=[A-Z])/g, '–')])] : []
+  if (kind === 'sat') return SATELLITE_TITLES[key] ? [SATELLITE_TITLES[key]] : []
+  if (id === 'sun') return ['Sun']
   if (kind === 'con') {
     const c = CONSTELLATION_FACTS.get(key)
     return c ? [`${c.name} (constellation)`, c.name] : []
@@ -74,6 +82,8 @@ export function wikiPhotoFits(id: string, file: string, title: string): boolean 
 export function wikiMustMatch(id: string): RegExp | null {
   if (id.startsWith('star:')) return /\bstars?\b|binary|variable/i
   if (id.startsWith('con:') || id.startsWith('ast:')) return /constellation|asterism/i
+  if (id.startsWith('asteroid:')) return /asteroid|minor planet|dwarf planet|planetoid/i
+  if (id.startsWith('comet:')) return /comet/i
   if (id.startsWith('ngc:')) return /galax|nebula|cluster|\bstars?\b|remnant|association/i
   return null
 }

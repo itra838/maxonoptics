@@ -1,24 +1,45 @@
 'use client'
 // Comets and bright asteroids for tonight, with estimated brightness, height, movement and framing.
 import { useMemo, useState } from 'react'
-import { Crosshair, Frame } from 'lucide-react'
+import { Crosshair, Frame, ListChecks, ListPlus } from 'lucide-react'
 import type { Observer } from 'astronomy-engine'
 import type { Horizon } from '@/lib/astronomy/horizon'
 import type { NightWindow } from '@/lib/astronomy/ephemeris'
 import { formatCoords } from '@/lib/astronomy/coords'
 import type { OpticsReadout } from '@/lib/astronomy/optics'
 import { brightNight } from '@/lib/astronomy/night-companion'
-import { bodiesTonight, bodyId } from '@/lib/astronomy/bodies-tonight'
+import { comaText, cometLook, tailHidden, tailText } from '@/lib/astronomy/comet-look'
+import { aboutBody } from '@/lib/astronomy/about-body'
+import { bodiesTonight, bodyId, type TonightBody } from '@/lib/astronomy/bodies-tonight'
 import type { SmallBodiesPayload } from '@/lib/astronomy/small-bodies'
 import { compassText } from '@/lib/astronomy/star-hop'
 import { formatDate, formatTime } from '@/lib/astronomy/time'
+import { asteroidLook, cometPhoto } from '@/lib/astronomy/small-body-photos'
+import { SmallBodyPicture } from './SmallBodyPicture'
 import { MiniSkyChart } from './MiniSkyChart'
 import { BrightNight, Choice, Note } from './FeatureSheet'
 
 /** Faintest worth listing for this gear. */
 export const reachOf = (o: OpticsReadout) => (o.kind === 'imaging' ? 15 : o.limitingMag)
 
-export function SmallBodies({ initial, data, window: w, obs, horizon, optics, tz, onFrame, onShow }: { initial?: string | null; data: SmallBodiesPayload | null | undefined; window: NightWindow; obs: Observer; horizon?: Horizon | null; optics: OpticsReadout; tz: string; /** open it in the planner, by id */ onFrame: (id: string) => void; onShow: (ra: number, dec: number) => void }) {
+function Look({ b, obs }: { b: TonightBody; obs: Observer }) {
+  if (b.body.kind !== 'comet') {
+    const rock = asteroidLook(b.body)
+    return rock && <SmallBodyPicture name={b.body.name} earth={b.earth} asteroid={rock} />
+  }
+  const look = cometLook(b.body, b.bestTime, obs)
+  const photo = cometPhoto(b.body)
+  return (
+    <>
+    {photo ? <SmallBodyPicture name={b.body.name} earth={b.earth} comet={photo} /> : <p>We have no image of this comet yet.</p>}
+    <p>
+      In photos, expect a glow {comaText(look)}{tailHidden(look) ? '; its tail points nearly away from us, behind the glow' : ` and a tail ${tailText(look)}`}. These are estimates; Plan framing draws them to scale.
+    </p>
+    </>
+  )
+}
+
+export function SmallBodies({ initial, data, window: w, obs, horizon, optics, tz, isListed, onList, onFrame, onShow }: { initial?: string | null; data: SmallBodiesPayload | null | undefined; window: NightWindow; obs: Observer; horizon?: Horizon | null; optics: OpticsReadout; tz: string; isListed: (id: string) => boolean; /** missing when the visitor hid the list */ onList?: (id: string) => void; /** open it in the planner, by id */ onFrame: (id: string) => void; onShow: (ra: number, dec: number) => void }) {
   const [kind, setKind] = useState<'comet' | 'asteroid'>(initial?.startsWith('asteroid:') ? 'asteroid' : 'comet')
   const [all, setAll] = useState(false)
   const [open, setOpen] = useState<string | null>(initial ? initial.slice(initial.indexOf(':') + 1) : null)
@@ -68,21 +89,29 @@ export function SmallBodies({ initial, data, window: w, obs, horizon, optics, tz
                       <MiniSkyChart ra={b.ra} dec={b.dec} fieldDeg={20} lines={[]} ring={[b.ra, b.dec]} label={`Star chart around ${b.body.name}, 20 degrees wide`} />
                     </div>
                     <div className="space-y-2 text-[13px] text-[var(--sp-text-2)]">
+                      <p>{aboutBody(b.body, b.bestTime, b.body.kind === 'asteroid' ? asteroidLook(b.body) : null)}</p>
                       <p className="sp-num">{formatCoords(b)} (J2000) at {formatTime(b.bestTime, tz)}</p>
                       <p>
                         {b.earth.toFixed(2)} AU from us and {b.sun.toFixed(2)} AU from the Sun, {Math.round(b.elongation)}° away from it in the sky.
                       </p>
+                      <Look b={b} obs={obs} />
                       <p>
                         It moves {b.speed < 1 ? b.speed.toFixed(2) : b.speed.toFixed(1)}″ a minute against the stars{limit != null ? `: with your camera, keep each exposure under about ${limit >= 120 ? `${Math.round(limit / 60)} minutes` : `${Math.max(1, Math.round(limit))} seconds`} so it doesn’t blur` : ''}.
                       </p>
                       <div className="flex flex-wrap gap-2">
                         <button type="button" className="sp-btn sp-btn-sm sp-btn-primary" onClick={() => onFrame(bodyId(b.body))}>
                           <Frame className="size-3.5" aria-hidden />
-                          Plan
+                          Plan framing
                         </button>
+                        {onList && (
+                          <button type="button" className="sp-btn sp-btn-sm" onClick={() => onList(bodyId(b.body))}>
+                            {isListed(bodyId(b.body)) ? <ListChecks className="size-3.5" aria-hidden /> : <ListPlus className="size-3.5" aria-hidden />}
+                            {isListed(bodyId(b.body)) ? 'In my list' : 'Add to my list'}
+                          </button>
+                        )}
                         <button type="button" className="sp-btn sp-btn-sm" onClick={() => onShow(b.ra, b.dec)}>
                           <Crosshair className="size-3.5" aria-hidden />
-                          Show in the sky
+                          Center in sky
                         </button>
                       </div>
                     </div>

@@ -49,6 +49,7 @@ export const toolLd = (t: SuiteTool): Ld => ({
   '@context': CONTEXT, '@type': 'WebApplication', name: `Maxon ${t.name}`, url: absolute(t.href), description: t.description,
   image: absolute(`/og/tools/${t.slug}.png`), applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
   isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: org,
+  ...(t.specSheet ? { softwareHelp: { '@type': 'CreativeWork', name: `Maxon ${t.name}: technical specification`, url: absolute(t.specSheet), encodingFormat: 'application/pdf' } } : {}),
 })
 
 const STOCK: Record<StoreItem['stock']['mode'], string> = {

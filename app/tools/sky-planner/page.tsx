@@ -8,5 +8,6 @@ import '../suggestions.css'
 export const metadata = toolMeta('sky-planner')
 
 export default function SkyPlannerPage() {
-  return <><ToolLd slug="sky-planner" /><SkyPlannerApp about={suiteTool('sky-planner').description} /></>
+  const tool = suiteTool('sky-planner')
+  return <><ToolLd slug="sky-planner" /><SkyPlannerApp about={tool.about ?? tool.description} /></>
 }

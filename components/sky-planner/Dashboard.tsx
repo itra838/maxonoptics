@@ -1,13 +1,13 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, LayoutGrid, ListChecks, MapPin, Orbit, Pencil, RotateCcw, Search, SlidersHorizontal, Telescope } from 'lucide-react'
+import { ArrowRight, ChevronDown, LayoutGrid, ListChecks, MapPin, Orbit, Pencil, RotateCcw, Search, SlidersHorizontal, Telescope } from 'lucide-react'
 import { defaultViewingTime, eqjVector, horToAltAz, makeObserver, rotate } from '@/lib/astronomy/ephemeris'
 import { ASTERISMS, CONSTELLATION_FACTS, starFacts } from '@/lib/astronomy/sky-index'
 import { STARS } from '@/lib/astronomy/star-catalog'
 import { DEEP_SKY, TYPE_LABEL } from '@/lib/astronomy/catalog'
 import type { VisibilityContext } from '@/lib/astronomy/insights'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
-import { formatDate, formatTime, tonightNoon } from '@/lib/astronomy/time'
+import { dateKeyIn, formatDate, formatTime, tonightNoon } from '@/lib/astronomy/time'
 import type { PlannerProfile, SkyVariables } from '@/lib/astronomy/types'
 import type { SkyConditionsPayload } from '@/lib/astronomy/weather'
 import { buildSkyModel } from '@/lib/sky-planner/sky-model'
@@ -17,6 +17,7 @@ import { useHiddenFeatures } from '@/lib/sky-planner/features'
 import { ConditionsStrip } from './ConditionsStrip'
 import type { SkyInput } from '@/lib/suggest/sky'
 import { GearPanel } from './GearPanel'
+import { BodySheet } from './BodySheet'
 import { ObjectSheet } from './ObjectSheet'
 import { SkyInfoSheet, type SkyInfoContext } from './SkyInfoSheet'
 import { SkySearch } from './SkySearch'
@@ -24,8 +25,11 @@ import { TargetPlanner } from './TargetPlanner'
 import { NightPlan } from './NightPlan'
 import { CROPS, frameOptions, withBarlow, withScope } from '@/lib/astronomy/framing'
 import { quickTarget, refit, subjectOf } from '@/lib/sky-planner/saved-subject'
-import { decodePlanLink, saveTarget, useNightPlan, type SavedTarget } from '@/lib/sky-planner/target-list'
+import { decodePlanLink, newUid, saveTarget, useNightPlan, type SavedTarget } from '@/lib/sky-planner/target-list'
 import { useVisibleTabs } from '@/lib/sky-planner/features'
+import { hasPhotoStep, isPlannerStep, planSteps, type PlannerStep, type StepId } from '@/lib/sky-planner/plan-path'
+import { AfterSheet } from './AfterSheet'
+import { PathBar, PathContext, type PathState } from './PlanPath'
 import { bodySubject, isBodyId, placeForNight } from '@/lib/astronomy/bodies-tonight'
 import { useSmallBodies } from './use-small-bodies'
 import { planSubject } from '@/lib/astronomy/plan-subject'
@@ -104,6 +108,8 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
   const [sheetId, setSheetId] = useState<string | null>(null)
   // Star ("star:<HIP>"), constellation ("con:Ori") or star pattern ("ast:<id>") card
   const [infoId, setInfoId] = useState<string | null>(null)
+  /** the Sun, a comet, an asteroid or a satellite whose card is open */
+  const [bodyCard, setBodyCard] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const telescopeTabs = useVisibleTabs(TELESCOPE_TABS)
   const solarTabs = useVisibleTabs(SOLAR_TABS)
@@ -193,10 +199,19 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
     [model, hardware.mode, hardware.apertureMm, location.lat, viewingTime, tz],
   )
   const [planId, setPlanId] = useState<string | null>(null)
+  const [planStep, setPlanStep] = useState<PlannerStep>('frame')
+  // The target the planning steps are about: the last one framed (with its place on the list), until
+  // another is picked. Without one, it is the selected target.
+  const [planned, setPlanned] = useState<{ id: string; uid: string | null } | null>(null)
+  const workId = planId ?? planned?.id ?? effectiveId
+  // A framing left without saving, so the way back finds it. It belongs to the gear it was made with.
+  const gearKey = JSON.stringify(hardware)
+  const [draft, setDraft] = useState<{ gear: string; target: SavedTarget } | null>(null)
+  const [timedId, setTimedId] = useState<string | null>(null)
   // "My list": which saved target the planner has open, and any list that came with the address.
   const stored = useNightPlan()
   // Shown and sent out with the gear set up now, not the gear a target was saved with.
-  const bodies = useSmallBodies((planId != null && isBodyId(planId)) || stored.targets.some((t) => isBodyId(t.id)))
+  const bodies = useSmallBodies(sheet === 'solar' || [workId, bodyCard].some((x) => x != null && isBodyId(x)) || stored.targets.some((t) => isBodyId(t.id)))
   const list = useMemo(() => {
     const plain = frameOptions(hardware, model.optics)
     const options = (barlow = 1, crop = -1) => {
@@ -207,7 +222,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
     return { ...stored, targets: placeForNight(stored.targets, bodies?.bodies, model.window, obs, formatDate(model.window.darkStart, tz)).map((t) => refit(t, options)) }
   }, [stored, bodies, model.window, obs, tz, hardware, model.optics])
   const [listOpen, setListOpen] = useState(false)
-  const [savedUid, setSavedUid] = useState<string | null>(null)
+  const [afterOpen, setAfterOpen] = useState(false)
   // A photo from Check my photo, framed where it was taken; the address says where.
   const [photo, setPhoto] = useState<SavedTarget | null>(null)
   useEffect(() => {
@@ -216,6 +231,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
     setPhoto(p)
     setPlanId(p.id)
+    setPlanned({ id: p.id, uid: null })
     window.history.replaceState(null, '', window.location.pathname + window.location.hash)
   }, [])
   const [incoming, setIncoming] = useState<SavedTarget[] | null>(null)
@@ -230,17 +246,37 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
     window.addEventListener('hashchange', read)
     return () => window.removeEventListener('hashchange', read)
   }, [])
-  const saved = planId ? (photo?.id === planId ? photo : null) ?? (list.targets.find((t) => t.uid === savedUid) ?? list.targets.find((t) => t.id === planId) ?? null) : null
-  const planTarget = useMemo(() => (planId && isBodyId(planId) ? bodySubject(planId, bodies?.bodies, model.window, obs, formatDate(model.window.darkStart, tz)) : saved ? subjectOf(saved, model.targets) : planId ? planSubject(planId, model.targets) : null), [saved, planId, model.targets, model.window, bodies, obs, tz])
-  const frame = (id: string | null, uid: string | null = null) => {
+  const onList = workId ? (list.targets.find((t) => t.uid === planned?.uid) ?? list.targets.find((t) => t.id === workId) ?? null) : null
+  const photoNow = photo && photo.id === workId ? photo : null
+  const kept = !photoNow && draft?.gear === gearKey && draft.target.id === workId && (!onList || onList.uid === draft.target.uid) ? draft.target : null
+  const saved = useMemo(() => photoNow ?? (kept && onList ? { ...kept, name: onList.name, shots: onList.shots, note: onList.note } : (kept ?? onList)), [photoNow, kept, onList])
+  const placed = (id: string) => bodySubject(id, bodies?.bodies, model.window, obs, formatDate(model.window.darkStart, tz))
+  const work = useMemo(
+    () => (!workId ? null : isBodyId(workId) ? bodySubject(workId, bodies?.bodies, model.window, obs, formatDate(model.window.darkStart, tz)) : saved ? subjectOf(saved, model.targets) : planSubject(workId, model.targets)),
+    [saved, workId, model.targets, model.window, bodies, obs, tz],
+  )
+  const planTarget = planId ? work : null
+  const frame = (id: string, uid: string | null = null, step: PlannerStep = 'frame') => {
     setPhoto(null)
-    setSavedUid(uid)
+    setPlanned({ id, uid })
     setPlanId(id)
+    setPlanStep(step)
+    if (step === 'time') setTimedId(id)
+    // The sky, the panel beside it and the telescope tools follow the target being planned.
+    if (model.targets.some((t) => t.id === id)) setSelectedId(id)
+  }
+  const closePlanner = () => {
+    setPhoto(null)
+    setPlanId(null)
+  }
+  const choose = (id: string) => {
+    setSelectedId(id)
+    setPlanned((p) => (p?.id === id ? p : null))
   }
   const isListed = (id: string) => list.targets.some((t) => t.id === id)
   /** Add with the usual framing, or open the list when it is already there (or full). */
   const toList = (id: string) => {
-    const s = isListed(id) ? null : planSubject(id, model.targets)
+    const s = isListed(id) ? null : isBodyId(id) ? placed(id) : planSubject(id, model.targets)
     if (!s || !saveTarget(quickTarget(s, frameOptions(hardware, model.optics)))) setListOpen(true)
   }
   const starters = useMemo(() => model.targets.filter((t) => t.type !== 'moon' && t.type !== 'planet' && t.hoursUp > 1).slice(0, 3), [model.targets])
@@ -305,12 +341,12 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
   const openAny = (id: string) => {
     if (id === 'sun' || /^(sat|comet|asteroid):/.test(id)) {
       setMarkId(id)
-      openSolar(id === 'sun' ? 'sun' : id.startsWith('sat:') ? 'satellites' : 'comets', id)
+      setBodyCard(id)
       return
     }
     if (id.startsWith('ngc:') && model.targets.some((t) => t.id === id)) {
       setMarkId(null)
-      setSelectedId(id)
+      choose(id)
       setSheetId(id)
       return
     }
@@ -328,7 +364,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
       return
     }
     setMarkId(null)
-    setSelectedId(id)
+    choose(id)
     setSheetId(id)
   }
   const lookAtRaDec = (ra: number, dec: number, fov: number) => {
@@ -401,7 +437,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
     return t.type === 'moon' || t.type === 'double-star' ? wide : Math.max(0.5, Math.min(60, wide, size * 7))
   }
   const pick = (t: ScoredTarget) => {
-    setSelectedId(t.id)
+    choose(t.id)
     if (t.altNow > -5) skyRef.current?.lookAt(t.altNow, t.azNow, fovFor(t))
     // In the one-column layout the sky and the details are far above the list, so open the card.
     if (!desktop) setSheetId(t.id)
@@ -421,12 +457,43 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
     showSky()
   }
 
+  /** Go to a planning step: whatever window is open makes way for it. */
+  const go = (id: StepId) => {
+    if (isPlannerStep(id) && planId) {
+      setPlanStep(id)
+      if (id === 'time') setTimedId(planId)
+      return
+    }
+    closePlanner()
+    setBodyCard(null)
+    setListOpen(id === 'list')
+    setAfterOpen(id === 'after')
+    setSheet(id === 'telescope' ? 'telescope' : null)
+    if (isPlannerStep(id) && workId) frame(workId, planned?.uid ?? null, id)
+    if (id !== 'target') return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    requestAnimationFrame(() => document.querySelector('[data-tour="targets"]')?.scrollIntoView({ block: desktop ? 'nearest' : 'start', behavior: reduce ? 'auto' : 'smooth' }))
+  }
+  const workName = work?.name ?? null
+  const path: PathState | null = shows('plan-path')
+    ? {
+        steps: planSteps({ photos: hasPhotoStep(work, hardware, shows), telescope: telescopeTabs.length > 0, shows }),
+        done: new Set<StepId>([...(onList ? (['target', 'frame'] as const) : []), ...(timedId && timedId === workId ? (['time'] as const) : []), ...(onList?.shots.length ? (['photos'] as const) : []), ...(list.targets.length ? (['list'] as const) : [])]),
+        target: workName,
+        listed: list.targets.length,
+        go,
+      }
+    : null
+  /** From the main page: frame the target, or once that is saved, look at the whole night. */
+  const nextStep = onList && shows('my-list') ? ({ id: 'list', label: 'See the whole night' } as const) : ({ id: 'frame', label: `Frame ${workName ?? 'it'}` } as const)
+
   const w = model.window
   const minT = Math.floor((w.darkStart.getTime() - 3600000) / STEP) * STEP
   const maxT = Math.ceil((w.darkEnd.getTime() + 3600000) / STEP) * STEP
   const setTime = (t: number) => setScrub({ base: baseTime.getTime(), t })
 
   return (
+    <PathContext value={path}>
     <div className="relative z-10 mx-auto flex min-h-dvh max-w-[1600px] flex-col gap-3 px-3 pt-12 pb-6 sm:px-5">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="flex h-8 items-center pr-1">
@@ -444,11 +511,11 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           <span className="sr-only">Switch gear or place</span>
         </button>
         <div className="flex max-w-full flex-wrap items-center gap-x-1 gap-y-2 min-[380px]:gap-x-1.5 sm:gap-x-2">
-          {shows('my-list') && <button type="button" className="sp-btn" onClick={() => setListOpen(true)} data-tour="list">
+          {!path && shows('my-list') && <button type="button" className="sp-btn" onClick={() => setListOpen(true)} data-tour="list">
             <ListChecks className="size-3.5" aria-hidden />
             My list{list.targets.length ? <span className="sp-num"> {list.targets.length}</span> : null}
           </button>}
-          {telescopeTabs.length > 0 && (
+          {!path && telescopeTabs.length > 0 && (
             <button type="button" className="sp-btn" onClick={() => setSheet('telescope')} data-tour="telescope">
               <Telescope className="size-3.5" aria-hidden />
               At the telescope
@@ -475,6 +542,16 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
         </div>
       </header>
 
+      {path && (
+        <div className="sp-panel flex items-center gap-3 px-2 py-1.5" data-tour="path">
+          <PathBar current="target" className="flex-1" />
+          <div className="shrink-0 max-lg:hidden"><button type="button" className="sp-btn sp-btn-sm sp-btn-primary max-w-[260px]" onClick={() => go(nextStep.id)} disabled={!workId}>
+            <span className="truncate">{nextStep.label}</span>
+            <ArrowRight className="size-3.5 shrink-0" aria-hidden />
+          </button></div>
+        </div>
+      )}
+
       <ConditionsStrip
         tz={tz}
         window={model.window}
@@ -492,7 +569,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-3">
-          <section ref={skySection} aria-label="Sky view" data-tour="sky" className="sp-panel relative h-[62svh] min-h-[min(360px,78svh)] overflow-clip p-0 lg:h-[calc(100dvh-366px)] lg:min-h-[480px]">
+          <section ref={skySection} aria-label="Sky view" data-tour="sky" className={`sp-panel relative h-[62svh] min-h-[min(360px,78svh)] overflow-clip p-0 ${path ? 'lg:h-[calc(100dvh-424px)]' : 'lg:h-[calc(100dvh-366px)]'} lg:min-h-[480px]`}>
             <SkyView ref={skyRef} scene={scene} onPick={(id) => (id ? openAny(id) : setMarkId(null))} />
             <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
               <div className="sp-num pointer-events-auto rounded-lg bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] px-2.5 py-1.5 text-[12px] whitespace-nowrap backdrop-blur-sm">
@@ -585,6 +662,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           lowC={lowC}
           horizon={location.horizon}
           suggestions={starters.map((t) => t.name)}
+          pending={work && !onList ? { name: work.name, onAdd: () => (kept ? saveTarget({ ...kept, uid: newUid() }) && setDraft(null) : toList(work.id)) } : null}
           onAddSuggestions={() => starters.forEach((t) => !isListed(t.id) && toList(t.id))}
           onOpen={(t) => frame(t.id, t.uid)}
           onOpenId={(id) => frame(id)}
@@ -593,9 +671,12 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
       )}
       {planTarget && (
         <TargetPlanner
-          key={`plan:${savedUid ?? planTarget.id}`}
+          key={`plan:${planned?.uid ?? planTarget.id}`}
           saved={saved}
-          fresh={!!saved && saved === photo}
+          fresh={!!saved && !onList}
+          dirty={!!kept && !!onList}
+          step={planStep}
+          onDraft={(t) => setDraft(t && { gear: gearKey, target: t })}
           subject={planTarget}
           optics={model.optics}
           hardware={hardware}
@@ -607,7 +688,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           // The map's reading, unless the visitor set the sky themselves or tries another one.
           sqm={overrides.lightPollutionLevel == null && location.sqm != null ? location.sqm : bortleToSqm(model.effectiveBortle)}
           horizon={location.horizon}
-          onClose={() => frame(null)}
+          onClose={closePlanner}
           onFrame={frame}
           gear={gear}
         />
@@ -627,6 +708,33 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           onList={shows('my-list') ? () => toList(sheetTarget.id) : undefined}
         />
       )}
+      {bodyCard && (
+        <BodySheet
+          key={bodyCard}
+          id={bodyCard}
+          window={model.window}
+          viewingTime={viewingTime}
+          obs={obs}
+          horizon={location.horizon}
+          optics={model.optics}
+          tz={tz}
+          listed={isListed(bodyCard)}
+          onList={shows('my-list') ? () => toList(bodyCard) : undefined}
+          onPlan={() => frame(bodyCard)}
+          onCenter={(alt, az) => {
+            skyRef.current?.lookAt(alt, az, 30)
+            showSky()
+          }}
+          onMore={
+            bodyCard === 'sun'
+              ? shows('sun') ? () => openSolar('sun') : undefined
+              : bodyCard.startsWith('sat:')
+                ? shows('satellites') ? () => openSolar('satellites') : undefined
+                : shows('comets') ? () => openSolar('comets', bodyCard) : undefined
+          }
+          onClose={() => setBodyCard((cur) => (cur === bodyCard ? null : cur))}
+        />
+      )}
       {infoId && (
         <SkyInfoSheet
           key={infoId}
@@ -641,7 +749,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           onClose={() => setInfoId((cur) => (cur === infoId ? null : cur))}
         />
       )}
-      {sheet === 'telescope' && <TelescopeSheet target={selected} obs={obs} horizon={location.horizon} viewingTime={viewingTime} tz={tz} hardware={hardware} list={list} bodies={bodies?.bodies} onShow={showPoint} onClose={() => setSheet(null)} />}
+      {sheet === 'telescope' && <TelescopeSheet target={work ? { id: work.id, name: work.name, ra: work.ra ?? undefined, dec: work.dec ?? undefined } : selected} obs={obs} horizon={location.horizon} viewingTime={viewingTime} tz={tz} hardware={hardware} list={list} bodies={bodies?.bodies} onShow={showPoint} onClose={() => setSheet(null)} />}
       {sheet === 'solar' && (
         <SolarSystemSheet
           initialTab={solarAt.tab}
@@ -654,17 +762,29 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           optics={model.optics}
           hardware={hardware}
           tz={tz}
+          isListed={isListed}
+          onList={shows('my-list') ? toList : undefined}
           onShow={showPoint}
           onFrame={frame}
           onClose={() => setSheet(null)}
+        />
+      )}
+      {afterOpen && (
+        <AfterSheet
+          targets={list.targets}
+          today={dateKeyIn(new Date(), tz)}
+          imaging={hardware.mode === 'imaging'}
+          onOpen={(id) => frame(id)}
+          onClose={() => setAfterOpen(false)}
         />
       )}
       {featuresOpen && <FeatureMenu onClose={() => setFeaturesOpen(false)} />}
       {searchOpen && <SkySearch time={viewingTime} obs={obs} targets={model.targets} eqjToHor={model.scene.eqjToHor} onGo={goTo} onClose={() => setSearchOpen(false)} />}
       {(tourOpen || tourSeen === false) && <Tour focus={tourFocus} sky={tourSky} onDone={() => setTourOpen(false)} />}
       <p className="text-center text-[11px] text-[var(--sp-text-3)]">
-        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars, constellations and borders: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · More nebulae: Sharpless 1959, Barnard 1927, Lynds 1962 and van den Bergh 1966, via <a href="https://vizier.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">VizieR</a> (CDS) · Moon and planet photos: <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA</a>, credited on each card · Object photos when zoomed in, brighter than the eye sees them: Digitized Sky Survey (STScI/NASA, from Palomar and UK Schmidt Telescope plates, colored by CDS, <a href="https://archive.stsci.edu/dss/copyright.html" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-NC-SA 4.0</a>) and Pan-STARRS1 (STScI/MAST), via <a href="https://aladin.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CDS, Strasbourg</a> · Faint stars: Tycho-2 (ESA), compiled by Big Sky · Comets and asteroids: <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA/JPL Small-Body Database</a> · Satellite orbits: <a href="https://celestrak.org/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CelesTrak</a>, computed with satellite.js (MIT) · Ephemeris computed in your browser · Light pollution, an estimate you can adjust: <a href="https://doi.org/10.5281/zenodo.23757708" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">Hotham 2026</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY 4.0</a>), rescaled to match Globe at Night readings · Place map: Natural Earth and US Census Bureau (public domain)
+        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars, constellations and borders: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · More nebulae: Sharpless 1959, Barnard 1927, Lynds 1962 and van den Bergh 1966, via <a href="https://vizier.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">VizieR</a> (CDS) · Moon and planet photos: <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA</a>, credited on each card · Asteroid images: <a href="https://www.eso.org/public/images/eso2114a/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">ESO/M. Kornmesser/Vernazza et al./MISTRAL algorithm (ONERA/CNRS)</a>, and shapes from <a href="https://damit.cuni.cz/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">DAMIT</a>, both <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY 4.0</a> · Comet photos: <a href="https://irsa.ipac.caltech.edu/Missions/ztf.html" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">Zwicky Transient Facility</a>, via NASA/IPAC IRSA · Object photos when zoomed in, brighter than the eye sees them: Digitized Sky Survey (STScI/NASA, from Palomar and UK Schmidt Telescope plates, colored by CDS, <a href="https://archive.stsci.edu/dss/copyright.html" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-NC-SA 4.0</a>) and Pan-STARRS1 (STScI/MAST), via <a href="https://aladin.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CDS, Strasbourg</a> · Faint stars: Tycho-2 (ESA), compiled by Big Sky · Comets and asteroids: <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA/JPL Small-Body Database</a> · Satellite orbits: <a href="https://celestrak.org/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CelesTrak</a>, computed with satellite.js (MIT) · Ephemeris computed in your browser · Light pollution, an estimate you can adjust: <a href="https://doi.org/10.5281/zenodo.23757708" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">Hotham 2026</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY 4.0</a>), rescaled to match Globe at Night readings · Place map: Natural Earth and US Census Bureau (public domain)
       </p>
     </div>
+    </PathContext>
   )
 }

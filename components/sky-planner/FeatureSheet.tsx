@@ -8,7 +8,7 @@ export interface FeatureTab<K extends string> {
   label: string
 }
 
-export function FeatureSheet<K extends string>({ title, subtitle, tabs, tab, onTab, onClose, children }: { title: string; subtitle: string; tabs: readonly FeatureTab<K>[]; tab: K; onTab: (k: K) => void; onClose: () => void; children: ReactNode }) {
+export function FeatureSheet<K extends string>({ title, subtitle, tabs = [], tab, onTab, path, footer, onClose, children }: { title: string; subtitle: string; tabs?: readonly FeatureTab<K>[]; tab?: K; onTab?: (k: K) => void; /** the planning steps, for windows on that path */ path?: ReactNode; footer?: ReactNode; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -19,7 +19,7 @@ export function FeatureSheet<K extends string>({ title, subtitle, tabs, tab, onT
     if (!step) return
     e.preventDefault()
     const next = tabs[(tabs.findIndex((t) => t.key === tab) + step + tabs.length) % tabs.length].key
-    onTab(next)
+    onTab?.(next)
     document.getElementById(`sp-tab-${next}`)?.focus()
   }
   return (
@@ -28,7 +28,7 @@ export function FeatureSheet<K extends string>({ title, subtitle, tabs, tab, onT
       aria-labelledby="sp-feature-title"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
-      className="sp-sheet m-auto w-[min(760px,calc(100vw-24px))] rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)]"
+      className={`sp-sheet m-auto ${path ? 'sp-sheet-path' : 'w-[min(760px,calc(100vw-24px))]'} rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)]`}
     >
       <header className="sticky top-0 z-10 border-b border-[var(--sp-border)] bg-[var(--sp-panel)] px-4 pt-3 sm:px-5">
         <div className="flex items-start justify-between gap-3">
@@ -42,17 +42,19 @@ export function FeatureSheet<K extends string>({ title, subtitle, tabs, tab, onT
             <X className="size-4" aria-hidden />
           </button>
         </div>
-        <div role="tablist" aria-label={title} className="sp-tabs mt-2 -mb-px flex gap-1 overflow-x-auto" onKeyDown={move}>
+        {path && <div className={`mt-2 ${tabs.length ? '' : 'pb-2'}`}>{path}</div>}
+        {tabs.length > 0 && <div role="tablist" aria-label={title} className="sp-tabs mt-2 -mb-px flex gap-1 overflow-x-auto" onKeyDown={move}>
           {tabs.map((t) => (
-            <button key={t.key} id={`sp-tab-${t.key}`} type="button" role="tab" aria-selected={tab === t.key} aria-controls="sp-tabpanel" tabIndex={tab === t.key ? 0 : -1} onClick={() => onTab(t.key)} className="sp-tab">
+            <button key={t.key} id={`sp-tab-${t.key}`} type="button" role="tab" aria-selected={tab === t.key} aria-controls="sp-tabpanel" tabIndex={tab === t.key ? 0 : -1} onClick={() => onTab?.(t.key)} className="sp-tab">
               {t.label}
             </button>
           ))}
-        </div>
+        </div>}
       </header>
-      <div id="sp-tabpanel" role="tabpanel" aria-labelledby={`sp-tab-${tab}`} className="p-4 sm:p-5">
+      <div {...(tabs.length ? { id: 'sp-tabpanel', role: 'tabpanel', 'aria-labelledby': `sp-tab-${tab}` } : {})} className="p-4 sm:p-5">
         {children}
       </div>
+      {footer}
     </dialog>
   )
 }

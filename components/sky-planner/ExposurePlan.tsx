@@ -14,6 +14,7 @@ import { useCameras } from '@/lib/photo-check/cameras'
 import { deviceStore } from '@/lib/sky-planner/device-store'
 import type { Shots } from '@/lib/sky-planner/target-list'
 import type { Suggestion } from '@/lib/suggest/core'
+import { usePath } from './PlanPath'
 import { filterHelp, type SkyInput } from '@/lib/suggest/sky'
 
 interface Prefs {
@@ -75,6 +76,7 @@ export function ExposurePlan({
   onProject: (goal: { filter: string; hours: number }) => boolean
 }) {
   const p = prefs.use()
+  const path = usePath()
   const set = (x: Partial<Prefs>) => prefs.set({ ...p, ...x })
   const tests = useCameras()
   const items = useCatalogue(true)
@@ -218,7 +220,7 @@ export function ExposurePlan({
           ) : (
             <>
               <dd className="mt-0.5 text-[22px] font-semibold">Your choice</dd>
-              <dd className="mt-0.5 text-[12.5px] text-pretty text-[var(--sp-text-2)]">Stars come through quickly: 1 hour already looks good, and 3 hours bring out faint ones.</dd>
+              <dd className="mt-0.5 text-[12.5px] text-pretty text-[var(--sp-text-2)]">{subject.id.startsWith('comet:') ? 'It moves between photos, so stack them on the comet instead of the stars. An hour is a good start; faint ones need more.' : subject.id.startsWith('asteroid:') ? 'It looks like a star that moves: two sets of photos an hour or more apart show which one it is.' : 'Stars come through quickly: 1 hour already looks good, and 3 hours bring out faint ones.'}</dd>
             </>
           )}
         </div>
@@ -238,7 +240,7 @@ export function ExposurePlan({
         <button type="button" className="sp-btn sp-btn-sm" onClick={() => setSaid(onShots([...planned.filter((s) => s.filter !== filter), shots]) ? `On your list: ${shots.count} photos of ${fmtLength(shots.sec)}${filter === 'None' ? '' : ` with ${filter}`} for tonight.` : 'Your list is full. Remove a target to add this one.')}>
           Plan {shots.count} × {fmtLength(shots.sec)} for tonight
         </button>
-        {!wrong && !never && <button type="button" className="sp-btn sp-btn-sm" onClick={() => setSaid(onProject({ filter, hours: hours ?? 2 }) ? `Tracking ${subject.name}: ${hours ?? 2} h${filter === 'None' ? '' : ` of ${filter}`} to go. Find it under My list, Projects.` : 'You have the most projects we can keep (60). Remove one to add this.')}>
+        {!wrong && !never && <button type="button" className="sp-btn sp-btn-sm" onClick={() => setSaid(onProject({ filter, hours: hours ?? 2 }) ? `Tracking ${subject.name}: ${hours ?? 2} h${filter === 'None' ? '' : ` of ${filter}`} to go. Find it under ${path ? 'Afterwards' : 'My list, Projects'}.` : 'You have the most projects we can keep (60). Remove one to add this.')}>
           Track it over several nights
         </button>}
       </div>

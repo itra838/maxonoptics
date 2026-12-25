@@ -63,7 +63,7 @@ export function filterHelp(i: SkyInput, items: StoreItem[]): Suggestion | null {
   return {
     id: 'sky-filter', kind: 'add', picks: [pickOf(f)], title: `Cut the glow around ${named(t)}`,
     why: `${glow} most of what your camera records is skyglow. This passes ${mono ? `only the ${t.type === 'planetary' ? 'oxygen' : 'hydrogen'} light the nebula gives off` : 'the hydrogen and oxygen light the nebula gives off and blocks nearly all the rest'}. The ${size} size covers your ${n(diag, 0)} mm sensor.${mono || h.cameraId ? '' : ' It is made for color cameras.'}`,
-    free: bortle >= 6 ? 'An hour under a darker sky beats any filter, if you can travel.' : 'Wait for the Moon to set, or pick a Moon-free night in the Plan view.',
+    free: bortle >= 6 ? 'An hour under a darker sky beats any filter, if you can travel.' : 'Wait for the Moon to set, or pick one of the Moon-free nights among the next 30.',
   }
 }
 

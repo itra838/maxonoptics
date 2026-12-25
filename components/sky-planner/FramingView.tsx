@@ -12,6 +12,9 @@ import { BODY_PHOTO, RING_PHOTO_HD } from '@/lib/astronomy/body-photos'
 import { BODY_RADIUS_KM, fmtAngle, SATURN_RING_RATIO, type Panel, type SolarView } from '@/lib/astronomy/framing'
 import { cutoutField, ObjectPhotos } from '@/lib/astronomy/object-photo'
 import { loadedNgcTargets } from '@/lib/astronomy/openngc'
+import type { PlanSubject } from '@/lib/astronomy/plan-subject'
+import { tailHidden, type CometLook } from '@/lib/astronomy/comet-look'
+import { arcsec, takenOn } from '@/lib/astronomy/small-body-photos'
 import type { TargetType } from '@/lib/astronomy/types'
 import type { Poly } from '@/lib/astronomy/sky-index'
 import { CONSTELLATIONS, STARS } from '@/lib/astronomy/star-catalog'
@@ -98,6 +101,7 @@ export function FramingView({
   shape,
   type,
   mag,
+  drawn,
   lines,
   frame,
   frameLabel,
@@ -123,6 +127,8 @@ export function FramingView({
   type?: TargetType | null
   /** magnitude where known: very bright small things need another survey */
   mag?: number | null
+  /** a comet or asteroid, which no survey has a photo of */
+  drawn?: PlanSubject['drawn'] | null
   lines?: readonly Poly[]
   frame: { w: number; h: number; circular: boolean }
   frameLabel: string
@@ -165,6 +171,11 @@ export function FramingView({
 
   const photo = background === 'photo' && load !== 'error'
   const big = Math.max(...extent)
+  const comet = drawn?.kind === 'comet' ? drawn.look : null
+  const [pic, setPic] = useState<{ src: string; img: HTMLImageElement } | null>(null)
+  const picImg = pic && pic.src === (drawn?.kind === 'comet' ? drawn.photo?.src : drawn?.look?.src) ? pic.img : null
+  /** how far the drawing reaches from the middle, degrees */
+  const reach = comet ? Math.max(comet.coma / 2, comet.tail) : big / 2
   const mosaic = !!panels && panels.length > 1
 
   const corners = useMemo<[number, number][]>(
@@ -193,7 +204,7 @@ export function FramingView({
       if (!w) return 1
       const lo = (x: number) => Math.min(maxSpan(w, h), Math.max(minSpan, x))
       if (s === 'close') {
-        const r = big > 0 ? big / 2 : Math.min(frame.w, frame.h) / 8
+        const r = reach > 0 ? reach : Math.min(frame.w, frame.h) / 8
         return lo(fitSpan(raDeg, decDeg, ring(raDeg, decDeg, r, 24), w, h, photo, 0.3))
       }
       const pts: [number, number][] = mosaic ? panels!.flatMap((p) => p.corners) : [...corners]
@@ -201,7 +212,7 @@ export function FramingView({
       if (big > 0) pts.push(...ring(raDeg, decDeg, big / 2, 24))
       return lo(fitSpan(raDeg, decDeg, pts, w, h, photo, 0.2))
     },
-    [big, corners, decDeg, frame.h, frame.w, minSpan, mosaic, panels, photo, raDeg],
+    [big, corners, decDeg, frame.h, frame.w, minSpan, mosaic, panels, photo, raDeg, reach],
   )
 
   const redraw = useCallback(() => {
@@ -333,7 +344,7 @@ export function FramingView({
             pictured = true
           }
         }
-        if (target && !body && !lines?.length && !(pictured && glows)) drawSymbol(g, target, (d) => (d / 2) * D * P.k, type ?? null, shape ?? { maj: extent[0], min: extent[1], pa: 90 }, fx * fy, pictured)
+        if (target && !body && !drawn && !lines?.length && !(pictured && glows)) drawSymbol(g, target, (d) => (d / 2) * D * P.k, type ?? null, shape ?? { maj: extent[0], min: extent[1], pa: 90 }, fx * fy, pictured)
         const lim = starLimit(c.span)
         // Dots grow with brightness against the faintest star on show, up to a size that stays a dot.
         const dot = (mag: number) => Math.min(6.5, Math.max(0.6, (lim + 1 - mag) * (c.span > 60 ? 0.5 : c.span > FAINT_SPAN ? 0.62 : 0.72)))
@@ -436,7 +447,22 @@ export function FramingView({
         t.stroke()
       }
       // Too small for a ring: point it out among the stars of the photo.
-      if (photo && target && !body && !lines?.length && extentPx < 14) drawSymbol(t, target, () => 7, null, { maj: 1, min: 1, pa: 0 }, 1, true)
+      let enlarged = false
+      if (target && drawn && inside(target, reach * D * P.k + 60)) {
+        const step = Math.min(0.02, c.span / 50)
+        const up = decDeg < 0 ? 1 : -1
+        const along = (q: [number, number] | null, by: number): [number, number] => (q ? [(q[0] - target[0]) / by, (q[1] - target[1]) / by] : [0, 0])
+        const sky = { n: along(put(P.at(raDeg, decDeg + up * step)), up * step), e: along(put(P.at(raDeg + step / Math.cos(decDeg * D), decDeg)), step) }
+        if (drawn.kind === 'comet') {
+          const p = drawn.photo
+          const turn = p && p.tailPa != null && !tailHidden(drawn.look) ? drawn.look.tailPa - p.tailPa : 0
+          enlarged = drawComet(t, target, drawn.look, drawn.look.path.map(([r, d]) => put(P.at(r, d))), D * P.k, picImg && p ? { img: picImg, wide: (p.wide * p.earth) / drawn.earth, turn } : null, sky)
+        } else {
+          const a = drawn.look
+          enlarged = drawAsteroid(t, target, a ? (arcsec(a.km, drawn.earth) / 7200) * D * P.k : 0, picImg && a ? { img: picImg, ratio: a.wide / a.km } : null, sky)
+        }
+      }
+      if (photo && target && !body && !drawn && !lines?.length && extentPx < 14) drawSymbol(t, target, () => 7, null, { maj: 1, min: 1, pa: 0 }, 1, true)
       if (mosaic) {
         panels!.forEach((p, i) => {
           t.strokeStyle = 'rgba(150,182,255,0.9)'
@@ -486,7 +512,7 @@ export function FramingView({
       }
 
       if (target && inside(target, 0) && !(body && rBody > 40)) {
-        const half = body ? r * (body.ringTilt != null ? SATURN_RING_RATIO : 1) : (shape ? Math.max(Math.abs(Math.cos(shape.pa * D) * shape.maj), shape.min) / 2 : extent[1] / 2) * D * P.k
+        const half = drawn ? comet ? Math.max(16, (comet.coma / 2) * D * P.k + 3) : 24 : body ? r * (body.ringTilt != null ? SATURN_RING_RATIO : 1) : (shape ? Math.max(Math.abs(Math.cos(shape.pa * D) * shape.maj), shape.min) / 2 : extent[1] / 2) * D * P.k
         boxes.push([target[0] - 12, target[1] - 12, target[0] + 12, target[1] + 12])
         write(name, target[0], Math.max(48, target[1] - Math.min(half, h / 2 - 40) - 9), '#ffffff', 13, null, true, 600)
       }
@@ -556,7 +582,7 @@ export function FramingView({
         field: field == null ? 'Whole sky' : `${fmtAngle(field)} across`,
         // Off to one side, or so far out that the frame is a speck: offer the way back.
         away: !target || Math.hypot(target[0] - w / 2, target[1] - h / 2) > Math.min(w, h) * 0.15 || (across < 20 && (field ?? 360) > across * 8),
-        tiny: !!body && rBody < minR,
+        tiny: enlarged || (!!body && rBody < minR),
         small: !!body && rBody < 14 && body.body !== 'Moon' && c.span < 8,
         inside: !mosaic && field != null && field < Math.min(frame.w, frame.h) * 0.7 ? across / field : null,
         hd: rBody * dpr > 330,
@@ -566,7 +592,7 @@ export function FramingView({
       setHud((p) => (p && (Object.keys(next) as (keyof Hud)[]).every((k) => p[k] === next[k]) ? p : next))
     }
     redraw()
-  }, [big, body, corners, decDeg, extent, frame, grid, lines, load, mag, mosaic, name, names, orient, others, panels, phone, photo, raDeg, redraw, shape, targetRing, type])
+  }, [big, body, comet, corners, decDeg, drawn, picImg, extent, frame, grid, lines, load, mag, mosaic, name, names, orient, others, panels, phone, photo, raDeg, reach, redraw, shape, targetRing, type])
 
   // ── Size ───────────────────────────────────────────────────────────────────────────────────
   const spanRef = useRef(spanFor)
@@ -704,6 +730,22 @@ export function FramingView({
     }
   }, [wantHd, bodyName])
 
+  // The picture of a comet or asteroid, painted once it has arrived.
+  const picSrc = drawn?.kind === 'comet' ? drawn.photo?.src : drawn?.look?.src
+  useEffect(() => {
+    if (!picSrc) return
+    let dead = false
+    const i = new Image()
+    i.src = picSrc
+    i.decode().then(
+      () => !dead && setPic({ src: picSrc, img: i }),
+      () => {},
+    )
+    return () => {
+      dead = true
+    }
+  }, [picSrc])
+
   // ── Gestures ───────────────────────────────────────────────────────────────────────────────
   const gesture = useRef({ zoomBy, photo, orient })
   useEffect(() => {
@@ -825,7 +867,7 @@ export function FramingView({
     else void wrap.current?.requestFullscreen()
   }
 
-  const frameBig = big > 0 && Math.min(frame.w, frame.h) > big * 4
+  const frameBig = reach > 0 && Math.min(frame.w, frame.h) > reach * 8
   type Act = 'in' | 'out' | 'fit' | 'names' | 'grid' | 'full'
   const press = (act: Act) => {
     if (act === 'in') zoomBy(1.8, undefined, true)
@@ -928,6 +970,11 @@ export function FramingView({
             )
           ) : null}
         </div>
+        {drawn && (
+          <span className="max-w-[340px] rounded-md bg-black/65 px-2 py-1 text-[11.5px] leading-snug text-pretty text-[#c9f0e4]">
+            {drawnNote(drawn)}
+          </span>
+        )}
         {hud && (
           <span className="rounded-md bg-black/50 px-1.5 py-0.5 text-[10.5px] leading-snug text-[rgba(200,214,245,0.9)]">
             {hud.centre} · {hud.field}
@@ -1016,6 +1063,119 @@ function drawSymbol(g: CanvasRenderingContext2D, [x, y]: [number, number], px: (
     ticks('rgba(255,255,255,0.8)', 1.3, 2.4)
   }
   g.restore()
+}
+
+/** What the drawing in the middle is, in plain words. */
+function drawnNote(d: NonNullable<PlanSubject['drawn']>) {
+  if (d.kind === 'asteroid') return d.look?.pic === 'photo' ? 'Real image, drawn far larger than life. In your photo it looks like a star.' : d.look?.pic ? 'Its measured shape, drawn far larger than life. In your photo it looks like a star.' : 'We have no image of this asteroid. In your photo it looks like a star.'
+  if (!d.photo) return 'We have no image of this comet. This outline of its glow and tail is an estimate.'
+  return `Photo from ${takenOn(d.photo.date)}, ${d.photo.tailPa != null && !tailHidden(d.look) ? 'turned and sized' : 'sized'} for your night. Dashed: the glow and tail we expect.`
+}
+
+/** Two steps on the canvas, a degree north and a degree east at the target, and which way is which. */
+interface Compass { n: [number, number]; e: [number, number] }
+
+/**
+ * A comet as we expect it: its photo from another night where we have one, or a soft glow and a tail,
+ * inside dashed edges that show our estimate. At true size, or larger where it would be too small to
+ * see; true then.
+ */
+function drawComet(g: CanvasRenderingContext2D, [x, y]: [number, number], c: CometLook, path: readonly ([number, number] | null)[], pxPerDeg: number, photo: { img: HTMLImageElement; wide: number; turn: number } | null, sky: Compass): boolean {
+  const real = (c.coma / 2) * pxPerDeg
+  const pts = path.filter((q) => q !== null).map(([a, b]) => [a - x, b - y])
+  const end = pts.at(-1) ?? [0, 0]
+  const long = Math.hypot(end[0], end[1])
+  const tail = !tailHidden(c) && pts.length > 1 && long > 0
+  const grow = Math.max(1, 7 / real, tail ? Math.min(30 / long, 14 / real) : 1)
+  const r = real * grow
+  g.save()
+  g.translate(x, y)
+  if (photo) picture(g, photo.img, photo.wide * grow, photo.turn, sky)
+  if (tail) {
+    // It leaves the head as wide as the glow's middle and spreads a little on its way.
+    const side = (s: number) =>
+      pts.map(([a, b], i) => {
+        const [p, q] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]]
+        const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
+        const w = s * (r * 0.75 + (long * grow * 0.1 * i) / (pts.length - 1))
+        return [a * grow - ((q[1] - p[1]) / d) * w, b * grow + ((q[0] - p[0]) / d) * w]
+      })
+    const [l, m] = [side(1), side(-1)]
+    if (!photo) {
+      const f = g.createLinearGradient(0, 0, end[0] * grow, end[1] * grow)
+      f.addColorStop(0, 'rgba(160,235,218,0)')
+      f.addColorStop(Math.min(0.9, r / (long * grow)), 'rgba(160,235,218,0.4)')
+      f.addColorStop(1, 'rgba(160,235,218,0.04)')
+      g.fillStyle = f
+      g.beginPath()
+      for (const [a, b] of [...l, ...m.toReversed()]) g.lineTo(a, b)
+      g.closePath()
+      g.fill()
+    }
+    g.setLineDash([4, 4])
+    g.strokeStyle = 'rgba(170,240,224,0.75)'
+    g.lineWidth = 1.2
+    g.beginPath()
+    // The edges start where the tail comes out of the glow.
+    for (const edge of [l, m]) {
+      let pen = false
+      for (const [a, b] of edge) {
+        if (Math.hypot(a, b) < r) continue
+        if (pen) g.lineTo(a, b)
+        else g.moveTo(a, b)
+        pen = true
+      }
+    }
+    g.stroke()
+  }
+  g.beginPath()
+  g.arc(0, 0, r, 0, 2 * Math.PI)
+  if (!photo) {
+    const glow = g.createRadialGradient(0, 0, 0, 0, 0, r)
+    glow.addColorStop(0, 'rgba(225,255,246,0.95)')
+    glow.addColorStop(0.25, 'rgba(170,240,224,0.5)')
+    glow.addColorStop(1, 'rgba(150,232,214,0.06)')
+    g.fillStyle = glow
+    g.fill()
+  }
+  g.setLineDash([4, 4])
+  g.strokeStyle = 'rgba(190,248,234,0.9)'
+  g.lineWidth = 1.2
+  g.stroke()
+  g.restore()
+  return grow > 1.05
+}
+
+/** A square picture with north up, `wide` degrees across, laid on the sky and turned from north through east. */
+function picture(g: CanvasRenderingContext2D, img: HTMLImageElement, wide: number, turn: number, { n, e }: Compass) {
+  const [c, s] = [Math.cos(turn * D) * wide, Math.sin(turn * D) * wide]
+  g.save()
+  g.transform(s * n[0] - c * e[0], s * n[1] - c * e[1], -c * n[0] - s * e[0], -c * n[1] - s * e[1], 0, 0)
+  g.drawImage(img, -0.5, -0.5, 1, 1)
+  g.restore()
+}
+
+/** An asteroid's picture, or a dashed disk without one: always larger than it is, or it would be a dot. */
+function drawAsteroid(g: CanvasRenderingContext2D, [x, y]: [number, number], rPx: number, photo: { img: HTMLImageElement; ratio: number } | null, sky: Compass): boolean {
+  const r = Math.max(rPx, 20)
+  g.save()
+  g.translate(x, y)
+  if (photo) {
+    g.shadowColor = 'rgba(3,5,12,0.9)'
+    g.shadowBlur = 10
+    picture(g, photo.img, (2 * r * photo.ratio) / Math.hypot(...sky.n), 0, sky)
+  } else {
+    g.fillStyle = 'rgba(214,200,170,0.28)'
+    g.strokeStyle = 'rgba(240,222,180,0.95)'
+    g.lineWidth = 1.4
+    g.setLineDash([4, 4])
+    g.beginPath()
+    g.arc(0, 0, r, 0, 2 * Math.PI)
+    g.fill()
+    g.stroke()
+  }
+  g.restore()
+  return r > rPx * 1.05
 }
 
 /** RA/Dec lines at a round spacing for the zoom, labelled along the left and bottom edges. */

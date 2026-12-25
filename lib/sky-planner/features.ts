@@ -16,6 +16,7 @@ export interface FeatureInfo {
 }
 
 export const FEATURES: readonly FeatureInfo[] = [
+  { id: 'plan-path', group: 'Planning', label: 'Planning steps', hint: 'The bar that leads from a target to the telescope, and the next button in each window' },
   { id: 'my-list', group: 'Planning', label: 'My list', hint: 'Save targets and plan the whole night' },
   { id: 'target-filters', group: 'Planning', label: 'More filters and sorting', hint: 'By catalogue, size, hours up, Moon distance and your frame' },
   { id: 'best-time', group: 'Planning', label: 'Best time tonight', hint: 'A chart with the Moon and your light pollution counted in' },
@@ -43,7 +44,7 @@ export const FEATURES: readonly FeatureInfo[] = [
 ]
 
 /** What stays with "Just the basics": the sky, the targets, framing, the list and tonight's forecast. */
-export const SIMPLE: ReadonlySet<string> = new Set(['my-list', 'conditions', 'gusts-rain'])
+export const SIMPLE: ReadonlySet<string> = new Set(['plan-path', 'my-list', 'conditions', 'gusts-rain'])
 
 const KEY = 'maxon.skyPlanner.hidden.v1'
 const NONE: ReadonlySet<string> = new Set()

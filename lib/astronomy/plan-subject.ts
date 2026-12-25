@@ -2,6 +2,8 @@
 // named stars, constellations and star patterns. Built from the same catalogues the sky view uses.
 import { DEEP_SKY, SOLAR_SYSTEM, TYPE_LABEL } from './catalog'
 import { NGC_LABEL, NGC_TARGET_TYPE, ngcById, ngcDisplay } from './openngc'
+import type { CometLook } from './comet-look'
+import type { AsteroidLook, CometPhoto } from './small-body-photos'
 import { coordFromId } from './coords'
 import type { ScoredTarget } from './scoring'
 import { ASTERISMS, CONSTELLATION_FACTS, figureSpan, starFacts, type Poly } from './sky-index'
@@ -29,6 +31,8 @@ export interface PlanSubject {
   shape?: { maj: number; min: number; pa: number } | null
   /** comets and asteroids: the night this position is for */
   placedFor?: string
+  /** comets and asteroids are in no sky survey: draw this instead. `earth`: our distance, AU */
+  drawn?: { kind: 'comet'; look: CometLook; photo: CometPhoto | null; earth: number } | { kind: 'asteroid'; look: AsteroidLook | null; earth: number }
   /** extra catalogue facts to list in the planner */
   facts?: [string, string][]
 }

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { Observer } from 'astronomy-engine'
 import type { Horizon } from '@/lib/astronomy/horizon'
-import { heightText, satelliteNow, type SatelliteNow } from '@/lib/astronomy/satellites'
+import { satelliteNow, type SatelliteNow } from '@/lib/astronomy/satellites'
 import { compassText } from '@/lib/astronomy/star-hop'
 import { formatTime } from '@/lib/astronomy/time'
 import { askOrbits } from './use-visitors'
@@ -29,7 +29,8 @@ function sentence(s: SatelliteNow, t: Date, tz: string, horizon: boolean): strin
   return `At ${at} it is ${where(s)}. ${ends}`
 }
 
-export function SatelliteCard({ id, time, now, obs, horizon, tz }: { /** "sat:25544" */ id: string; /** the moment the map shows */ time: Date; /** the real clock */ now: Date; obs: Observer; horizon?: Horizon | null; tz: string }) {
+/** The satellite at the chosen time and, when that is near, right now. */
+export function useSatellite(/** "sat:25544" */ id: string, /** the moment the map shows */ time: Date, /** the real clock */ now: Date, obs: Observer, horizon?: Horizon | null) {
   const norad = id.slice(4)
   const t = time.getTime()
   const real = now.getTime()
@@ -54,18 +55,14 @@ export function SatelliteCard({ id, time, now, obs, horizon, tz }: { /** "sat:25
     }
   }, [key, norad, t, real, both, obs, horizon])
   const s = seen?.key.startsWith(`${id}|`) ? seen.planned : null
-  if (failed || (seen && !s)) return <p className="mb-5 text-[13px] text-[var(--sp-text-2)]">Details of this satellite can’t be loaded right now.</p>
-  if (!s) return <div className="sp-skeleton mb-5 h-24 w-full" aria-busy="true" aria-label="Loading this satellite" />
+  return { s, live: seen?.live ?? null, failed: failed || (!!seen && !s) }
+}
+
+export function SatelliteSentences({ s, live, time, now, horizon, tz }: { s: SatelliteNow; live: SatelliteNow | null; time: Date; now: Date; horizon?: Horizon | null; tz: string }) {
   return (
-    <section aria-labelledby="sp-sat-h" className="mb-5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-panel-2)] p-3.5">
-      <h3 id="sp-sat-h" className="text-[15px] font-semibold">
-        {s.name}
-      </h3>
-      <p className="mt-0.5 text-[13px] text-pretty text-[var(--sp-text-2)]">
-        {s.story} {heightText(s)}, once around the Earth every {Math.round(s.period)} minutes.
-      </p>
-      <p className="mt-2 text-[14px] text-pretty">{sentence(s, time, tz, !!horizon)}</p>
-      {seen?.live && <p className="mt-1 text-[13px] text-pretty text-[var(--sp-text-2)]">{sentence(seen.live, now, tz, !!horizon).replace(/^At (.+?) it/, 'Right now ($1) it')}</p>}
-    </section>
+    <>
+      <p className="mt-3 text-[13.5px] text-pretty">{sentence(s, time, tz, !!horizon)}</p>
+      {live && <p className="mt-1 text-[13px] text-pretty text-[var(--sp-text-2)]">{sentence(live, now, tz, !!horizon).replace(/^At (.+?) it/, 'Right now ($1) it')}</p>}
+    </>
   )
 }

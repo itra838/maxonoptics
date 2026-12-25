@@ -1,6 +1,8 @@
 // Comets and asteroids placed for a night. They move, so a saved one keeps its name, never its position:
 // the position is worked out again from the orbit for whichever night is being planned.
 import type { Observer } from 'astronomy-engine'
+import { asteroidLook, cometPhoto } from './small-body-photos'
+import { comaText, cometLook, tailText } from './comet-look'
 import { eqjToHorMatrix, fixedAltAz, type NightWindow } from './ephemeris'
 import { horizonAltitude, type Horizon } from './horizon'
 import type { PlanSubject } from './plan-subject'
@@ -64,5 +66,7 @@ export function bodySubject(id: string, bodies: readonly SmallBody[] | null | un
   const b = bodies?.find((x) => bodyId(x) === id)
   if (!b) return null
   const p = bodiesTonight([b], w, obs)[0]
-  return { id, kind: 'dso', name: b.name, subtitle: `${b.kind === 'comet' ? 'Comet' : 'Asteroid'} · where it is on ${night}; it moves from night to night`, ra: p.ra, dec: p.dec, extent: [0, 0], lines: [], body: null, mag: p.mag, type: null, placedFor: night }
+  const look = b.kind === 'comet' ? cometLook(b, p.bestTime, obs) : null
+  const rock = look ? null : asteroidLook(b)
+  return { id, kind: 'dso', name: b.name, subtitle: `${b.kind === 'comet' ? 'Comet' : 'Asteroid'} · where it is on ${night}; it moves from night to night`, ra: p.ra, dec: p.dec, extent: [0, 0], lines: [], body: null, mag: p.mag, type: null, placedFor: night, drawn: look ? { kind: 'comet', look, photo: cometPhoto(b), earth: p.earth } : { kind: 'asteroid', look: rock, earth: p.earth }, facts: [...(rock ? [['Across', `about ${rock.km.toLocaleString('en-US')} km`] as [string, string]] : []), ['Brightness', `about mag ${p.mag.toFixed(1)}`], ...(look ? [['Glow, estimated', comaText(look)] as [string, string], ['Tail, estimated', tailText(look)] as [string, string]] : [])] }
 }

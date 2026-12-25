@@ -70,11 +70,16 @@ import { PlanetVideo } from "./PlanetVideo";
 import { bestStretch, nightPace } from "@/lib/astronomy/best-time";
 import { eqjToHorMatrix, fixedAltAz } from "@/lib/astronomy/ephemeris";
 import type { Horizon } from "@/lib/astronomy/horizon";
+import { roomForTail, tailHidden } from "@/lib/astronomy/comet-look";
+import { SmallBodyPicture } from "./SmallBodyPicture";
+import { compassText } from "@/lib/astronomy/star-hop";
 import { startProject } from "@/lib/sky-planner/projects";
 import { dateKeyIn } from "@/lib/astronomy/time";
 import type { SkyInput } from "@/lib/suggest/sky";
 import { ExposurePlan } from "./ExposurePlan";
 import { useFeature } from "@/lib/sky-planner/features";
+import { PathBar, PathFooter, usePath } from "./PlanPath";
+import { isPlannerStep, stepAfter, stepBefore, type PlannerStep, type StepId } from "@/lib/sky-planner/plan-path";
 import { AltitudeChart, BestMonthsChart, MONTH_NAMES, PaceChart } from "./PlannerCharts";
 
 /** Split a value into whole units, minutes and seconds, rounding the seconds first so 59.6″ carries over. */
@@ -123,6 +128,9 @@ export function TargetPlanner({
   gear,
   saved,
   fresh,
+  dirty,
+  step = "frame",
+  onDraft,
   onClose,
   onFrame,
 }: {
@@ -144,6 +152,12 @@ export function TargetPlanner({
   saved?: SavedTarget | null;
   /** `saved` came with a link and is not on the list yet */
   fresh?: boolean;
+  /** `saved` is on the list, with changes made here that aren't saved yet */
+  dirty?: boolean;
+  /** which planning step to show, while the visitor keeps the planning steps on */
+  step?: PlannerStep;
+  /** a framing left behind without saving, or null once it is on the list */
+  onDraft: (t: SavedTarget | null) => void;
   onClose: () => void;
   /** frame something else, tapped while looking around */
   onFrame: (id: string) => void;
@@ -223,6 +237,8 @@ export function TargetPlanner({
   /** the target really is bigger than the frame, and a sensible number of panels covers it */
   const canMosaic = !fits && !frame.circular && needed > 1 && needed <= MAX_PANELS;
   const [cols, rows] = grid ?? (canMosaic ? need : ([2, 1] as const));
+  const comet = subject.drawn?.kind === "comet" ? subject.drawn.look : null;
+  const tailOut = !!comet && !tailHidden(comet) && comet.tail > roomForTail(comet, frame, pa);
   const showMosaic = mosaicOn && !frame.circular && ra != null && dec != null;
   const panels = useMemo(
     () =>
@@ -392,7 +408,7 @@ export function TargetPlanner({
     note: saved?.note ?? "",
   });
   const setup = JSON.stringify([frame.id, frame.w, pa, showMosaic, cols, rows, overlap]);
-  const [listed, setListed] = useState<string | null>(saved && !fresh && !saved.refit ? setup : null);
+  const [listed, setListed] = useState<string | null>(saved && !fresh && !dirty && !saved.refit ? setup : null);
   const [listFull, setListFull] = useState(false);
   const put = (extra: Partial<SavedTarget> = {}) => {
     const id = uid ?? newUid();
@@ -425,21 +441,112 @@ export function TargetPlanner({
     );
   };
 
+  const windowCard = curve && (
+            <div className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-panel-2)] p-3 text-[13px]">
+              {curve.windows.length ? (
+                <p>
+                  <span className="text-[var(--sp-good)]">
+                    Best window tonight:
+                  </span>{" "}
+                  <span className="sp-num">
+                    {curve.windows
+                      .map(
+                        (w) =>
+                          `${formatTime(w.from, tz)}–${formatTime(w.to, tz)}`,
+                      )
+                      .join(", ")}
+                  </span>
+                </p>
+              ) : (
+                <p className="text-[var(--sp-text-2)]">
+                  Not above {minAlt}° in full darkness tonight.
+                </p>
+              )}
+              <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
+                {darkPeak
+                  ? <>Highest in darkness: {Math.round(darkPeak.alt)}° at {formatTime(darkPeak.t, tz)}</>
+                  : <>Peaks {Math.round(curve.peak.alt)}° at {formatTime(curve.peak.t, tz)}</>}
+                {best ? ` · best month ${MONTH_NAMES[best[0].month]}` : ""}
+              </p>
+              {curve.transit && transitDark && (
+                <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
+                  Crosses the meridian (due {(dec ?? 0) > obs.latitude ? "north" : "south"}, highest) at{" "}
+                  {formatTime(curve.transit, tz)}
+                  {optics.kind === "imaging"
+                    ? ": on an equatorial mount, plan the meridian flip around then."
+                    : "."}
+                </p>
+              )}
+              {moonNear && (
+                <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
+                  Moon at that time: {Math.round(moonNear.sep)}° away,{" "}
+                  {Math.round(moonNear.illum * 100)}% lit,{" "}
+                  {moonNear.alt > 0 ? "above" : "below"} the horizon.
+                </p>
+              )}
+            </div>
+          );
+
+  // On the planning path this window shows one step at a time; without it, everything on one page.
+  const path = usePath();
+  const at = path ? (path.steps.some((x) => x.id === step) ? step : "frame") : null;
+  const stepOn = (x: PlannerStep) => !at || at === x;
+  // The sky photo measures itself while visible, so it is made on the first visit and then kept.
+  const [framed, setFramed] = useState(stepOn("frame"));
+  if (!framed && stepOn("frame")) setFramed(true);
+  const [firstSetup] = useState(setup);
+  /** Keep a framing that isn't on the list, so coming back to this target finds it again. */
+  const stash = () => {
+    if (listed === setup) onDraft(null);
+    else if (fresh || dirty || setup !== firstSetup) onDraft(record(uid ?? newUid()));
+  };
+  const goTo = (id: StepId) => {
+    if (!isPlannerStep(id)) stash();
+    path?.go(id);
+  };
+  const next = path && at ? stepAfter(path.steps, at) : null;
+  const before = path && at ? stepBefore(path.steps, at) : null;
+  const onNext = () => {
+    if (!next) return;
+    if (next.id === "list" && listed !== setup) {
+      if (!put()) return setListFull(true);
+      onDraft(null);
+      return path!.go("list");
+    }
+    goTo(next.id);
+  };
+  const title = useRef<HTMLHeadingElement>(null);
+  const lastStep = useRef(at);
+  useEffect(() => {
+    if (lastStep.current === at) return;
+    lastStep.current = at;
+    ref.current?.scrollTo({ top: 0 });
+    title.current?.focus({ preventScroll: true });
+  }, [at]);
+  const videoIn: PlannerStep = path?.steps.some((x) => x.id === "photos") ? "photos" : "time";
+  const canExpose = showExposure && fixed && subject.kind === "dso" && subject.type !== "double-star" && frame.kind === "scope" && optics.kind === "imaging";
+
   return (
     <dialog
       ref={ref}
       aria-labelledby="sp-plan-title"
-      onClose={onClose}
+      onClose={() => {
+        stash();
+        onClose();
+      }}
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
-      className="sp-sheet m-auto w-[min(1040px,calc(100vw-24px))] rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)]"
+      className={`sp-sheet m-auto ${path ? "sp-sheet-path" : "w-[min(1040px,calc(100vw-24px))]"} rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)]`}
     >
-      <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[var(--sp-border)] bg-[var(--sp-panel)] px-4 py-3 sm:px-5">
+      <header className="sticky top-0 z-10 border-b border-[var(--sp-border)] bg-[var(--sp-panel)] px-4 py-3 sm:px-5">
+        <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2
             id="sp-plan-title"
-            className="truncate text-[18px] font-semibold tracking-[-0.01em]"
+            ref={title}
+            tabIndex={-1}
+            className="truncate text-[18px] font-semibold tracking-[-0.01em] outline-none"
           >
-            Frame {subject.name}
+            {at === "time" ? "Best time for" : at === "photos" ? "Photos of" : "Frame"} {subject.name}
           </h2>
           <p className="text-[12.5px] sm:truncate text-[var(--sp-text-3)]">
             {subject.subtitle}
@@ -456,9 +563,11 @@ export function TargetPlanner({
         >
           <X className="size-4" aria-hidden />
         </button>
+        </div>
+        {at && <PathBar current={at} go={goTo} className="mt-2 -mb-1" />}
       </header>
 
-      <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      {framed && <div className={`${stepOn("frame") ? "grid" : "hidden"} gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]`}>
         <div className="min-w-0">
           {ra != null && dec != null ? (
             <>
@@ -471,6 +580,7 @@ export function TargetPlanner({
                 shape={subject.shape}
                 type={subject.type}
                 mag={subject.mag}
+                drawn={subject.drawn}
                 lines={subject.lines}
                 frame={frame}
                 frameLabel={frameLabel}
@@ -491,8 +601,24 @@ export function TargetPlanner({
                   : ""}
                 {view === "photo"
                   ? `Sky photo: ${SURVEYS[survey].credit}, via CDS Aladin Lite v${ALADIN_VERSION}.`
-                  : `Star chart: real stars to magnitude 11 (Hipparcos and Tycho-2). The object itself is a survey photo (${SURVEYS[defaultSurvey(dec, { type: subject.type, sizeDeg: big, frameDeg: cutoutField(big), mag: subject.mag })].credit}, via CDS), or a symbol while it is small.`}
+                  : `Star chart: real stars to magnitude 11 (Hipparcos and Tycho-2).${subject.drawn ? '' : ` The object itself is a survey photo (${SURVEYS[defaultSurvey(dec, { type: subject.type, sizeDeg: big, frameDeg: cutoutField(big), mag: subject.mag })].credit}, via CDS), or a symbol while it is small.`}`}
+                {comet ? ' The dashed outline is an estimate: its size comes from how bright it should be, checked against published measurements of recent comets, and can be two or three times off. The tail points away from the Sun; a real one can bend, or be missing.' : subject.drawn && view === 'photo' ? ' The photo was taken years ago, when the asteroid was somewhere else.' : ''}
               </p>
+              {subject.drawn?.kind === "comet" && subject.drawn.photo && (
+                <div className="mt-2">
+                  <SmallBodyPicture name={subject.name} earth={subject.drawn.earth} comet={subject.drawn.photo} />
+                </div>
+              )}
+              {subject.drawn?.kind === "asteroid" && subject.drawn.look?.src && (
+                <div className="mt-2">
+                  <SmallBodyPicture name={subject.name} earth={subject.drawn.earth} asteroid={subject.drawn.look} />
+                </div>
+              )}
+              {tailOut && !showMosaic && (
+                <p role="status" className="mt-2 text-[12.5px] text-pretty text-[var(--sp-text-2)]">
+                  With the head in the middle, the tail may run out of your frame. Aim a little toward {compassText(comet!.tailPa)}, or turn the camera.
+                </p>
+              )}
               {tooBig && (
                 <p role="status" className="mt-2 rounded-lg border border-[color-mix(in_srgb,var(--sp-warn)_40%,transparent)] bg-[color-mix(in_srgb,var(--sp-warn)_8%,transparent)] px-3 py-2 text-[12.5px] text-[var(--sp-text-2)]">
                   {tooBig}
@@ -851,54 +977,10 @@ export function TargetPlanner({
             </ul>
           )}
 
-          {curve && (
-            <div className="mt-4 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-panel-2)] p-3 text-[13px]">
-              {curve.windows.length ? (
-                <p>
-                  <span className="text-[var(--sp-good)]">
-                    Best window tonight:
-                  </span>{" "}
-                  <span className="sp-num">
-                    {curve.windows
-                      .map(
-                        (w) =>
-                          `${formatTime(w.from, tz)}–${formatTime(w.to, tz)}`,
-                      )
-                      .join(", ")}
-                  </span>
-                </p>
-              ) : (
-                <p className="text-[var(--sp-text-2)]">
-                  Not above {minAlt}° in full darkness tonight.
-                </p>
-              )}
-              <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
-                {darkPeak
-                  ? <>Highest in darkness: {Math.round(darkPeak.alt)}° at {formatTime(darkPeak.t, tz)}</>
-                  : <>Peaks {Math.round(curve.peak.alt)}° at {formatTime(curve.peak.t, tz)}</>}
-                {best ? ` · best month ${MONTH_NAMES[best[0].month]}` : ""}
-              </p>
-              {curve.transit && transitDark && (
-                <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
-                  Crosses the meridian (due {(dec ?? 0) > obs.latitude ? "north" : "south"}, highest) at{" "}
-                  {formatTime(curve.transit, tz)}
-                  {optics.kind === "imaging"
-                    ? ": on an equatorial mount, plan the meridian flip around then."
-                    : "."}
-                </p>
-              )}
-              {moonNear && (
-                <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
-                  Moon at that time: {Math.round(moonNear.sep)}° away,{" "}
-                  {Math.round(moonNear.illum * 100)}% lit,{" "}
-                  {moonNear.alt > 0 ? "above" : "below"} the horizon.
-                </p>
-              )}
-            </div>
-          )}
+          {!at && windowCard && <div className="mt-4">{windowCard}</div>}
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-          {showList && <button type="button" className="sp-btn sp-btn-sm sp-btn-primary" onClick={addToList} disabled={listed === setup}>
+          {showList && !at && <button type="button" className="sp-btn sp-btn-sm sp-btn-primary" onClick={addToList} disabled={listed === setup}>
             {listed === setup ? <ListChecks className="size-3.5" aria-hidden /> : <ListPlus className="size-3.5" aria-hidden />}
             {listed === setup ? "In my list" : uid ? "Save this framing" : "Add to my list"}
           </button>}
@@ -923,26 +1005,40 @@ export function TargetPlanner({
             </button>
           )}
           </div>
-          {listFull && <p role="status" className="mt-2 text-[12px] text-[var(--sp-text-2)]">Your list is full (30 targets). Remove one to add this.</p>}
+          {listFull && !at && <p role="status" className="mt-2 text-[12px] text-[var(--sp-text-2)]">Your list is full (30 targets). Remove one to add this.</p>}
           {copyText && (
             <p className="mt-2 text-[12px] text-pretty text-[var(--sp-text-2)]" role="status">
               Your browser didn’t allow copying. Select and copy this: <span className="font-mono select-all">{copyText}</span>
             </p>
           )}
         </div>
-      </div>
+      </div>}
 
-      {subject.body === "Moon" && body && optics.kind === "imaging" && !frame.circular && needed > 1 && (
+      {stepOn("frame") && subject.body === "Moon" && body && optics.kind === "imaging" && !frame.circular && needed > 1 && (
         <div className="border-t border-[var(--sp-border)] p-4 sm:p-5">
           <DiskMosaicPanel name="Moon" diameterDeg={body.diameterArcsec / 3600} frame={frame} overlap={overlap} />
         </div>
       )}
 
-      {body && altFn && frame.kind === "scope" && (
+      {stepOn(videoIn) && videoIn === "photos" && body && altFn && frame.kind === "scope" && (
         <PlanetVideo name={subject.name} body={body} alt={altFn} curve={curve} viewingTime={viewingTime} hardware={hardware} optics={optics} tz={tz} />
       )}
 
-      {night && showPace && (
+      {at === "time" && (
+        <div className="p-4 sm:p-5">
+          {windowCard || <p className="text-[13px] text-[var(--sp-text-2)]">No position is available for {subject.name}, so there are no times to show.</p>}
+        </div>
+      )}
+      {at === "photos" && (body ? frame.kind !== "scope" : !canExpose) && (
+        <div className="p-4 sm:p-5">
+          <p className="max-w-[60ch] text-[13.5px] text-pretty text-[var(--sp-text-2)]">
+            This is worked out for your telescope, and you are framing with {frame.kind === "photo" ? "your photo" : frame.label.charAt(0).toLowerCase() + frame.label.slice(1)}. Switch to your telescope to see it, or go on to the next step.
+          </p>
+          {options.some((o) => o.id === "scope") && <button type="button" className="sp-btn sp-btn-sm mt-3" onClick={() => { setFrameId("scope"); setMosaicOn(false); setGrid(null); }}>Use my telescope</button>}
+        </div>
+      )}
+
+      {stepOn("time") && night && showPace && (
         <section aria-labelledby="sp-plan-pace" className="border-t border-[var(--sp-border)] p-4 sm:p-5">
           <h3 id="sp-plan-pace" className="text-[14px] font-semibold">
             Best time tonight
@@ -971,7 +1067,7 @@ export function TargetPlanner({
         </section>
       )}
 
-      {showExposure && fixed && subject.kind === "dso" && subject.type !== "double-star" && frame.kind === "scope" && optics.kind === "imaging" && (
+      {stepOn("photos") && canExpose && (
         <ExposurePlan
           key={subject.id}
           subject={subject}
@@ -988,7 +1084,7 @@ export function TargetPlanner({
         />
       )}
 
-      {nights && showNights && (
+      {stepOn("time") && nights && showNights && (
         <section
           aria-labelledby="sp-plan-nights"
           className="border-t border-[var(--sp-border)] p-4 sm:p-5"
@@ -1004,7 +1100,11 @@ export function TargetPlanner({
         </section>
       )}
 
-      {curve && (
+      {stepOn("time") && videoIn === "time" && body && altFn && frame.kind === "scope" && (
+        <PlanetVideo name={subject.name} body={body} alt={altFn} curve={curve} viewingTime={viewingTime} hardware={hardware} optics={optics} tz={tz} />
+      )}
+
+      {stepOn("time") && curve && (
         <div className="grid gap-4 border-t border-[var(--sp-border)] p-4 sm:p-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <section aria-labelledby="sp-plan-alt">
             <div className="mb-2 flex items-center justify-between gap-2">
@@ -1056,6 +1156,20 @@ export function TargetPlanner({
             </section>
           )}
         </div>
+      )}
+      {at && listFull && <p role="status" className="px-4 pb-3 text-[12.5px] text-[var(--sp-text-2)] sm:px-5">Your list is full (30 targets). Remove one to add this.</p>}
+      {at && (
+        <PathFooter
+          back={before && { label: before.id === "target" ? "Target" : before.label, onClick: () => goTo(before.id) }}
+          next={next && { label: next.id === "list" && listed !== setup ? (uid ? "Save and see the night" : "Add to my list") : next.next, onClick: onNext }}
+        >
+          {showList && next?.id !== "list" && (
+            <button type="button" className="sp-btn" onClick={addToList} disabled={listed === setup} aria-label={listed === setup ? "In my list" : uid ? "Save this framing" : "Add to my list"}>
+              {listed === setup ? <ListChecks className="size-4" aria-hidden /> : <ListPlus className="size-4" aria-hidden />}
+              <span className="max-sm:hidden">{listed === setup ? "In my list" : uid ? "Save this framing" : "Add to my list"}</span>
+            </button>
+          )}
+        </PathFooter>
       )}
     </dialog>
   );

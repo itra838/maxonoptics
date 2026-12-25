@@ -19,7 +19,9 @@ import { Choice, FeatureSheet } from './FeatureSheet'
 import { FindByHand } from './FindByHand'
 import { FocusStars } from './FocusStars'
 import { NightCompanion } from './NightCompanion'
+import { PathBar, PathFooter, usePath } from './PlanPath'
 import { PolarScope } from './PolarScope'
+import { stepAfter, stepBefore } from '@/lib/sky-planner/plan-path'
 
 /** A position in the sky, J2000 hours and degrees. */
 export interface SkyPlace {
@@ -28,11 +30,12 @@ export interface SkyPlace {
   dec: number
 }
 export type TelescopeTab = 'night' | 'polar' | 'focus' | 'find'
+/** In the order they are needed outside. */
 export const TELESCOPE_TABS = [
-  { key: 'night', feature: 'night-companion', label: 'Tonight live' },
   { key: 'polar', feature: 'polar-align', label: 'Polar alignment' },
   { key: 'focus', feature: 'focus-star', label: 'Focus star' },
   { key: 'find', feature: 'find-by-hand', label: 'Find by hand' },
+  { key: 'night', feature: 'night-companion', label: 'Tonight live' },
 ] as const
 
 export function useNow(everyMs: number): Date {
@@ -55,8 +58,8 @@ export function liveNoon(now: Date, tz: string, obs: Observer): Date {
 
 export function TelescopeSheet({ target, obs, horizon, viewingTime, tz, hardware, list, bodies, onShow, onClose }: { target: { id: string; name: string; ra?: number; dec?: number } | null; obs: Observer; /** the visitor's own horizon */ horizon?: Horizon | null; viewingTime: Date; tz: string; hardware: Hardware; /** My list, fitted to the present gear */ list: NightPlanDoc; /** orbits, when the list holds a comet or asteroid */ bodies: readonly SmallBody[] | undefined; onShow: (ra: number, dec: number) => void; onClose: () => void }) {
   const tabs = useVisibleTabs(TELESCOPE_TABS)
-  const [picked, setTab] = useState<TelescopeTab>('night')
-  const tab = (tabs.find((t) => t.key === picked) ?? tabs[0])?.key
+  const path = usePath()
+  const [picked, setTab] = useState<TelescopeTab | null>(null)
   const now = useNow(1000)
   // By day "now" shows a sky nobody can use, so start with the planned time.
   const [mode, setMode] = useState<'now' | 'plan'>(() => (bodyAltAz('Sun', new Date(), obs).alt < -4 ? 'now' : 'plan'))
@@ -92,9 +95,21 @@ export function TelescopeSheet({ target, obs, horizon, viewingTime, tz, hardware
       return row?.start && row.end && t ? [{ name: t.name, start: row.start, end: row.end, flip: row.flip ? row.transit : null }] : []
     })
   }, [list, bodies, listOn, nightKey, obs, horizon])
+  // Before the first target starts, begin with setting up the mount; once one is running, with the countdown.
+  const [running] = useState(() => slots.some((s) => !!s.start && !!s.end && s.start <= now && now < s.end))
+  const tab = (tabs.find((t) => t.key === (picked ?? (running || !path ? 'night' : tabs[0]?.key))) ?? tabs[0])?.key
   if (!tab) return null
+  const at = tabs.findIndex((t) => t.key === tab)
+  const before = path && stepBefore(path.steps, 'telescope')
+  const after = path && stepAfter(path.steps, 'telescope')
+  const footer = path && (
+    <PathFooter
+      back={at > 0 ? { label: tabs[at - 1].label, onClick: () => setTab(tabs[at - 1].key) } : before ? { label: before.label, onClick: () => path.go(before.id) } : null}
+      next={at < tabs.length - 1 ? { label: tabs[at + 1].label, onClick: () => setTab(tabs[at + 1].key) } : after ? { label: after.next, onClick: () => path.go(after.id) } : null}
+    />
+  )
   return (
-    <FeatureSheet title="At the telescope" subtitle={target ? `For ${place?.name ?? target.name} and your place` : 'For your place'} tabs={tabs} tab={tab} onTab={setTab} onClose={onClose}>
+    <FeatureSheet title="At the telescope" subtitle={target ? `For ${place?.name ?? target.name} and your place` : 'For your place'} tabs={tabs} tab={tab} onTab={setTab} path={path && <PathBar current="telescope" />} footer={footer} onClose={onClose}>
       {tab !== 'night' && (
         <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <Choice label="Time" value={mode} onChange={setMode} options={[['now', 'Right now'], ['plan', 'Planned time']]} />

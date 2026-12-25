@@ -12,10 +12,12 @@ import type { Hardware } from '@/lib/astronomy/types'
 import { DEFAULT_STATE, encodeState } from '@/lib/power-check/state'
 import { asiairText, calendarFile, ninaCsv, sharpcapCatalogue } from '@/lib/sky-planner/export-plan'
 import { fmtBytes, fmtDuration, panelCount, filterName, sessionTotals, targetSession, wantHours } from '@/lib/sky-planner/session'
-import { encodePlanLink, MAX_SHOTS, moveTarget, newUid, patchSettings, patchTarget, removeTarget, saveTarget, type NightPlanDoc, type SavedTarget, type Shots } from '@/lib/sky-planner/target-list'
+import { encodePlanLink, MAX_SHOTS, MAX_TARGETS, moveTarget, newUid, patchSettings, patchTarget, removeTarget, saveTarget, type NightPlanDoc, type SavedTarget, type Shots } from '@/lib/sky-planner/target-list'
+import { stepAfter } from '@/lib/sky-planner/plan-path'
 import { NightChart } from './NightChart'
 import { NightPrint } from './NightPrint'
 import { Projects } from './Projects'
+import { PathBar, PathFooter, usePath } from './PlanPath'
 import { useFeature } from '@/lib/sky-planner/features'
 
 const FILTERS = ['None', 'L', 'R', 'G', 'B', 'Hα', 'OIII', 'SII', 'Dual-band']
@@ -101,6 +103,7 @@ export function NightPlan({
   horizon,
   suggestions,
   onAddSuggestions,
+  pending,
   onOpen,
   onOpenId,
   onClose,
@@ -122,6 +125,8 @@ export function NightPlan({
   /** names of tonight's best, offered while the list is empty */
   suggestions: string[]
   onAddSuggestions: () => void
+  /** the target being planned, while it isn't on the list */
+  pending: { name: string; onAdd: () => void } | null
   onOpen: (t: SavedTarget) => void
   /** frame a project's target, on the list or not */
   onOpenId: (id: string) => void
@@ -133,7 +138,10 @@ export function NightPlan({
     if (d && !d.open) d.showModal()
   }, [])
   const { targets, settings } = doc
-  const canTrack = useFeature('projects')
+  // On the planning path, projects have their own step after the night.
+  const path = usePath()
+  const canTrack = useFeature('projects') && !path
+  const nextStep = path ? stepAfter(path.steps, 'list') : null
   const [tab, setTab] = useState<'night' | 'projects'>('night')
   const projects = canTrack && tab === 'projects' && !incoming
   const plan = useMemo(
@@ -188,9 +196,10 @@ export function NightPlan({
       aria-labelledby="sp-night-title"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
-      className="sp-sheet m-auto w-[min(940px,calc(100vw-24px))] rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)]"
+      className={`sp-sheet m-auto ${path ? 'sp-sheet-path' : 'w-[min(940px,calc(100vw-24px))]'} rounded-2xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-0 text-[var(--sp-text)] shadow-[0_30px_80px_-20px_rgb(0_0_0_/_0.9)]`}
     >
-      <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[var(--sp-border)] bg-[var(--sp-panel)] px-4 py-3 sm:px-5">
+      <header className="sticky top-0 z-10 border-b border-[var(--sp-border)] bg-[var(--sp-panel)] px-4 py-3 sm:px-5">
+        <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="sp-night-title" className="text-[18px] font-semibold tracking-[-0.01em]">My list for {formatDate(win.darkStart, tz)}</h2>
           <p className="text-[12.5px] text-[var(--sp-text-3)]">
@@ -200,6 +209,8 @@ export function NightPlan({
         <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="sp-btn sp-btn-icon shrink-0">
           <X className="size-4" aria-hidden />
         </button>
+        </div>
+        <PathBar current="list" className="mt-2 -mb-1" />
       </header>
 
       <div className="space-y-5 p-4 sm:p-5">
@@ -230,6 +241,12 @@ export function NightPlan({
           </section>
         )}
 
+        {path && pending && !incoming && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel-2)] px-3.5 py-2.5">
+            <p className="text-[13.5px]">{pending.name} isn’t on your list yet.{targets.length >= MAX_TARGETS ? ` The list is full (${MAX_TARGETS} targets): remove one first.` : ''}</p>
+            <button type="button" className="sp-btn sp-btn-sm" disabled={targets.length >= MAX_TARGETS} onClick={pending.onAdd}><Plus className="size-3.5" aria-hidden />Add {pending.name}</button>
+          </div>
+        )}
         {projects ? (
           <Projects targets={targets} today={dateKeyIn(new Date(), tz)} onOpen={onOpenId} />
         ) : targets.length === 0 ? (
@@ -434,6 +451,8 @@ export function NightPlan({
           )}
         </div>
       </div>
+      {path && nextStep && <PathFooter back={{ label: 'Add another target', onClick: () => path.go('target') }} next={{ label: nextStep.next, onClick: () => path.go(nextStep.id) }} />}
+      {path && !nextStep && <PathFooter back={null} next={{ label: 'Add another target', onClick: () => path.go('target') }} />}
       {targets.length > 0 && !projects && <NightPrint plan={plan} items={ordered} tz={tz} place={place} gear={hardware.label} moonIllum={moonIllum} />}
     </dialog>
   )

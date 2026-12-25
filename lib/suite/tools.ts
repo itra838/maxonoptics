@@ -7,7 +7,12 @@ export interface SuiteTool {
   name: string
   /** One-line promise */
   tagline: string
+  /** Two sentences at most: the card on /tools and structured data */
   description: string
+  /** The longer version, for a first visit to the tool itself */
+  about?: string
+  /** PDF with the full specification, printed by scripts/build-spec-sheet.tsx */
+  specSheet?: string
   /** For search results: a title of up to 46 characters (" | MaxonOptics" is added), a description of 70 to 160, and a few words for the list on /tools */
   seo: { title: string; description: string; short: string }
   status: 'live' | 'soon'
@@ -20,12 +25,14 @@ export const SUITE_TOOLS: SuiteTool[] = [
     href: '/tools/sky-planner',
     name: 'Sky Explorer',
     tagline: 'Tonight’s sky, planned for your gear',
-    description: 'Live seeing, cloud and Moon conditions for your location, a true-to-life interactive sky with nearly 15,000 galaxies, nebulae and clusters, tonight’s best targets ranked for your gear, and framing for any of them with your telescope, binoculars or camera lens: zoom in on the sky photo, look around the whole sky, see planets close up through a Barlow, and plan mosaics. Draw the trees and roofs around you and every time takes them into account. Save targets to a list to get a timeline for the whole night, count photos, time and disk space, and send the plan to N.I.N.A., ASIAIR or SharpCap. Find out how long to expose, at which gain and how many hours a target needs under your sky, track projects over several nights, and switch between telescopes and places. Outside, it helps with polar alignment, a focus star, star hopping and a live countdown, and it covers comets, asteroids, the Sun by day, planet videos and satellite trails. Hide the parts you don’t need.',
+    description: 'Check the forecast, find tonight’s best targets for your gear, frame them and send the plan to N.I.N.A., ASIAIR or SharpCap. Covers nearly 15,000 deep-sky objects, plus planets, comets and asteroids.',
+    about: 'Live seeing, cloud and Moon conditions for your location, a true-to-life interactive sky with nearly 15,000 galaxies, nebulae and clusters, tonight’s best targets ranked for your gear, and framing for any of them with your telescope, binoculars or camera lens: zoom in on the sky photo, look around the whole sky, see planets close up through a Barlow, and plan mosaics. Draw the trees and roofs around you and every time takes them into account. Save targets to a list to get a timeline for the whole night, count photos, time and disk space, and send the plan to N.I.N.A., ASIAIR or SharpCap. Find out how long to expose, at which gain and how many hours a target needs under your sky, track projects over several nights, and switch between telescopes and places. Outside, it helps with polar alignment, a focus star, star hopping and a live countdown, and it covers comets, asteroids, the Sun by day, planet videos and satellite trails. Hide the parts you don’t need.',
     seo: {
       title: 'Sky Explorer: Tonight’s Sky Map and Planner',
       description: 'See what is up tonight from where you are: live seeing and cloud, an interactive sky map with nearly 15,000 deep-sky objects, and framing for your own gear.',
       short: 'a sky map and night planner',
     },
+    specSheet: '/downloads/maxon-sky-explorer-spec-sheet.pdf',
     status: 'live',
     flagship: true,
   },

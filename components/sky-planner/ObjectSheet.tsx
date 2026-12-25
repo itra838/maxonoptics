@@ -36,7 +36,7 @@ type Load =
   | { state: "none" }
   | { state: "error"; message: string };
 
-function GradeChip({
+export function GradeChip({
   icon,
   title,
   grade,
@@ -319,7 +319,7 @@ export function ObjectSheet({
             </button>}
             <button
               type="button"
-              className="sp-btn sp-btn-sm"
+              className="sp-btn sp-btn-sm sp-btn-primary"
               onClick={() => {
                 ref.current?.close();
                 onPlan();

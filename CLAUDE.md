@@ -21,6 +21,7 @@ Headless US telescope and astronomy e-commerce storefront (Next.js App Router, T
 - The site address and the Google verification code live only in `lib/seo/site.ts`. The sitemap, robots.txt, canonical links and share links all follow it.
 - Every `page.tsx` exports its head tags through `pageMeta()` (tools: `toolMeta()`), and every route has a line in `PAGE_LISTING` in `lib/seo/meta.ts`. The sitemap then picks it up by itself; `npm test` fails when a page, a rule or a sharing picture is missing.
 - After adding or retitling an article or tool, run `npx tsx scripts/build-share-images.tsx`.
+- After a change to Sky Explorer, check its spec sheet (`lib/suite/spec-sheet.tsx`) and run `npx tsx scripts/build-spec-sheet.tsx`; if its screens changed, run `scripts/spec-sheet/shots.mjs` first.
 - After a real change to an article's text, set `updated: "YYYY-MM-DD"` in its front matter. Not for typos: Google stops trusting dates that move without a reason.
 - Store pages stay out of search while `isConceptStore()` is true and open up when the real products are switched on. Never put invented products, sample reviews, ratings or made-up stock in structured data (`lib/seo/schema.ts`).
 - `app/sitemap.tsx` and `app/robots.tsx` must stay `.tsx`, or the Cloudflare build drops them.

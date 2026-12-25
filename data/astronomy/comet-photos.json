@@ -1,0 +1,62 @@
+{
+ "C/2024 T5 (ATLAS)": {
+  "date": "2026-09-25",
+  "wide": 0.2,
+  "earth": 4.084,
+  "tailPa": 235
+ },
+ "161P/Hartley-IRAS": {
+  "date": "2026-09-22",
+  "wide": 0.1667,
+  "earth": 0.571,
+  "tailPa": null
+ },
+ "C/2023 R1 (PANSTARRS)": {
+  "date": "2026-06-07",
+  "wide": 0.2,
+  "earth": 2.634,
+  "tailPa": 67
+ },
+ "240P/NEAT": {
+  "date": "2025-12-17",
+  "wide": 0.2333,
+  "earth": 1.232,
+  "tailPa": 211
+ },
+ "220P/McNaught": {
+  "date": "2026-06-19",
+  "wide": 0.2333,
+  "earth": 1.477,
+  "tailPa": 245
+ },
+ "235P/LINEAR": {
+  "date": "2026-02-06",
+  "wide": 0.1667,
+  "earth": 1.981,
+  "tailPa": 278
+ },
+ "24P/Schaumasse": {
+  "date": "2026-01-20",
+  "wide": 0.2333,
+  "earth": 0.604,
+  "tailPa": null
+ },
+ "C/2025 T1 (ATLAS)": {
+  "date": "2025-12-02",
+  "wide": 0.2333,
+  "earth": 1.205,
+  "tailPa": null
+ },
+ "C/2025 Q3 (ATLAS)": {
+  "date": "2025-12-22",
+  "wide": 0.0833,
+  "earth": 1.596,
+  "tailPa": 19
+ },
+ "210P/Christensen": {
+  "date": "2025-12-08",
+  "wide": 0.2,
+  "earth": 0.783,
+  "tailPa": 291
+ }
+}

@@ -66,6 +66,9 @@ These belong to their owners and keep their own terms.
 - **Reading photo files:** [fitsjs-ng](https://github.com/ElementAstro/fitsjs-ng), [fast-png](https://github.com/image-js/fast-png), [fflate](https://github.com/101arrowz/fflate), [fzstd](https://github.com/101arrowz/fzstd) and [lz4js](https://github.com/Benzinga/lz4js), MIT or ISC.
 - **Weather and place search:** [Open-Meteo](https://open-meteo.com) (data CC BY 4.0; the free service is for non-commercial use), [7Timer!](https://www.7timer.info) and [Zippopotam.us](https://www.zippopotam.us).
 - **Comets and asteroids:** NASA/JPL [Small-Body Database](https://ssd.jpl.nasa.gov/tools/sbdb_query.html), refreshed once a day by the server. A saved copy is in `data/astronomy/small-bodies.json`.
+- **Asteroid pictures:** 36 cut out of [ESO’s poster of 42 asteroids](https://www.eso.org/public/images/eso2114a/) (ESO/M. Kornmesser/Vernazza et al./MISTRAL algorithm (ONERA/CNRS), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); the rest drawn by `scripts/astronomy/build-asteroid-photos.py` from shape models in [DAMIT](https://damit.cuni.cz) (CC BY 4.0).
+- **Comet photos:** the [Zwicky Transient Facility](https://irsa.ipac.caltech.edu/Missions/ztf.html), via the NASA/IPAC Infrared Science Archive, [free to use](https://irsa.ipac.caltech.edu/data_use_terms.html), lined up on each comet by `scripts/astronomy/build-comet-photos.py`. The expected size of glow and tail starts from Andreas Kammerer’s formula as published by [Project Pluto](https://www.projectpluto.com/update7b.htm).
+- **Sun, space station and Hubble pictures:** NASA.
 - **Satellite orbits:** [CelesTrak](https://celestrak.org) (Dr. T.S. Kelso). CelesTrak publishes no clear terms for reuse. Orbits are followed with [satellite.js](https://github.com/shashwatak/satellite-js), MIT.
 - **Sun, Moon and planet positions:** [Astronomy Engine](https://github.com/cosinekitty/astronomy), MIT.
 

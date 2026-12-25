@@ -102,7 +102,7 @@ function visibilityOf(ra: number, dec: number, ctx: SkyInfoContext, noun: string
   return { up: false, headline: 'Below the horizon at the chosen time', detail: `${peakText}. ${extra} Peaks at ${Math.round(maxAlt)}° from your latitude.` }
 }
 
-function useWiki(id: string, enabled: boolean) {
+export function useWiki(id: string, enabled: boolean) {
   const [load, setLoad] = useState<Load>(enabled ? { state: 'loading' } : { state: 'idle' })
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -133,7 +133,7 @@ function useWiki(id: string, enabled: boolean) {
   return { load, retry }
 }
 
-function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
+export function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
   return (
     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-panel-2)] px-3 py-2.5">
       {rows.map(([k, v]) => (

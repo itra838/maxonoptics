@@ -104,9 +104,15 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
       body: 'Search every star, constellation, star pattern and planet, and about 15,000 galaxies, nebulae and clusters, by name or designation (“Vega”, “alpha Lyr”, “M31”, “Sharpless 101”), or browse the lists. Type coordinates (“05h35m -05°23′”) to frame a comet or anything else.' + (touch ? '' : ' Press / to open it.'),
     },
     {
+      anchor: 'path',
+      parts: ['plan-path'],
+      title: 'One step after another',
+      body: 'This bar is your plan, in order: pick a target, frame it, find the best time, plan the photos, put it on your list, set up at the telescope, and look back afterwards. Each window has a button to the next step, you can jump to any of them, and what you set travels along.',
+    },
+    {
       anchor: 'plan',
       title: 'Frame it with your gear',
-      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic with as many panels and as much overlap as you choose; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices, a video plan and a check for color blur. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Below: tonight’s window, the meridian flip time, a chart of the best time with the Moon and your light pollution counted in, and the best Moon-free nights this month.',
+      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic with as many panels and as much overlap as you choose; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices, a video plan and a check for color blur. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Then come tonight’s window, the meridian flip time, a chart of the best time with the Moon and your light pollution counted in, and the best Moon-free nights this month.',
     },
     {
       anchor: 'layers', parts: ['layers'],
@@ -114,7 +120,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
       body: 'Choose what the map draws: constellations, their official borders, grids, comets or satellites. Draw my horizon takes the trees and roofs around you, or a horizon file from N.I.N.A., and every list, time and chart then counts only what clears them.',
     },
     {
-      anchor: 'list',
+      anchor: hidden.has('plan-path') ? 'list' : 'step-list',
       parts: ['my-list'],
       title: 'Plan the whole night',
       body: 'Add targets to My list and it works out when to shoot each one, in the best order, with the meridian flip and room for your photos, darks and flats. Then send it to N.I.N.A., ASIAIR or SharpCap, print it, put it in your calendar or share a link. Projects count your hours per filter over several nights.',
@@ -131,7 +137,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
       body: 'Darkness, the Moon, the live forecast and dew risk' + (hidden.has('gusts-rain') ? '' : ', with one line that says go or no-go once cloud, wind gusts and rain are weighed') + '. Flagged hours are too cloudy; pick any hour to jump to it. Afterwards, the weather scorecard tells you how far to trust it.',
     },
     {
-      anchor: 'telescope',
+      anchor: hidden.has('plan-path') ? 'telescope' : 'step-telescope',
       parts: TELESCOPE_TABS.map((t) => t.feature),
       title: 'Outside, beside the mount',
       body: 'A live countdown to your next target, meridian flip and dawn; where the pole star belongs in your polar scope, north or south; a good star to focus on; and star hops for finding things by hand.',
@@ -140,7 +146,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
       anchor: 'solar',
       parts: SOLAR_TABS.map((t) => t.feature),
       title: 'What moves through the sky',
-      body: 'Comets and asteroids your gear can reach, updated daily from NASA; the Sun’s best hours, with filter safety first; and how likely a satellite trail is, hour by hour. Comets, asteroids and satellites are on the sky map too, and the Sun while it is up: tap one to read about it.',
+      body: 'Comets and asteroids your gear can reach, updated daily from NASA; the Sun’s best hours, with filter safety first; and how likely a satellite trail is, hour by hour. Comets, asteroids and satellites are on the sky map too, and the Sun while it is up: tap one for its card, with a real picture where there is one, whether you can see it now, and a button to frame it.',
     },
     {
       anchor: 'targets',

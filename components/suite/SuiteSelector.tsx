@@ -1,7 +1,8 @@
 // Maxon Astronomy Suite home: the flagship Sky Explorer up front, the other tools beneath it,
 // all over the same star-formation backdrop as the Sky Explorer setup.
 import Link from 'next/link'
-import { ArrowRight, Aperture, BatteryMedium, CloudSun, Ruler, Telescope, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Aperture, BatteryMedium, CloudSun, FileText, Ruler, Telescope, type LucideIcon } from 'lucide-react'
+import spec from '@/data/suite/spec-sheet.json'
 import { SUITE_TOOLS } from '@/lib/suite/tools'
 import { BrandLockup } from '@/components/sky-planner/BrandLockup'
 import { FormationBackdrop } from '@/components/sky-planner/FormationBackdrop'
@@ -27,25 +28,33 @@ export function SuiteSelector() {
         </h1>
         <p className="mt-3 max-w-[520px] text-[14.5px] leading-relaxed text-[var(--sp-text-2)]">Pick a tool to start. Plan the night, check the gear, and see afterwards how the forecast and your photos did.</p>
 
-        <Link
-          href={flagship.href}
-          className="sp-suite-card group relative mt-8 grid overflow-hidden rounded-2xl border border-[var(--sp-border-strong)] bg-[color-mix(in_srgb,var(--sp-panel)_82%,transparent)] p-5 backdrop-blur-md sm:grid-cols-[1fr_auto] sm:items-end sm:p-7"
-        >
+        {/* The whole card opens the tool; the spec sheet's own link sits on top of it. The button must not
+            shrink when pressed: a transform would pull its card-wide click area back to the button. */}
+        <div className="sp-suite-card group relative mt-8 grid overflow-hidden rounded-2xl border border-[var(--sp-border-strong)] bg-[color-mix(in_srgb,var(--sp-panel)_82%,transparent)] p-5 backdrop-blur-md sm:grid-cols-[1fr_auto] sm:items-end sm:gap-6 sm:p-7">
           <span aria-hidden className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-[radial-gradient(circle,rgb(37_99_235_/_0.28),transparent_65%)]" />
-          <span className="relative">
-            <span className="flex items-center gap-2 text-[11px] font-medium tracking-[0.14em] text-[var(--sp-accent-hi)] uppercase">
+          <div>
+            <p className="flex items-center gap-2 text-[11px] font-medium tracking-[0.14em] text-[var(--sp-accent-hi)] uppercase">
               <FlagIcon className="size-3.5" aria-hidden />
               Flagship · 01
-            </span>
-            <span className="mt-3 block text-[24px] font-semibold tracking-[-0.015em] sm:text-[28px]">{flagship.name}</span>
-            <span className="mt-1 block text-[15px] text-[var(--sp-text)]">{flagship.tagline}</span>
-            <span className="mt-2 block max-w-[520px] text-[13.5px] leading-relaxed text-[var(--sp-text-2)]">{flagship.description}</span>
-          </span>
-          <span className="sp-btn sp-btn-primary relative mt-5 self-start sm:mt-0 sm:self-end">
-            Open Sky Explorer
-            <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
-          </span>
-        </Link>
+            </p>
+            <h2 className="mt-3 text-[24px] font-semibold tracking-[-0.015em] sm:text-[28px]">{flagship.name}</h2>
+            <p className="mt-1 text-[15px] text-[var(--sp-text)]">{flagship.tagline}</p>
+            <p className="mt-2 max-w-[520px] text-[13.5px] leading-relaxed text-pretty text-[var(--sp-text-2)]">{flagship.description}</p>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-2 sm:mt-0 sm:flex-col sm:items-stretch">
+            <Link href={flagship.href} className="sp-btn sp-btn-primary active:transform-none! after:absolute after:inset-0 after:content-['']">
+              Open Sky Explorer
+              <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
+            </Link>
+            {flagship.specSheet && (
+              <a href={flagship.specSheet} target="_blank" rel="noopener" className="sp-btn relative z-10" aria-label={`Spec sheet for Sky Explorer, PDF, ${spec.pages} pages`}>
+                <FileText className="size-4" aria-hidden />
+                Spec sheet
+                <span className="text-[11.5px] font-normal text-[var(--sp-text-2)]">PDF, {(spec.bytes / 1e6).toFixed(1)} MB</span>
+              </a>
+            )}
+          </div>
+        </div>
 
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {rest.map((t, i) => {
