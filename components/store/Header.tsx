@@ -172,11 +172,11 @@ function MainNav({ pillars, reads }: { pillars: MenuPillar[]; reads: PosterData[
             <div className="wrap grid grid-cols-[1fr_3.4fr] gap-10 py-7">
               <div>
                 <p className="h-sec font-[650]">Free tools, no account</p>
-                <p className="dim mt-1">Plan a night, a spacer or a battery before you spend anything, then see how right the forecast was.</p>
+                <p className="dim mt-1">Plan a night, a spacer or a battery before you spend anything, then see what your photos say.</p>
                 <Link href="/tools" onClick={shut} className="btn btn-act mt-4 !mx-0 !inline-flex !min-h-11 !justify-center !px-[18px] hover:!bg-[var(--act-deep)]">All tools</Link>
                 <p className="mt-3"><Link href="/setup-check" onClick={shut} className="!inline-flex !justify-start font-[600]">Ask for a setup check<ArrowRight className="size-4" strokeWidth={2} aria-hidden /></Link></p>
               </div>
-              <div className="grid grid-cols-4 gap-4">
+              <div className="grid grid-cols-5 gap-4">
                 {TOOLS.map((t) => <Link key={t.href} href={t.href} onClick={shut} className="menu-tool"><div className="tool-art"><ToolArt id={t.id} /></div><div><b className="font-[650]">{t.title}</b><p className="small dim">{t.line}</p></div></Link>)}
               </div>
             </div>

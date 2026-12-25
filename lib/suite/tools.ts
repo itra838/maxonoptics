@@ -68,6 +68,19 @@ export const SUITE_TOOLS: SuiteTool[] = [
     },
     status: 'live',
   },
+  {
+    slug: 'photo-check',
+    href: '/tools/photo-check',
+    name: 'Check My Photo',
+    tagline: 'What your stars say',
+    description: 'Open an astronomy photo and find out if focus, tracking and spacing were right. It compares the corners, names the photos of a night to leave out, reads a focus mask, checks mirror alignment and measures your camera’s noise. Photos never leave your device.',
+    seo: {
+      title: 'Astrophotography Checker: FITS Viewer, FWHM',
+      description: 'Open a FITS, XISF, PNG or JPG photo and see star size, focus, tilt and backfocus errors, and which photos of a night to leave out. Nothing is uploaded.',
+      short: 'a photo and star checker',
+    },
+    status: 'live',
+  },
 ]
 
 export function suiteTool(slug: string): SuiteTool {

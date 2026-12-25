@@ -10,6 +10,7 @@ import { DEFAULT_DRAFT, hardwareFromDraft, type HardwareDraft } from '@/lib/sky-
 import { toItem, type StoreItem } from '@/lib/store/item'
 import { suggestTrain, trainHasGap } from '@/lib/suggest/backfocus'
 import { toPick } from '@/lib/suggest/core'
+import { suggestPhoto } from '@/lib/suggest/photo'
 import { powerHasGap, suggestPower } from '@/lib/suggest/power'
 import { suggestSky, type SkyInput } from '@/lib/suggest/sky'
 import { suggestWeather, weatherNeedsStore } from '@/lib/suggest/weather'
@@ -236,5 +237,22 @@ describe('Weather scorecard', () => {
       expect(list.map((s) => s.id)).toEqual(['weather-dew', 'weather-wind'])
       expect(list.every((s) => s.kind === 'tip' && !s.picks.length)).toBe(true)
     }
+  })
+})
+
+describe('check my photo', () => {
+  it('stays silent without a gap', () => {
+    expect(suggestPhoto(null, items)).toEqual([])
+    expect(suggestPhoto({ kind: 'mirrors', offPercent: 6 }, items)).toEqual([])
+    expect(suggestPhoto({ kind: 'soft', arcsec: 8, apertureMm: 2000 }, items)).toEqual([])
+  })
+  it('offers a mask that fits the opening, a motor for creeping focus and a laser for mirrors, free fix included', () => {
+    for (const gap of [{ kind: 'soft', arcsec: 8, apertureMm: 100 }, { kind: 'drift', percent: 30 }, { kind: 'mirrors', offPercent: 15 }] as const) {
+      const [s, ...rest] = suggestPhoto(gap, items)
+      expect(rest).toEqual([])
+      expect(s.picks).toHaveLength(1)
+      expect(s.free).toBeTruthy()
+    }
+    expect(suggestPhoto({ kind: 'soft', arcsec: 8, apertureMm: 100 }, items)[0].picks[0].version).toMatch(/\d+[–-]\d+ mm/)
   })
 })

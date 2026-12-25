@@ -69,8 +69,8 @@
 .tool { display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; background: #14203f; }
 .tool-body { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 16px 18px 18px; }
 @media (min-width: 900px) {
-  .tools { grid-template-columns: 1.7fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 16px; }
-  .tool-lead { grid-row: span 3; }
+  .tools { grid-template-columns: 1.7fr 1fr; grid-template-rows: repeat(4, 1fr); gap: 16px; }
+  .tool-lead { grid-row: span 4; }
   .tool-lead .tool-art { flex: 1; aspect-ratio: auto; min-height: 340px; }
   .tool-lead .tool-body { flex: none; }
   .tool:not(.tool-lead) { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }

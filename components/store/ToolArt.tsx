@@ -1,4 +1,4 @@
-// A small, true picture of each free tool: a capture of the sky view, and the answers three tools give for their first example.
+// A small, true picture of each free tool: a capture of the sky view, and the answers the others give for their first example.
 import type { ToolId } from '@/lib/store/site'
 
 export function ToolArt({ id }: { id: ToolId }) {
@@ -25,6 +25,20 @@ export function ToolArt({ id }: { id: ToolId }) {
         <rect x="190.6" y="56" width="4" height="42" fill="#f3c36b" />
         <text x="24" y="116" fill="#b9c4de" fontSize="14">You saw: mostly clear</text>
         <text x="24" y="152" fill="#fff" fontSize="30" fontWeight="700" letterSpacing="-1">Too gloomy</text>
+      </svg>
+    )
+  }
+  if (id === 'photo') {
+    // Star widths across the example photo, in pixels, drawn three times wider than their differences.
+    const widths = [5.5, 4.6, 3.9, 5.3, 4.6, 4, 5, 4.3, 3.7]
+    return (
+      <svg viewBox="0 0 320 180" role="img" aria-label="Example result: stars at the top left are 49% wider than at the bottom right" className="size-full">
+        <rect x="24" y="22" width="144" height="96" fill="#13224c" stroke="#5b7fd6" strokeWidth="1.5" />
+        {widths.map((w, i) => <circle key={i} cx={48 + (i % 3) * 48} cy={38 + Math.floor(i / 3) * 32} r={3 + (w - 3.7) * 4} fill={i ? '#b9c4de' : '#f3c36b'} />)}
+        <text x="186" y="56" fill="#b9c4de" fontSize="14">Top left</text>
+        <text x="186" y="88" fill="#fff" fontSize="30" fontWeight="700" letterSpacing="-1">49%</text>
+        <text x="186" y="110" fill="#b9c4de" fontSize="14">wider stars</text>
+        <text x="24" y="156" fill="#fff" fontSize="30" fontWeight="700" letterSpacing="-1">Tilted camera?</text>
       </svg>
     )
   }

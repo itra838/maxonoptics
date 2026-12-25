@@ -97,12 +97,19 @@ function MethodDrawer() {
   )
 }
 
+/** Check My Photo links here with the evening and the hours of good photos. */
+function fromLink(): { night: string; hours: number } | null {
+  const q = new URLSearchParams(window.location.search), night = q.get('night') ?? '', hours = Number(q.get('hours'))
+  return /^20[2-9]\d-\d\d-\d\d$/.test(night) && !Number.isNaN(Date.parse(night)) && Date.parse(night) <= Date.now() && hours > 0 && hours < 24 ? { night, hours } : null
+}
+
 const NO_NIGHTS: Session[] = []
 
 function Scorecard({ record, now, ready }: { record: RecordData; now: Date; ready: boolean }) {
   const { place, sessions } = record
   const { history, retryHistory, conditions, retryConditions } = useForecast(place)
   const [night, setNight] = useState<string | null>(null)
+  const [link] = useState(() => (ready ? fromLink() : null))
   const [wanted, setWanted] = useState<SourceId | null>(null)
   const here = useMemo(() => (place ? atSite(sessions, place) : NO_NIGHTS), [sessions, place])
   // The forecast with the most nights leads, unless another is chosen.
@@ -126,12 +133,12 @@ function Scorecard({ record, now, ready }: { record: RecordData; now: Date; read
   }, [needsStore, items])
   const help = useMemo(() => (needsStore && !items ? [] : suggestWeather(here, hardware, items ?? [])), [here, hardware, items, needsStore])
 
-  const chosen = night ?? lastNight(now, (place ?? EXAMPLE_PLACE).timezone)
+  const chosen = night ?? link?.night ?? lastNight(now, (place ?? EXAMPLE_PLACE).timezone)
   const key = place && keyOf({ night: chosen, place })
   return (
     <>
       <PlaceSection key={place ? `${place.lat},${place.lon}` : ''} place={place} conditions={conditions} retry={retryConditions} bias={tonightBias} now={now} />
-      <LogSection ready={ready} place={place} night={chosen} onNight={setNight} now={now} history={history} retry={retryHistory}
+      <LogSection ready={ready} place={place} night={chosen} goodHours={link?.night === chosen ? link.hours : undefined} onNight={setNight} now={now} history={history} retry={retryHistory}
         saved={sessions.find((s) => keyOf(s) === key)} kept={record.kept.find((k) => place && k.night === chosen && k.lat === place.lat && k.lon === place.lon)} />
       <RecordSection sessions={shown} bias={example ? EXAMPLE_BIAS : bias} example={example} sources={sources} source={example ? 'app' : source} onSource={setWanted} onPick={(s) => {
         setNight(s.night)

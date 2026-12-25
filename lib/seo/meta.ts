@@ -33,6 +33,7 @@ export const PAGE_LISTING: Record<string, Listing> = {
   '/tools/power-check': 'always',
   '/tools/sky-planner': 'always',
   '/tools/weather-scorecard': 'always',
+  '/tools/photo-check': 'always',
 }
 
 const ruleFor = (path: string): Listing => {

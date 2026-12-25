@@ -25,6 +25,7 @@ The storefront is a concept: its products and reviews are invented samples, and 
 | Backfocus & Optical-Train Reference: spacing from corrector to sensor | `/tools/backfocus` | Ready |
 | 12V Power & Cold-Derating Sanity Check: what a battery label holds at 12 V, in the cold | `/tools/power-check` | Ready |
 | Weather Bias & Session Scorecard: what was forecast against what you saw, night by night | `/tools/weather-scorecard` | Ready |
+| Check My Photo: star size, focus, tilt and spacing from a FITS, XISF, PNG or JPG photo, a whole night compared, focus mask, mirror alignment, camera noise. Photos stay on the device | `/tools/photo-check` | Ready |
 
 Where a tool finds a gap, such as a battery that runs out early or a train that is too short, it shows what would close it: a free step first, then a store product whose listed specs fit. The rules are in `lib/suggest`. They stay silent when nothing is wrong, and each suggestion can be hidden.
 
@@ -61,6 +62,8 @@ These belong to their owners and keep their own terms.
 - **Sky viewer:** [Aladin Lite](https://aladin.cds.unistra.fr/AladinLite/) by CDS, Strasbourg, LGPL-3.0, loaded unmodified from the CDS servers. Its logo must stay visible.
 - **Sky surveys:** the Digitized Sky Survey (DSS2: STScI/NASA, from Palomar and UK Schmidt Telescope plates, colored by CDS; [CC BY-NC-SA 4.0, non-commercial](https://archive.stsci.edu/dss/copyright.html); one switch in `lib/sky-planner/aladin.ts` turns it off), Pan-STARRS1 DR1 (STScI/MAST) and 2MASS (UMass/IPAC-Caltech, NASA/NSF). The images are streamed from CDS and are not stored in this repository.
 - **Object summaries and images:** [Wikipedia](https://en.wikipedia.org). Text is CC BY-SA; each image has its own licence on its file page.
+- **Example photos in Check My Photo:** Messier 37 by [OriginStack](https://doi.org/10.5281/zenodo.23896484), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), saved with fewer brightness steps. The focus mask and mirror examples were computed for this project.
+- **Reading photo files:** [fitsjs-ng](https://github.com/ElementAstro/fitsjs-ng), [fast-png](https://github.com/image-js/fast-png), [fflate](https://github.com/101arrowz/fflate), [fzstd](https://github.com/101arrowz/fzstd) and [lz4js](https://github.com/Benzinga/lz4js), MIT or ISC.
 - **Weather and place search:** [Open-Meteo](https://open-meteo.com) (data CC BY 4.0; the free service is for non-commercial use), [7Timer!](https://www.7timer.info) and [Zippopotam.us](https://www.zippopotam.us).
 - **Sun, Moon and planet positions:** [Astronomy Engine](https://github.com/cosinekitty/astronomy), MIT.
 

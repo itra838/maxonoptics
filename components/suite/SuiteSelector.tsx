@@ -1,7 +1,7 @@
 // Maxon Astronomy Suite home: the flagship Sky Explorer up front, the other tools beneath it,
 // all over the same star-formation backdrop as the Sky Explorer setup.
 import Link from 'next/link'
-import { ArrowRight, BatteryMedium, CloudSun, Ruler, Telescope, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Aperture, BatteryMedium, CloudSun, Ruler, Telescope, type LucideIcon } from 'lucide-react'
 import { SUITE_TOOLS } from '@/lib/suite/tools'
 import { BrandLockup } from '@/components/sky-planner/BrandLockup'
 import { FormationBackdrop } from '@/components/sky-planner/FormationBackdrop'
@@ -11,6 +11,7 @@ const ICONS: Record<string, LucideIcon> = {
   backfocus: Ruler,
   'power-check': BatteryMedium,
   'weather-scorecard': CloudSun,
+  'photo-check': Aperture,
 }
 
 export function SuiteSelector() {
@@ -24,7 +25,7 @@ export function SuiteSelector() {
         <h1 className="mt-8 max-w-[560px] text-[clamp(26px,4.4vw,38px)] leading-[1.12] font-semibold tracking-[-0.02em] text-balance">
           Tools for clearer, better-planned nights under the stars.
         </h1>
-        <p className="mt-3 max-w-[520px] text-[14.5px] leading-relaxed text-[var(--sp-text-2)]">Pick a tool to start. Plan the night, check the gear, and score the forecast afterwards.</p>
+        <p className="mt-3 max-w-[520px] text-[14.5px] leading-relaxed text-[var(--sp-text-2)]">Pick a tool to start. Plan the night, check the gear, and see afterwards how the forecast and your photos did.</p>
 
         <Link
           href={flagship.href}
@@ -46,7 +47,7 @@ export function SuiteSelector() {
           </span>
         </Link>
 
-        <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {rest.map((t, i) => {
             const Icon = ICONS[t.slug]
             return (

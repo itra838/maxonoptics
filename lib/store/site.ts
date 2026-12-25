@@ -136,6 +136,7 @@ export const TOOLS = [
   { id: 'backfocus', href: '/tools/backfocus', title: 'Backfocus calculator', line: 'Build the train between telescope and sensor to the millimeter.' },
   { id: 'power', href: '/tools/power-check', title: '12V power check', line: 'Find out what a battery label really holds, and how long it lasts in the cold.' },
   { id: 'weather', href: '/tools/weather-scorecard', title: 'Weather scorecard', line: 'Learn whether the cloud forecast runs too gloomy or too hopeful where you observe.' },
+  { id: 'photo', href: '/tools/photo-check', title: 'Check my photo', line: 'Open an astronomy photo and see if focus, tracking and spacing were right.' },
 ] as const
 export type ToolId = (typeof TOOLS)[number]['id']
 

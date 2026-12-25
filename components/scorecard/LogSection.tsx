@@ -24,9 +24,9 @@ function RatingSelect({ label, names, empty, value, onChange }: { label: string;
   )
 }
 
-interface Props { place: Place; night: string; onNight: (n: string) => void; now: Date; saved: Session | undefined; kept: Kept | undefined; history: Load<ForecastHistory>; retry: () => void; demo?: boolean }
+interface Props { place: Place; night: string; onNight: (n: string) => void; now: Date; saved: Session | undefined; kept: Kept | undefined; history: Load<ForecastHistory>; retry: () => void; /** Hours of good photos, when Check My Photo sent the visitor here */ goodHours?: number; demo?: boolean }
 
-function LogForm({ place, night, onNight, now, saved, kept, history, retry, demo = false }: Props) {
+function LogForm({ place, night, onNight, now, saved, kept, history, retry, goodHours, demo = false }: Props) {
   const tz = place.timezone
   const noon = useMemo(() => noonOf(night, tz), [night, tz])
   const w = useMemo(() => windowOf(place, noon), [place, noon])
@@ -43,7 +43,7 @@ function LogForm({ place, night, onNight, now, saved, kept, history, retry, demo
   const [sawTransparency, setSawTransparency] = useState<Rating | undefined>(saved?.seen.transparency)
   const [out, setOut] = useState(saved ? saved.usedHours !== null : true)
   /** Null means the whole session */
-  const [used, setUsed] = useState<number | null>(saved?.usedHours ?? null)
+  const [used, setUsed] = useState<number | null>(saved ? saved.usedHours : goodHours ? Math.max(0.5, Math.round(goodHours * 2) / 2) : null)
   const [lost, setLost] = useState<LostTo[]>(saved?.lost ?? [])
   const [note, setNote] = useState(saved?.note ?? '')
   const [status, setStatus] = useState<'idle' | 'saved' | 'blocked'>('idle')
@@ -137,6 +137,7 @@ function LogForm({ place, night, onNight, now, saved, kept, history, retry, demo
           <h3>Your time</h3>
           <label className="bf-check"><input type="checkbox" checked={!out} onChange={edit((e: React.ChangeEvent<HTMLInputElement>) => setOut(!e.target.checked))} /> I stayed in and only looked outside</label>
           {out && <Slider label="Hours you could use" value={usedHours} min={0} max={planned} step={0.5} text={`${hoursOf(usedHours)} of ${planned} h`} onChange={edit(setUsed)} />}
+          {goodHours && !saved && <p className="bf-help">From Check My Photo: {hoursOf(Math.max(0.5, Math.round(goodHours * 2) / 2))} h of good exposures. Change it if you also observed by eye.</p>}
           {out && usedHours < planned && (
             <fieldset className="bf-choice">
               <legend>What cost you the rest?</legend>

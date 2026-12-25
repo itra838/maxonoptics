@@ -9,6 +9,7 @@ number: "3"
 numberLabel: faults that look alike until you compare the corners
 order: 3
 published: "2026-12-24"
+updated: "2026-12-25"
 terms: sensor tilt backfocus Hocus Focus ASTAP N.I.N.A. aberration inspector HFD corner stars shims flexure field curvature
 gear:
   - { handle: brackwater-tilt-adjuster-m54, why: "Lets you correct tilt in small, repeatable steps once you have measured it." }
@@ -48,6 +49,8 @@ There are two approaches, and they answer different questions.
 **One image.** ASTAP can take a single frame, measure the width of the stars and compare the median in nine areas. It is quick. Its manual treats a tilt reading up to about 10% as good and 20% or more as a sign of a problem. It also warns that the reading varies between images, and suggests using a few hundred stars.[^astap]
 
 **A whole focus run.** Other tools record a series of frames while the focuser steps through focus. They find the best focus position separately for the center and for each corner. The guide to one such tool, in KStars, explains the result: differences between corners mean tilt, measured in focuser steps and converted to distance.[^ekos] ASTAP can work this way too. N.I.N.A. users do it with a plugin called Hocus Focus.
+
+Our free [photo check](/tools/photo-check) does the first kind of test in your browser: it compares nine parts of one photo and says whether they look like tilt or spacing.
 
 The second method is slower but more direct. A single image cannot tell you which side of focus a blurred star is on.
 
