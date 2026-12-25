@@ -2,12 +2,14 @@
 // Target planner: frame anything in the sky with the user's own gear (telescope, eyepiece, camera
 // lenses or binoculars), on real survey imagery or on our star chart, with a mosaic grid when the
 // target is bigger than the frame. The Moon and planets are drawn at their true size and phase for
-// the chosen time. Below: when tonight, and in which months, it is well placed.
+// the chosen time, and open close up; a Barlow or a camera crop can be tried on them. Below: when tonight, and in which months, it is well placed.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Grid3x3, X } from "lucide-react";
 import type { Observer } from "astronomy-engine";
 import type { NightWindow } from "@/lib/astronomy/ephemeris";
 import {
+  BARLOWS,
+  CROPS,
   defaultFrame,
   fmtAngle,
   frameOptions,
@@ -19,11 +21,14 @@ import {
   SATURN_RING_RATIO,
   sensorFor,
   solarView,
+  withBarlow,
+  withScope,
   type FrameOption,
   type SolarView,
 } from "@/lib/astronomy/framing";
 import type { OpticsReadout } from "@/lib/astronomy/optics";
 import { BODY_PHOTO } from "@/lib/astronomy/body-photos";
+import { SOLAR_SYSTEM } from "@/lib/astronomy/catalog";
 import { ellipseBox, type PlanSubject } from "@/lib/astronomy/plan-subject";
 import { npfSeconds } from "@/lib/astronomy/sky-index";
 import {
@@ -44,10 +49,10 @@ import {
   ALADIN_VERSION,
   defaultSurvey,
   SURVEYS,
+  surveysAt,
   type SurveyKey,
 } from "@/lib/sky-planner/aladin";
-import { FovSkyView } from "./FovSkyView";
-import { FrameChart, type Orientation } from "./FrameChart";
+import { FramingView, type FramingHandle, type Orientation } from "./FramingView";
 import { AltitudeChart, BestMonthsChart, MONTH_NAMES } from "./PlannerCharts";
 
 /** Split a value into whole units, minutes and seconds, rounding the seconds first so 59.6″ carries over. */
@@ -72,7 +77,6 @@ const fmtSec = (s: number) =>
   s >= 120
     ? `${Math.round(s / 60)} min`
     : `${s < 10 ? s.toFixed(1) : Math.round(s)} s`;
-const BARLOWS = [2, 2.5, 3, 4, 5];
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -85,14 +89,15 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 export function TargetPlanner({
   subject,
-  optics,
-  hardware,
+  optics: plainOptics,
+  hardware: plainHardware,
   obs,
   window,
   viewingTime,
   tz,
   bortle,
   onClose,
+  onFrame,
 }: {
   subject: PlanSubject;
   optics: OpticsReadout;
@@ -103,6 +108,8 @@ export function TargetPlanner({
   tz: string;
   bortle: number;
   onClose: () => void;
+  /** frame something else, tapped while looking around */
+  onFrame: (id: string) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -127,10 +134,18 @@ export function TargetPlanner({
   }, [body, subject.extent]);
   const big = Math.max(...extent);
 
-  const options = useMemo(
-    () => frameOptions(hardware, optics),
-    [hardware, optics],
+  // Everything below works with the telescope as set up here: with a Barlow or a cropped sensor.
+  const [barlow, setBarlow] = useState(1);
+  const [crop, setCrop] = useState(-1);
+  const { hardware, optics } = useMemo(
+    () => withBarlow(plainHardware, plainOptics, barlow, CROPS[crop] ?? null),
+    [plainHardware, plainOptics, barlow, crop],
   );
+  const options = useMemo(
+    () => withScope(frameOptions(plainHardware, plainOptics), hardware, optics),
+    [plainHardware, plainOptics, hardware, optics],
+  );
+  const viewRef = useRef<FramingHandle>(null);
   const [frameId, setFrameId] = useState(
     () => defaultFrame(options, extent).id,
   );
@@ -147,7 +162,11 @@ export function TargetPlanner({
   );
   const [minAlt, setMinAlt] = useState(30);
   const [survey, setSurvey] = useState<SurveyKey>(() =>
-    defaultSurvey(dec ?? 0),
+    defaultSurvey(dec ?? 0, {
+      type: subject.type,
+      sizeDeg: big,
+      frameDeg: Math.max(frame.w, frame.h),
+    }),
   );
 
   // How big the target is against the frame, along the rotated camera axes (1 = edge to edge).
@@ -172,14 +191,25 @@ export function TargetPlanner({
   const [mosaicOn, setMosaicOn] = useState(false);
   const showMosaic = canMosaic && mosaicOn;
 
-  // Survey photos suit fields up to about 20°; beyond that, and for moving bodies, use our chart.
+  // Survey photos suit fields up to about 20°; wider ones, and planets at the eyepiece, start on the chart.
   const fixed = subject.kind !== "solar" && ra != null && dec != null;
-  const photoOk = fixed && Math.max(frame.w, frame.h, big) <= 20;
+  const photoFirst =
+    Math.max(frame.w, frame.h, big) <= 20 &&
+    (fixed || plainOptics.kind === "imaging");
   const [viewPref, setViewPref] = useState<"photo" | "chart" | null>(null);
   const [orient, setOrient] = useState<Orientation>("sky");
-  const view = photoOk ? (viewPref ?? "photo") : "chart";
-  const eyepieceView =
-    view === "chart" && frame.kind === "scope" && optics.kind === "visual";
+  const view = viewPref ?? (photoFirst ? "photo" : "chart");
+  const eyepieceView = frame.kind === "scope" && optics.kind === "visual";
+  // Planets are specks in a whole frame, so they open close up; the Moon opens framed.
+  const speck = !!body && subject.body !== "Moon" && Math.min(frame.w, frame.h) > big * 4;
+  const others = useMemo(
+    () =>
+      SOLAR_SYSTEM.map((s) => {
+        const v = solarView(s.body, viewingTime, obs);
+        return { id: s.id, name: s.name, ra: v.ra * 15, dec: v.dec };
+      }),
+    [viewingTime, obs],
+  );
 
   const altFn = useMemo(
     () =>
@@ -213,9 +243,7 @@ export function TargetPlanner({
       : `${fmtAngle(frame.w)} × ${fmtAngle(frame.h)}`
   }${showMosaic ? ` · ${panels.length}-panel mosaic` : ""}`;
   const fill = big > 0 ? ratio * 100 : null;
-  const availableSurveys = (Object.keys(SURVEYS) as SurveyKey[]).filter(
-    (k) => (dec ?? 0) >= SURVEYS[k].minDec,
-  );
+  const availableSurveys = surveysAt(dec ?? 0);
   const tooBig = subject.body === "Moon" && body ? moonTooBig(body.diameterArcsec, frame, hardware.eyepieceFocalMm) : null;
   const sensor = sensorFor(hardware);
   const pixelUm = sensor.own ? hardware.pixelUm : 5.9;
@@ -234,6 +262,7 @@ export function TargetPlanner({
     canMosaic,
     panelCount: panels.length,
     big,
+    barlow,
   });
 
   // Highest point in darkness (the overall peak can fall in daylight), and whether the meridian
@@ -273,10 +302,10 @@ export function TargetPlanner({
   if (filterTip) tips.push(filterTip);
   if (frame.kind === "scope" && optics.kind === "visual" && (subject.kind === "dso" || (subject.kind === "solar" && subject.body !== "Moon"))) {
     const diffuse = ["galaxy", "emission", "reflection", "snr"].includes(subject.type ?? "") || (subject.type == null && subject.kind === "dso" && big > 0);
-    const ep = eyepieceFor(subject.shape?.maj ?? big, hardware, diffuse);
+    const ep = eyepieceFor(subject.shape?.maj ?? big, plainHardware, diffuse);
     if (ep)
       tips.push(
-        `Try about ${Math.round(ep.mag)}× (a ${ep.eyepieceMm < 10 ? ep.eyepieceMm.toFixed(1) : Math.round(ep.eyepieceMm)} mm eyepiece in your ${Math.round(hardware.focalLengthMm)} mm telescope, ${ep.exitPupilMm.toFixed(1)} mm exit pupil), ${ep.seeingCapped ? "and drop lower if the view looks soft" : ep.diffuseCapped ? "no higher: faint glow shows best with an exit pupil of 2 mm or more" : "then go up or down"}. ${ep.seeingCapped ? "The air rarely allows more than about 250×, even though this aperture could take " + ep.maxUseful + "× on a perfect night." : "About " + ep.maxUseful + "× is the most this aperture shows well."}`,
+        `Try about ${Math.round(ep.mag)}× (a ${ep.eyepieceMm < 10 ? ep.eyepieceMm.toFixed(1) : Math.round(ep.eyepieceMm)} mm eyepiece in your ${Math.round(plainHardware.focalLengthMm)} mm telescope, ${ep.exitPupilMm.toFixed(1)} mm exit pupil), ${ep.seeingCapped ? "and drop lower if the view looks soft" : ep.diffuseCapped ? "no higher: faint glow shows best with an exit pupil of 2 mm or more" : "then go up or down"}. ${ep.seeingCapped ? "The air rarely allows more than about 250×, even though this aperture could take " + ep.maxUseful + "× on a perfect night." : "About " + ep.maxUseful + "× is the most this aperture shows well."}`,
       );
     if ((subject.mag ?? 0) > 8 && subject.type !== "double-star")
       tips.push(
@@ -335,46 +364,37 @@ export function TargetPlanner({
 
       <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          {ra != null && dec != null && view === "photo" ? (
+          {ra != null && dec != null ? (
             <>
-              <FovSkyView
+              <FramingView
+                ref={viewRef}
                 raDeg={ra * 15}
                 decDeg={dec}
                 name={subject.name}
-                sizeArcmin={[extent[0] * 60, extent[1] * 60]}
+                extent={extent}
                 shape={subject.shape}
+                type={subject.type}
+                lines={subject.lines}
                 frame={frame}
                 frameLabel={frameLabel}
                 pa={pa}
-                survey={survey}
-                panels={showMosaic ? panels : undefined}
-              />
-              <p className="mt-1.5 text-[11px] text-[var(--sp-text-3)]">
-                Drag to pan, scroll or pinch to zoom. Imagery: {SURVEYS[survey].credit},
-                via CDS Aladin Lite v{ALADIN_VERSION}.
-              </p>
-            </>
-          ) : ra != null && dec != null ? (
-            <>
-              <FrameChart
-                key={`${frame.id}:${showMosaic}`}
-                ra={ra}
-                dec={dec}
-                name={subject.name}
-                frame={frame}
-                pa={pa}
-                extent={big > 0 && !subject.lines.length ? extent : null}
-                shape={subject.shape}
-                lines={subject.lines}
                 panels={showMosaic ? panels : undefined}
                 body={body}
-                frameLabel={frameLabel}
+                others={others}
+                background={view}
+                survey={survey}
                 orient={eyepieceView ? orient : "sky"}
+                opening={speck ? "close" : "frame"}
+                onPick={onFrame}
               />
               <p className="mt-1.5 text-[11px] text-[var(--sp-text-3)]">
+                Drag to look around, scroll or pinch to zoom, tap a name to frame it instead.{" "}
                 {body
-                  ? `${subject.name} shown at its true size${body.phaseFraction < 0.995 ? " and phase" : ""} for ${formatTime(viewingTime, tz)}${body.moons.length ? ", with Jupiter’s four large moons" : ""}. Change the time in the sky view to see another moment. Zoom in for a closer look. Photo: ${BODY_PHOTO[body.body].credit}.`
-                  : "Star chart from the Hipparcos-based catalogue, north up and east left. The corner shows how faint the stars go."}
+                  ? `${subject.name} is at its true size${body.phaseFraction < 0.995 ? ", tilt and phase" : " and tilt"} for ${formatTime(viewingTime, tz)}${body.moons.length ? ", with Jupiter’s four large moons" : ""}. Photo: ${BODY_PHOTO[body.body].credit}. `
+                  : ""}
+                {view === "photo"
+                  ? `Sky photo: ${SURVEYS[survey].credit}, via CDS Aladin Lite v${ALADIN_VERSION}.`
+                  : `Star chart: real stars to magnitude 11 (Hipparcos and Tycho-2). The object itself is a survey photo (${SURVEYS[defaultSurvey(dec, { type: subject.type, sizeDeg: big, frameDeg: big * 1.7 })].credit}, via CDS), or a symbol while it is small.`}
               </p>
               {tooBig && (
                 <p role="status" className="mt-2 rounded-lg border border-[color-mix(in_srgb,var(--sp-warn)_40%,transparent)] bg-[color-mix(in_srgb,var(--sp-warn)_8%,transparent)] px-3 py-2 text-[12.5px] text-[var(--sp-text-2)]">
@@ -446,9 +466,41 @@ export function TargetPlanner({
             </div>
           )}
 
-          {(photoOk || canMosaic) && (
+          {subject.body && frame.kind === "scope" && (
+            <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-2.5">
+              <div>
+                <span className="sp-label block">Barlow lens</span>
+                <div className="sp-seg mt-1" role="radiogroup" aria-label="Barlow lens">
+                  {[1, 2, 3, 5].map((b) => (
+                    <button key={b} type="button" role="radio" aria-checked={barlow === b} onClick={() => setBarlow(b)}>
+                      {b === 1 ? "None" : `${b}×`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {optics.kind === "imaging" && plainHardware.sensorWidthPx > CROPS[0][0] && (
+                <div>
+                  <span className="sp-label block">Record</span>
+                  <div className="sp-seg mt-1" role="radiogroup" aria-label="Part of the sensor to record">
+                    {[-1, ...CROPS.keys()].map((i) => (
+                      <button key={i} type="button" role="radio" aria-checked={crop === i} onClick={() => setCrop(i)}>
+                        {i < 0 ? "Full sensor" : `${CROPS[i][0]} × ${CROPS[i][1]}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <p className="w-full text-[11px] text-[var(--sp-text-3)]">
+                {optics.kind === "imaging"
+                  ? "Planets are tiny, so imagers enlarge them with a Barlow and record only the middle of the sensor."
+                  : "A Barlow multiplies the magnification of the eyepiece you have."}
+              </p>
+            </div>
+          )}
+
+          {ra != null && dec != null && (
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {photoOk && (
+              {(
                 <div className="sp-seg" role="radiogroup" aria-label="Background">
                   {(["photo", "chart"] as const).map((v) => (
                     <button
@@ -458,7 +510,7 @@ export function TargetPlanner({
                       aria-checked={view === v}
                       onClick={() => setViewPref(v)}
                     >
-                      {v === "photo" ? "Survey photo" : "Star chart"}
+                      {v === "photo" ? "Sky photo" : "Star chart"}
                     </button>
                   ))}
                 </div>
@@ -598,17 +650,19 @@ export function TargetPlanner({
                     aria-checked={survey === k}
                     onClick={() => setSurvey(k)}
                   >
-                    {SURVEYS[k].label.split(" ")[0]}
+                    {SURVEYS[k].label}
                   </button>
                 ))}
               </div>
             </div>
           )}
-          {view === "photo" && availableSurveys.length === 1 && (
-            <p className="mt-2 text-[11px] text-[var(--sp-text-3)]">
-              South of −30° only the infrared 2MASS survey covers the sky, so
-              stars look redder than in an ordinary photo. Star chart gives a
-              plain view.
+          {view === "photo" && (
+            <p className="mt-1.5 text-[11px] text-[var(--sp-text-3)]">
+              {survey === "dss"
+                ? "Best for big galaxies and nebulae. Very bright centers can look burned out."
+                : survey === "panstarrs"
+                  ? "Sharpest for stars, clusters and small galaxies. Faint, spread-out glow is missing."
+                  : "Infrared: sees through dust, but shows little of the glow of nebulae."}
             </p>
           )}
 
@@ -851,6 +905,7 @@ function planTips({
   canMosaic,
   panelCount,
   big,
+  barlow: fitted,
 }: {
   subject: PlanSubject;
   body: SolarView | null;
@@ -863,6 +918,8 @@ function planTips({
   canMosaic: boolean;
   panelCount: number;
   big: number;
+  /** power of the Barlow being tried; the hardware and optics already include it */
+  barlow: number;
 }): string[] {
   const out: string[] = [];
   const name = subject.name;
@@ -870,27 +927,33 @@ function planTips({
     if (frame.kind === "scope" && optics.kind === "imaging") {
       const px = body.diameterArcsec / optics.scaleArcsecPerPx;
       out.push(
-        `At your focal length the disk is about ${px < 10 ? px.toFixed(1) : Math.round(px)} pixels across.`,
+        `${fitted > 1 ? `With the ${fitted}× Barlow` : "At your focal length"} the disk is about ${px < 10 ? px.toFixed(1) : Math.round(px)} pixels across.`,
       );
-      const { target, barlow } = planetaryFRatio(
-        hardware.pixelUm,
-        optics.focalRatio,
-      );
+      // Advice starts from the bare telescope, then checks the Barlow being tried against it.
+      const bare = optics.focalRatio / fitted;
+      const { target, barlow } = planetaryFRatio(hardware.pixelUm, bare);
       const pick = barlow > 1.4 ? (BARLOWS.find((b) => b >= barlow * 0.85) ?? 5) : 1;
-      if (pick > 1)
+      if (fitted > 1 && (fitted >= barlow * 0.7 || pick === 1))
         out.push(
-          `For fine detail, planetary imagers sample at about f/${Math.round(target)} with ${hardware.pixelUm} µm pixels (5 × the pixel size). A ${pick}× Barlow gets you to f/${(optics.focalRatio * pick).toFixed(0)}. Record short video with a small region of interest, then stack the sharpest frames.`,
+          fitted > Math.max(1, barlow) * 1.5
+            ? `f/${optics.focalRatio.toFixed(0)} is past what ${hardware.pixelUm} µm pixels need (about f/${Math.round(target)}): the planet gets bigger and dimmer, not sharper.`
+            : `f/${optics.focalRatio.toFixed(0)} suits ${hardware.pixelUm} µm pixels well for fine detail (the usual aim is about f/${Math.round(target)}). Record short video, then stack the sharpest frames.`,
         );
+      else if (pick > 1)
+        out.push(
+          `For fine detail, planetary imagers sample at about f/${Math.round(target)} with ${hardware.pixelUm} µm pixels (5 × the pixel size). A ${pick}× Barlow gets you to f/${(bare * pick).toFixed(0)}. Record short video with a small region of interest, then stack the sharpest frames.`,
+        );
+      const use = fitted > 1 ? fitted : pick;
       const lim = subject.body
         ? rotationLimitSec(
             subject.body,
             body.diameterArcsec,
-            optics.scaleArcsecPerPx / pick,
+            (optics.scaleArcsecPerPx * fitted) / use,
           )
         : null;
       if (lim != null && lim < 600)
         out.push(
-          `${name} turns quickly: keep each capture under about ${fmtSec(lim)}${pick > 1 ? " with that Barlow" : ""}, or derotate longer runs (for example in WinJUPOS).`,
+          `${name} turns quickly: keep each capture under about ${fmtSec(lim)}${use > 1 ? " with that Barlow" : ""}, or derotate longer runs (for example in WinJUPOS).`,
         );
     } else if (frame.kind === "scope" && optics.kind === "visual") {
       const asMoon = (body.diameterArcsec * optics.magnification) / 60 / 31;

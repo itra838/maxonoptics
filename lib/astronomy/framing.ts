@@ -3,7 +3,7 @@
 // (their telescope, camera lenses on their own sensor, binoculars), and mosaic panel layouts.
 // Pure functions; positions come from astronomy-engine (VSOP87 / ELP), sizes from IAU radii.
 import { Body, Equator, Illumination, JupiterMoons, RotationAxis, type Observer } from 'astronomy-engine'
-import type { OpticsReadout } from './optics'
+import { fieldOfView, type OpticsReadout } from './optics'
 import { offsetToRaDec } from './visibility'
 import type { Hardware, SolarBodyName } from './types'
 
@@ -247,6 +247,43 @@ export function boxAlongCamera(extent: [number, number], pa: number, shape?: { m
 export function planetaryFRatio(pixelUm: number, focalRatio: number): { target: number; barlow: number } {
   const target = 5 * pixelUm
   return { target, barlow: target / Math.max(0.1, focalRatio) }
+}
+
+export const BARLOWS = [2, 2.5, 3, 4, 5] as const
+
+/** Camera regions planetary imagers record instead of the whole sensor, pixels. */
+export const CROPS: readonly (readonly [number, number])[] = [
+  [1280, 960],
+  [640, 480],
+]
+
+/**
+ * The same telescope with a Barlow in it, recording only the middle `crop` of the sensor. A Barlow
+ * multiplies the focal length, so the field shrinks and the focal ratio grows by the same factor; a
+ * crop only makes the field smaller. Returns the gear and its readouts, for everything downstream.
+ */
+export function withBarlow(h: Hardware, optics: OpticsReadout, power: number, crop: readonly [number, number] | null): { hardware: Hardware; optics: OpticsReadout } {
+  const hw: Hardware = { ...h, focalLengthMm: h.focalLengthMm * power }
+  if (optics.kind === 'visual') {
+    const magnification = optics.magnification * power
+    return { hardware: hw, optics: { ...optics, magnification, exitPupilMm: optics.exitPupilMm / power, trueFovDeg: optics.trueFovDeg / power } }
+  }
+  if (optics.kind !== 'imaging') return { hardware: h, optics }
+  if (crop) {
+    hw.sensorWidthPx = Math.min(h.sensorWidthPx, crop[0])
+    hw.sensorHeightPx = Math.min(h.sensorHeightPx, crop[1])
+  }
+  const scale = optics.scaleArcsecPerPx / power
+  return {
+    hardware: hw,
+    optics: { ...optics, scaleArcsecPerPx: scale, focalRatio: optics.focalRatio * power, fovWidthDeg: (scale * hw.sensorWidthPx) / 3600, fovHeightDeg: (scale * hw.sensorHeightPx) / 3600 },
+  }
+}
+
+/** The telescope entry of a frame list, redone for changed optics; lenses and binoculars stay as they are. */
+export function withScope(options: readonly FrameOption[], h: Hardware, optics: OpticsReadout): FrameOption[] {
+  const f = fieldOfView(optics)
+  return options.map((o) => (o.kind === 'scope' ? { ...o, w: f.w, h: f.h, focalMm: h.focalLengthMm } : o))
 }
 
 /** Sidereal rotation periods, hours (Jupiter and Saturn System III). */

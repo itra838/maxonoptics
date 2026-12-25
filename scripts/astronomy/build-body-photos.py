@@ -28,7 +28,7 @@ def original(nasa_id):
 
 
 def save(img, name):
-    img.save(OUT / f"{name}.webp", quality=86, method=6)
+    img.save(OUT / f"{name}.webp", quality=80 if name.endswith("-hd") else 86, method=6)
 
 
 def masked(img, size):
@@ -57,17 +57,17 @@ def sphere(size):
     return np.arcsin(np.clip(y, -1, 1)), np.arctan2(x, z), z
 
 
-def jupiter(size):
+def jupiter(size, name="jupiter"):
     """Cassini's cylindrical map (longitude falls to the right, 180 px = 18 degrees) wrapped on a globe."""
     m = np.asarray(original("PIA07782").resize((3600, 1800), Image.LANCZOS)).astype(float)
     lat, lon, z = sphere(size * 2)
     col = (1330 + 250 + np.degrees(lon) * 10).astype(int) % 3600  # Great Red Spot left of centre
     row = np.clip((90 - np.degrees(lat)) * 10, 0, 1799).astype(int)
     out = m[row, col] * (0.35 + 0.65 * z ** 0.55)[..., None]
-    save(masked(Image.fromarray(out.clip(0, 255).astype(np.uint8)), size), "jupiter")
+    save(masked(Image.fromarray(out.clip(0, 255).astype(np.uint8)), size), name)
 
 
-def saturn(size):
+def saturn(size, name="saturn"):
     """Cassini's own colours along Saturn's central meridian, the strip behind the rings filled in."""
     a = np.asarray(original("PIA11141")).astype(float)
     top, bottom = 356, 1957
@@ -82,10 +82,10 @@ def saturn(size):
     v = np.sin(lat)
     out = np.dstack([np.interp(v, y[ok][order], flat[ok][order, c]) for c in range(3)])
     out *= (0.35 + 0.65 * z ** 0.55)[..., None]
-    save(masked(Image.fromarray(out.clip(0, 255).astype(np.uint8)), size), "saturn")
+    save(masked(Image.fromarray(out.clip(0, 255).astype(np.uint8)), size), name)
 
 
-def rings(size):
+def rings(size, name="saturn-rings"):
     """Cassini's sweep across the rings (6.25 km per pixel, A ring edge at x = 11080) turned full circle."""
     a = np.asarray(original("PIA11142")).astype(float)
     mid = a.shape[0] // 2
@@ -99,22 +99,26 @@ def rings(size):
     alpha = np.clip(peak / 150, 0, 1) * (km <= 136775)
     rgb = np.where(peak[..., None] > 0, rgb / np.maximum(alpha, 1e-3)[..., None], 0).clip(0, 255)
     img = Image.fromarray(np.dstack([rgb, alpha * 255]).astype(np.uint8), "RGBA")
-    save(img.resize((size, size), Image.LANCZOS), "saturn-rings")
+    save(img.resize((size, size), Image.LANCZOS), name)
 
 
 # The LRO full Moon photo is turned 17 degrees; found by matching it to the north-up Clementine map (PIA00302).
 MOON_TURN = -17
 
 if __name__ == "__main__":
-    globe("moon", "GSFC_20171208_Archive_e000868", (245, 248, 2994, 2997), 1024, MOON_TURN)
-    globe("mercury", "PIA15160", (97, 97, 2049, 2049), 640)
-    # Cut a hair inside the limb, where these three fade into their own night side.
-    globe("venus", "PIA23791", (97, 82, 975, 1013), 640)
-    globe("mars", "PIA00407", (0, 0, 6787, 6787), 640)
-    jupiter(640)
-    saturn(640)
-    globe("uranus", "PIA18182", (175, 176, 1535, 1536), 512)
-    globe("neptune", "PIA01492", (127, 182, 1951, 2006), 640)
-    rings(1024)
+    # Each globe twice: a light one for everywhere, and "-hd", which the framing view swaps in when
+    # zoomed in. The hd sizes stay at or under what each original really holds.
+    for hd in (False, True):
+        s = "-hd" if hd else ""
+        globe("moon" + s, "GSFC_20171208_Archive_e000868", (245, 248, 2994, 2997), 2748 if hd else 1024, MOON_TURN)
+        globe("mercury" + s, "PIA15160", (97, 97, 2049, 2049), 1600 if hd else 640)
+        # Cut a hair inside the limb, where these three fade into their own night side.
+        globe("venus" + s, "PIA23791", (97, 82, 975, 1013), 900 if hd else 640)
+        globe("mars" + s, "PIA00407", (0, 0, 6787, 6787), 1600 if hd else 640)
+        jupiter(1200 if hd else 640, "jupiter" + s)
+        saturn(1200 if hd else 640, "saturn" + s)
+        globe("uranus" + s, "PIA18182", (175, 176, 1535, 1536), 1200 if hd else 512)
+        globe("neptune" + s, "PIA01492", (127, 182, 1951, 2006), 1600 if hd else 640)
+        rings(2000 if hd else 1024, "saturn-rings" + s)
     card = original("PIA11141").crop((250, 260, 4350, 2060))
     save(card.resize((1025, 450), Image.LANCZOS), "saturn-card")

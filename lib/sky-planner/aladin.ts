@@ -3,14 +3,31 @@
 export const ALADIN_VERSION = "3.9.5";
 const SRC = `https://aladin.cds.unistra.fr/AladinLite/api/v3/${ALADIN_VERSION}/aladin.js`;
 
-/** Sky surveys for the planner. Pan-STARRS DR1 (STScI/MAST) is the sharpest but stops at dec −30°;
- *  2MASS (IPAC/NASA) covers the rest. DSS2 is left out on purpose: its licence is non-commercial
- *  only (CC BY-NC-SA), and every planning number comes from our own catalog and optics math, not
- *  from the imagery. Credits are shown under the viewer. */
+/**
+ * Sky surveys for the planner, compared side by side on 2026-12-25 (Andromeda, Orion, North America,
+ * Eagle, galaxies, clusters; also ZTF, SDSS, NSNS, Mellinger and Gaia maps, which were worse, patchy
+ * or non-commercial too).
+ *
+ * Pan-STARRS DR1 is the sharpest, but its processing removes smooth light: large galaxies and nebulae
+ * come out as torn outlines or vanish. DSS2 is the only one that shows them, and the only optical one
+ * for the far south. arti approved it (2026-12-25) for where nothing else is as good.
+ *
+ * LICENCE: DSS2 is CC BY-NC-SA 4.0, non-commercial (https://archive.stsci.edu/dss/copyright.html).
+ * To stop using it, set DSS2_ON to false: Pan-STARRS and 2MASS then cover everything again.
+ */
+export const DSS2_ON: boolean = true;
+
 export const SURVEYS = {
+  dss: {
+    id: "CDS/P/DSS2/color",
+    label: "DSS2",
+    credit:
+      "Digitized Sky Survey (STScI/NASA, from Palomar and UK Schmidt Telescope plates), colored by CDS, CC BY-NC-SA 4.0",
+    minDec: -90,
+  },
   panstarrs: {
     id: "CDS/P/PanSTARRS/DR1/color-z-zg-g",
-    label: "Pan-STARRS (optical)",
+    label: "Pan-STARRS",
     credit: "Pan-STARRS1 DR1, STScI/MAST",
     minDec: -30,
   },
@@ -23,8 +40,28 @@ export const SURVEYS = {
 } as const;
 export type SurveyKey = keyof typeof SURVEYS;
 
-export function defaultSurvey(decDeg: number): SurveyKey {
-  return decDeg >= SURVEYS.panstarrs.minDec + 1 ? "panstarrs" : "twomass";
+/** Surveys to offer at a declination. */
+export const surveysAt = (decDeg: number): SurveyKey[] =>
+  (Object.keys(SURVEYS) as SurveyKey[]).filter(
+    (k) => decDeg >= SURVEYS[k].minDec && (k !== "dss" || DSS2_ON),
+  );
+
+/** Types whose light is stars or a small bright disk, which Pan-STARRS shows as well or better. */
+const CRISP = new Set(["open-cluster", "globular", "planetary", "double-star", "planet", "moon"]);
+
+/**
+ * The survey to open with: Pan-STARRS where it is as good or better (stars, clusters, planetary
+ * nebulae and small galaxies in small frames), DSS2 for large glowing things, wide fields and the far south.
+ */
+export function defaultSurvey(
+  decDeg: number,
+  target: { type?: string | null; sizeDeg: number; frameDeg: number },
+): SurveyKey {
+  const north = decDeg >= SURVEYS.panstarrs.minDec + 1;
+  if (!DSS2_ON) return north ? "panstarrs" : "twomass";
+  const { type, sizeDeg, frameDeg } = target;
+  const crisp = !type || CRISP.has(type) ? sizeDeg <= 1 : type === "galaxy" && sizeDeg <= 0.1;
+  return north && frameDeg <= 3 && crisp ? "panstarrs" : "dss";
 }
 
 /* Minimal typings for the parts of the Aladin Lite v3 API we use. */
@@ -41,6 +78,9 @@ export interface AladinCatalog {
 }
 export interface AladinInstance {
   setFoV(deg: number): void;
+  /** view scale: 1 when the whole globe just fits the width */
+  setZoomFactor(z: number): void;
+  getZoomFactor(): number;
   getFov(): [number, number];
   gotoRaDec(ra: number, dec: number): void;
   setBaseImageLayer(id: string): void;

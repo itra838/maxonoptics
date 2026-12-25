@@ -8,6 +8,8 @@ import type { SolarBodyName } from './types'
 
 export interface BodyPhoto {
   src: string
+  /** sharper copy of the same picture, for zooming in */
+  hd: string
   /** polar radius ÷ equatorial radius (IAU WGCCRE 2015) */
   flat: number
   /** photo for the object card when the bare globe isn't the whole picture (Saturn's rings) */
@@ -16,7 +18,7 @@ export interface BodyPhoto {
   source: string
 }
 
-const p = (id: string, flat: number, credit: string, nasaId: string, card?: string): BodyPhoto => ({ src: `/sky/${id}.webp`, flat, credit, source: `https://images.nasa.gov/details/${nasaId}`, card })
+const p = (id: string, flat: number, credit: string, nasaId: string, card?: string): BodyPhoto => ({ src: `/sky/${id}.webp`, hd: `/sky/${id}-hd.webp`, flat, credit, source: `https://images.nasa.gov/details/${nasaId}`, card })
 
 export const BODY_PHOTO: Record<SolarBodyName, BodyPhoto> = {
   Moon: p('moon', 1, 'NASA Goddard, Lunar Reconnaissance Orbiter', 'GSFC_20171208_Archive_e000868'),
@@ -31,3 +33,4 @@ export const BODY_PHOTO: Record<SolarBodyName, BodyPhoto> = {
 
 /** Saturn's rings (Cassini, PIA11142) seen face-on, transparent, the outer edge of the A ring touching all four edges. */
 export const RING_PHOTO = '/sky/saturn-rings.webp'
+export const RING_PHOTO_HD = '/sky/saturn-rings-hd.webp'

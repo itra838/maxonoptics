@@ -8,15 +8,19 @@
 //   1. Atmosphere (per-pixel): twilight, skyglow, Moon scatter, airglow, Milky Way, haze, drifting
 //      cloud deck, terrain. Rendered coarse while the camera moves and refined to near screen
 //      resolution once it settles, then cached, so the still image is sharp and grain-free.
-//   2. Deep-sky objects as cached procedural textures (nebula filaments, galaxy disks and dust
-//      lanes, planetary rings, resolved cluster stars), at real angular size and orientation-free.
-//   3. Real stars (5,044 to V≈6.5, d3-celestial) with B–V colour, magnitude-scaled point-spread
+//   2. Deep-sky objects at real size and angle: survey photos once they are big enough to recognise,
+//      and until then (or offline) cached procedural textures (nebula filaments, galaxy disks,
+//      planetary rings, cluster stars). Whatever is selected or zoomed in on always shows, even
+//      when the eye would not see it from here.
+//   3. Real stars (5,044 to V≈6.5, d3-celestial; to 11 from Tycho-2 when zoomed in) with B–V colour, magnitude-scaled point-spread
 //      function, airmass extinction, scintillation and cloud occlusion.
 //   4. Moon and planets: spacecraft photos at true size, tilt and phase; planets are points until
 //      they are big enough to resolve into disks
 //   5. Overlays: constellation figures and names, star names, horizon grid, targets, camera frame.
 import type { RotationMatrix } from 'astronomy-engine'
+import { faintStars, patchesFor } from '@/lib/sky-planner/faint-stars'
 import { BODY_PHOTO, RING_PHOTO } from './body-photos'
+import { CUTOUT, ObjectPhotos } from './object-photo'
 import { SATURN_RING_RATIO, type SolarView } from './framing'
 import { altAzToHor, eqjVector, horToAltAz, rotate, type Vec3 } from './ephemeris'
 import { CONSTELLATIONS, STARS } from './star-catalog'
@@ -24,6 +28,14 @@ import { clamp, limitingMagnitude } from './sky-variables'
 import type { DeepSkyObject, SkyVariables, TargetType } from './types'
 
 const DEG = Math.PI / 180
+/** Half-width on screen (px) from which an object is worth a real photo. */
+const PHOTO_FROM = 14
+/** Vertical field (degrees) under which the faint stars come in. */
+const FAINT_FROM = 12
+/** Width across the long and short axis; without a known direction, a circle as wide as the long one. */
+const sizeOf = (size: [number, number], pa: number | undefined): [number, number] => (pa == null ? [size[0], size[0]] : size)
+/** Canvas angle of an object's long axis, given where north points; east–west when not catalogued. */
+const longAxis = (north: number, pa: number | undefined) => north - (pa ?? 90) * DEG
 
 export interface SceneBody {
   id: string
@@ -43,6 +55,11 @@ export interface SceneTarget {
   sizeArcmin: [number, number]
   mag: number
   rank: number
+  /** J2000, hours / degrees */
+  ra?: number
+  dec?: number
+  /** position angle of the long axis, degrees north through east, where catalogued */
+  pa?: number
 }
 
 export interface SkyScene {
@@ -60,7 +77,7 @@ export interface SkyScene {
   /** The full OpenNGC list: faint objects appear as the view zooms in, and can be tapped */
   catalog?: readonly DeepSkyObject[]
   /** A constellation, star pattern or star picked by the user, drawn emphasised */
-  highlight?: { lines: readonly (readonly (readonly [number, number])[])[]; point?: readonly [number, number] } | null
+  highlight?: { lines: readonly (readonly (readonly [number, number])[])[]; point?: readonly [number, number]; name?: string } | null
 }
 
 export interface SkyCamera {
@@ -267,7 +284,8 @@ export class SkyRenderer {
   private starSprites: HTMLCanvasElement[] = []
   private dsoSprites = new Map<string, HTMLCanvasElement>()
   private photos = new Map<string, HTMLCanvasElement[]>()
-  /** Called when a Moon or planet photo has loaded, so a still view can be drawn again. */
+  private objectPhotos = new ObjectPhotos(() => this.onPhoto?.())
+  /** Called when a photo or a patch of faint stars has loaded, so a still view can be drawn again. */
   onPhoto: (() => void) | null = null
   // atmosphere cache
   private bufs = new Map<number, AtmoBuf>()
@@ -629,21 +647,72 @@ export class SkyRenderer {
     const fov = this.fovDeg(b)
     const lim = limitingMagnitude(s.variables) - smooth(-18, -8, s.sun.alt) * 4 + clamp(Math.log2(70 / Math.max(2, fov)), 0, 5) * 0.8
     ctx.globalCompositeOperation = 'lighter'
-    for (const tg of s.targets) {
-      if (tg.alt < 0 || tg.type === 'planet' || tg.type === 'moon' || tg.type === 'double-star') continue
-      const rx = (tg.sizeArcmin[0] / 120) * pxPerDeg
-      const ry = (tg.sizeArcmin[1] / 120) * pxPerDeg
-      if (rx < 1.5) continue
+    const dark = 1 - smooth(-10, -3, s.sun.alt)
+    // Fainter catalogue objects have no texture of their own: they appear once zoomed in on.
+    const known = new Set(s.targets.map((t) => t.id))
+    const near = fov > 12 ? [] : this.cat.filter(({ o, hor }) => hor[2] > 0 && !known.has(o.id) && (o.size[0] / 120) * pxPerDeg >= PHOTO_FROM)
+    const objects: SceneTarget[] = [
+      ...s.targets,
+      ...near.map(({ o, hor }) => ({ id: o.id, name: o.name, ...horToAltAz(hor), type: o.type, sizeArcmin: o.size, mag: o.mag, rank: 99, ra: o.ra, dec: o.dec, pa: o.pa })),
+    ]
+    // Largest first: a cluster inside a photographed nebula is already in that photo.
+    objects.sort((x, y) => y.sizeArcmin[0] - x.sizeArcmin[0])
+    const covered: [number, number, number][] = []
+    for (const tg of objects) {
+      if (tg.alt < 0 || tg.type === 'planet' || tg.type === 'moon') continue
+      const selected = tg.id === s.selectedId
+      const real = (tg.sizeArcmin[0] / 120) * pxPerDeg
+      const rx = Math.max(selected ? 5 : 0, real)
+      const ry = Math.max(selected ? 3 : 0, (sizeOf(tg.sizeArcmin, tg.pa)[1] / 120) * pxPerDeg)
+      if (rx < 1.5 && tg.type !== 'double-star') continue
       const p = this.project(altAzToHor(tg.alt, tg.az), b)
       if (!p || p[0] < -rx * 2 || p[0] > this.w + rx * 2 || p[1] < -rx * 2 || p[1] > this.h + rx * 2) continue
       const occl = 1 - this.cloudAt(p[0], p[1]) * 0.95
       // Extended objects lose more to sky brightness than their integrated magnitude suggests.
       const surfacePenalty = Math.log10(Math.max(1, tg.sizeArcmin[0] * tg.sizeArcmin[1])) * 0.85
-      const vis = clamp((lim + 1.5 - tg.mag - surfacePenalty) / 4, 0, 1) * occl
+      const byEye = clamp((lim + 1.5 - tg.mag - surfacePenalty) / 4, 0, 1) * occl
+      // Zooming in is asking to see it: never leave an empty ring, whatever the sky is like.
+      const vis = Math.max(byEye, selected ? 0.9 * Math.max(0.35, dark) : smooth(5, PHOTO_FROM, rx) * 0.75 * occl * dark)
       if (vis <= 0.02) continue
+      if (tg.type === 'double-star') {
+        // The pair itself is among the drawn stars; this keeps the chosen one in sight in any sky.
+        if (selected) this.point(p[0], p[1], 2, binOf(0.4), vis)
+        continue
+      }
+      if (covered.some(([x, y, r]) => Math.hypot(p[0] - x, p[1] - y) < r)) continue
       const rnd = mulberry32(seedOf(tg.id))
-      const rot = (rnd() - 0.5) * Math.PI
+      const north = tg.ra != null && tg.dec != null ? this.northAngle({ ra: tg.ra, dec: tg.dec }, s, b) : -Math.PI / 2
+      const rot = tg.pa != null || tg.sizeArcmin[0] !== tg.sizeArcmin[1] ? longAxis(north, tg.pa) : (rnd() - 0.5) * Math.PI
 
+      const photo = real >= PHOTO_FROM && tg.ra != null && tg.dec != null ? this.objectPhotos.get(tg.id, tg.ra, tg.dec, tg.sizeArcmin[0] / 60, tg.type) : null
+      if (photo) {
+        const half = real * CUTOUT
+        ctx.save()
+        ctx.globalAlpha = Math.min(1, vis)
+        ctx.translate(p[0], p[1])
+        ctx.rotate(north + Math.PI / 2)
+        ctx.drawImage(photo, -half, -half, half * 2, half * 2)
+        ctx.restore()
+        covered.push([p[0], p[1], real * 1.1])
+        continue
+      }
+      if (tg.type === 'dark-nebula') {
+        // Dust shows as a patch with no stars, not as a glow.
+        ctx.save()
+        ctx.globalCompositeOperation = 'source-over'
+        ctx.globalAlpha = vis * 0.6
+        ctx.translate(p[0], p[1])
+        ctx.rotate(rot)
+        ctx.scale(rx, ry)
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+        g.addColorStop(0, 'rgba(0,0,0,1)')
+        g.addColorStop(0.6, 'rgba(0,0,0,0.7)')
+        g.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = g
+        ctx.fillRect(-1, -1, 2, 2)
+        ctx.restore()
+        continue
+      }
       if (tg.type === 'open-cluster' || tg.type === 'star-cloud') {
         // Resolved member stars as real point sources.
         const n = tg.type === 'star-cloud' ? 260 : 70
@@ -660,7 +729,7 @@ export class SkyRenderer {
       ctx.save()
       ctx.globalAlpha = Math.min(1, vis * (tg.type === 'galaxy' ? 1.05 : 0.95))
       ctx.translate(p[0], p[1])
-      ctx.rotate(tg.type === 'galaxy' ? rot : rot * 0.3)
+      ctx.rotate(rot)
       ctx.drawImage(sprite, -rx * scale, -ry * scale, rx * 2 * scale, ry * 2 * scale)
       ctx.restore()
     }
@@ -833,9 +902,33 @@ export class SkyRenderer {
       this.point(x, y, rc, st.bin, a)
       if (st.name && s.showFigures && a > 0.2 && mEff < (fov > 55 ? 2.05 : fov > 25 ? 2.6 : 4)) labels.push([st.name, x + rc * 1.1 + 5, y, Math.min(1, a)])
     }
+    if (fov < FAINT_FROM) this.drawFaintStars(s, b, fov, limit, sizeK)
     ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
-    for (const [name, x, y, a] of labels) this.label(name, x, y, 0.62 * a, 'left', false, [226, 214, 190], 10.5)
+    for (const [name, x, y, a] of labels) if (name !== s.highlight?.name) this.label(name, x, y, 0.62 * a, 'left', false, [226, 214, 190], 10.5)
+  }
+
+  /** Tycho-2 stars to magnitude 11, a little deeper with every step in: what a telescope adds. */
+  private drawFaintStars(s: SkyScene, b: Basis, fov: number, limit: number, sizeK: number) {
+    // Where the view points, on the sky (the inverse of a rotation is its transpose).
+    const r = s.eqjToHor.rot
+    const v = [0, 1, 2].map((j) => r[j][0] * b.f[0] + r[j][1] * b.f[1] + r[j][2] * b.f[2])
+    const span = (fov * Math.hypot(this.w, this.h)) / this.h
+    const ids = patchesFor({ ra: Math.atan2(v[1], v[0]) / DEG, dec: Math.asin(clamp(v[2], -1, 1)) / DEG, span }, 100, 100)
+    // Same skies as the bright stars, plus the reach that zooming in adds.
+    const deep = Math.min(11, limit + smooth(FAINT_FROM, 2, fov) * 4)
+    for (const patch of faintStars(ids, () => this.onPhoto?.()))
+      for (const st of patch) {
+        if (st.mag > deep) break
+        const d = rotate(s.eqjToHor, st.v as Vec3)
+        if (d[2] < 0.01) continue
+        const p = this.project(d, b)
+        if (!p || p[0] < 0 || p[1] < 0 || p[0] > this.w || p[1] > this.h) continue
+        const occl = 1 - this.cloudAt(p[0], p[1]) * 0.97
+        if (occl <= 0.05) continue
+        const over = deep - st.mag
+        this.point(p[0], p[1], (0.45 + over * 0.13) * sizeK, binOf(st.bv), clamp(0.35 + over / 3, 0, 1) * occl)
+      }
   }
 
   // Constellation figures (88 IAU, d3-celestial) and their names.
@@ -909,6 +1002,8 @@ export class SkyRenderer {
         ctx.beginPath()
         ctx.arc(p[0], p[1], 11, 0, Math.PI * 2)
         ctx.stroke()
+        ctx.shadowBlur = 0
+        if (h.name) this.label(h.name, p[0], p[1] - 20, 1, 'center', true)
       }
     }
     ctx.restore()
@@ -935,7 +1030,7 @@ export class SkyRenderer {
         ctx.fillRect(-rad * 6, -rad * 6, rad * 12, rad * 12)
         ctx.globalCompositeOperation = 'source-over'
         ctx.restore()
-        this.drawBody(s.moon.view, p[0], p[1], rad, this.northAngle(s.moon.view, p, s, b), [214, 212, 204], occl)
+        this.drawBody(s.moon.view, p[0], p[1], rad, this.northAngle(s.moon.view, s, b), [214, 212, 204], occl)
         this.hits.push({ id: 'moon', x: p[0], y: p[1], r: rad + 4 })
         this.label('Moon', p[0], p[1] + rad + 14, 0.85)
       }
@@ -973,7 +1068,7 @@ export class SkyRenderer {
         ctx.fillRect(p[0] - S / 2, p[1] - S / 2, S, S)
       } else {
         ctx.globalCompositeOperation = 'source-over'
-        this.drawBody(pl.view, p[0], p[1], diskR, this.northAngle(pl.view, p, s, b), color, occl)
+        this.drawBody(pl.view, p[0], p[1], diskR, this.northAngle(pl.view, s, b), color, occl)
       }
       ctx.globalCompositeOperation = 'source-over'
       this.hits.push({ id: pl.id, x: p[0], y: p[1], r: Math.max(12, diskR * 1.2) })
@@ -981,8 +1076,8 @@ export class SkyRenderer {
     }
   }
 
-  /** Canvas angle (radians, clockwise from +x) pointing to celestial north at a body drawn at `p`. */
-  private northAngle(v: SolarView, p: [number, number], s: SkyScene, b: Basis): number {
+  /** Canvas angle (radians, clockwise from +x) pointing to celestial north at a position (RA hours, Dec degrees). */
+  private northAngle(v: { ra: number; dec: number }, s: SkyScene, b: Basis): number {
     const at = (dec: number) => this.project(rotate(s.eqjToHor, eqjVector(v.ra, dec)), b)
     // The body itself is drawn with refraction, so compare two unrefracted points instead.
     const from = at(v.dec - 0.1)
@@ -1241,12 +1336,12 @@ export class SkyRenderer {
       if (!p || p[0] < -20 || p[0] > this.w + 20 || p[1] < -20 || p[1] > this.h + 20) continue
       if (++drawn > 500) break
       const rx = Math.max(3.5, (o.size[0] / 120) * pxPerDeg)
-      const ry = Math.max(3.5, (o.size[1] / 120) * pxPerDeg)
+      const ry = Math.max(3.5, (sizeOf(o.size, o.pa)[1] / 120) * pxPerDeg)
       const sel = o.id === s.selectedId
       ctx.strokeStyle = sel ? 'rgba(96,150,255,0.95)' : 'rgba(165,192,245,0.5)'
       ctx.setLineDash(sel ? [] : [2, 3])
       ctx.beginPath()
-      ctx.ellipse(p[0], p[1], rx, ry, 0, 0, Math.PI * 2)
+      ctx.ellipse(p[0], p[1], rx, ry, rx > 6 && rx !== ry ? longAxis(this.northAngle(o, s, b), o.pa) : 0, 0, Math.PI * 2)
       ctx.stroke()
       this.hits.push({ id: o.id, x: p[0], y: p[1], r: Math.max(rx, ry) + 3, p: 1 })
       if (sel || (fov <= 10 && !rings.some(([x, y, r]) => Math.hypot(p[0] - x, p[1] - y) < r))) this.label(o.name, p[0], p[1] - ry - 8, sel ? 1 : 0.6, 'center', sel, undefined, 10)
@@ -1264,16 +1359,17 @@ export class SkyRenderer {
       const selected = tg.id === s.selectedId
       const pxPerDeg = b.F * DEG
       const rx = Math.max(7, (tg.sizeArcmin[0] / 120) * pxPerDeg * 1.1)
-      const ry = Math.max(7, (tg.sizeArcmin[1] / 120) * pxPerDeg * 1.1)
+      const ry = Math.max(7, (sizeOf(tg.sizeArcmin, tg.pa)[1] / 120) * pxPerDeg * 1.1)
       ctx.strokeStyle = selected ? 'rgba(96,150,255,0.95)' : 'rgba(150,180,240,0.4)'
       ctx.lineWidth = selected ? 1.5 : 1
       ctx.setLineDash(selected ? [] : [3, 4])
       ctx.beginPath()
-      ctx.ellipse(p[0], p[1], rx, ry, 0, 0, Math.PI * 2)
+      const turn = rx !== ry && tg.ra != null && tg.dec != null ? longAxis(this.northAngle({ ra: tg.ra, dec: tg.dec }, s, b), tg.pa) : 0
+      ctx.ellipse(p[0], p[1], rx, ry, turn, 0, Math.PI * 2)
       ctx.stroke()
       ctx.setLineDash([])
       this.hits.push({ id: tg.id, x: p[0], y: p[1], r: Math.max(rx, ry) + 4 })
-      if (selected || tg.rank < 10) this.label(tg.name, p[0], p[1] - ry - 9, selected ? 1 : 0.7, 'center', selected)
+      if (selected || tg.rank < 10) this.label(tg.name, p[0], p[1] - Math.hypot(rx * Math.sin(turn), ry * Math.cos(turn)) - 9, selected ? 1 : 0.7, 'center', selected)
       if (selected && s.frame) this.drawFrame(p[0], p[1], s.frame, pxPerDeg)
     }
     const sel = s.targets.find((t) => t.id === s.selectedId && (t.type === 'planet' || t.type === 'moon'))

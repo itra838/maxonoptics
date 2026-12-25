@@ -21,7 +21,7 @@ The storefront is a concept: its products and reviews are invented samples, and 
 
 | Tool | Address | Status |
 | --- | --- | --- |
-| Sky Explorer: tonight's sky, 12,000+ deep-sky objects (OpenNGC), targets matched to your gear, framing and mosaics for any object, session planning | `/tools/sky-planner` | Ready |
+| Sky Explorer: tonight's sky, 12,000+ deep-sky objects (OpenNGC), targets matched to your gear, framing and mosaics for any object on a zoomable whole-sky photo, planets close up with Barlow and crop options, session planning | `/tools/sky-planner` | Ready |
 | Backfocus & Optical-Train Reference: spacing from corrector to sensor | `/tools/backfocus` | Ready |
 | 12V Power & Cold-Derating Sanity Check: what a battery label holds at 12 V, in the cold | `/tools/power-check` | Ready |
 | Weather Bias & Session Scorecard: what was forecast against what you saw, night by night | `/tools/weather-scorecard` | Ready |
@@ -57,8 +57,9 @@ To publish every push to `main` by itself, connect the repository to the Worker 
 These belong to their owners and keep their own terms.
 
 - **Stars and constellations:** [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn, BSD 3-Clause. The licence is in [data/astronomy/LICENSE-d3-celestial.txt](data/astronomy/LICENSE-d3-celestial.txt).
+- **Faint stars (magnitude 6.5 to 11):** ESA's Hipparcos and Tycho-2 catalogues, as compiled in [Big Sky](https://github.com/steveberardi/bigsky) (MIT) by Steve Berardi, stored in `public/stars/`.
 - **Sky viewer:** [Aladin Lite](https://aladin.cds.unistra.fr/AladinLite/) by CDS, Strasbourg, LGPL-3.0, loaded unmodified from the CDS servers. Its logo must stay visible.
-- **Sky surveys:** Pan-STARRS1 DR1 (STScI/MAST) and 2MASS (UMass/IPAC-Caltech, NASA/NSF). The images are streamed from CDS and are not stored in this repository.
+- **Sky surveys:** the Digitized Sky Survey (DSS2: STScI/NASA, from Palomar and UK Schmidt Telescope plates, colored by CDS; [CC BY-NC-SA 4.0, non-commercial](https://archive.stsci.edu/dss/copyright.html); one switch in `lib/sky-planner/aladin.ts` turns it off), Pan-STARRS1 DR1 (STScI/MAST) and 2MASS (UMass/IPAC-Caltech, NASA/NSF). The images are streamed from CDS and are not stored in this repository.
 - **Object summaries and images:** [Wikipedia](https://en.wikipedia.org). Text is CC BY-SA; each image has its own licence on its file page.
 - **Weather and place search:** [Open-Meteo](https://open-meteo.com) (data CC BY 4.0; the free service is for non-commercial use), [7Timer!](https://www.7timer.info) and [Zippopotam.us](https://www.zippopotam.us).
 - **Sun, Moon and planet positions:** [Astronomy Engine](https://github.com/cosinekitty/astronomy), MIT.

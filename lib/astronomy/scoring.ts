@@ -37,6 +37,8 @@ export interface ScoredTarget {
   /** false when the catalogue lists no magnitude (mag is then an assumed faint value) */
   magKnown?: boolean
   showpiece?: boolean
+  /** position angle of the long axis, degrees north through east, where catalogued */
+  pa?: number
 }
 
 export interface ScoringContext {
@@ -97,7 +99,7 @@ export function scoreTargets(
     const now = fixedAltAz(o.ra, o.dec, nowMat)
     results.push(
       finish(
-        { id: o.id, name: o.name, type: o.type, mag: o.mag, sizeArcmin: o.size, constellation: o.constellation, ra: o.ra, dec: o.dec, label: o.label, source: o.source, magKnown: o.magKnown, showpiece: o.showpiece },
+        { id: o.id, name: o.name, type: o.type, mag: o.mag, sizeArcmin: o.size, constellation: o.constellation, ra: o.ra, dec: o.dec, label: o.label, source: o.source, magKnown: o.magKnown, showpiece: o.showpiece, pa: o.pa },
         track,
         times,
         now,
@@ -119,7 +121,7 @@ export function scoreTargets(
   return results.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
 }
 
-type Base = Pick<ScoredTarget, 'id' | 'name' | 'type' | 'mag' | 'sizeArcmin' | 'constellation' | 'ra' | 'dec' | 'label' | 'source' | 'magKnown' | 'showpiece'>
+type Base = Pick<ScoredTarget, 'id' | 'name' | 'type' | 'mag' | 'sizeArcmin' | 'constellation' | 'ra' | 'dec' | 'label' | 'source' | 'magKnown' | 'showpiece' | 'pa'>
 
 function finish(base: Base, track: number[], times: Date[], now: { alt: number; az: number }, ctx: ScoringContext): ScoredTarget {
   const reasons: string[] = []

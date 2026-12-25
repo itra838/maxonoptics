@@ -352,6 +352,14 @@
   }
 }
 
+/* Framing view: turn the survey picture the way an eyepiece shows it, not Aladin's logo. */
+[data-orient='mirror'] .sp-aladin .aladin-imageCanvas {
+  transform: scaleX(-1);
+}
+[data-orient='inverted'] .sp-aladin .aladin-imageCanvas {
+  transform: scale(-1);
+}
+
 /* First-visit tour */
 .sp-tour-ring {
   position: fixed;

@@ -118,7 +118,7 @@ export function buildSkyModel(args: {
     targets: bestOf(targets.filter((tg) => tg.type !== 'planet' && tg.type !== 'moon'), 24)
       .concat(targets.filter((tg) => tg.id === args.selectedId && (tg.type === 'planet' || tg.type === 'moon')))
       .concat(args.selectedId && !bestOf(targets.filter((x) => x.type !== 'planet' && x.type !== 'moon'), 24).some((x) => x.id === args.selectedId) ? targets.filter((x) => x.id === args.selectedId && x.type !== 'planet' && x.type !== 'moon') : [])
-      .map((tg) => ({ id: tg.id, name: tg.name, alt: tg.altNow, az: tg.azNow, type: tg.type, sizeArcmin: tg.sizeArcmin, mag: tg.mag, rank: rankById.get(tg.id) ?? 99 })),
+      .map((tg) => ({ id: tg.id, name: tg.name, alt: tg.altNow, az: tg.azNow, type: tg.type, sizeArcmin: tg.sizeArcmin, mag: tg.mag, rank: rankById.get(tg.id) ?? 99, ra: tg.ra, dec: tg.dec, pa: tg.pa })),
     selectedId: args.selectedId,
     frame: profile.hardware.mode === 'naked-eye' ? null : fieldOfView(optics),
     variables,

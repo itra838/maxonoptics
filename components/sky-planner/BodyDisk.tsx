@@ -1,9 +1,9 @@
 'use client'
 // The Moon or a planet as a photo disk centred on the origin of an SVG, never wider than the radius
 // given: the photo turned to the body's real tilt, the unlit part shaded, Saturn's rings opened to
-// their real angle. Used by the framing chart and the Moon phase glyph.
+// their real angle. `hd` picks the sharper photos. Used by the framing view and the Moon phase glyph.
 import { useId } from 'react'
-import { BODY_PHOTO, RING_PHOTO } from '@/lib/astronomy/body-photos'
+import { BODY_PHOTO, RING_PHOTO, RING_PHOTO_HD } from '@/lib/astronomy/body-photos'
 import { SATURN_RING_RATIO, type SolarView } from '@/lib/astronomy/framing'
 
 const D = Math.PI / 180
@@ -16,7 +16,7 @@ export function shadePath(r: number, lit: number): string {
   return `M 0 ${-r} A ${r} ${r} 0 0 0 0 ${r} A ${rx} ${r} 0 0 ${lit > 0.5 ? 1 : 0} 0 ${-r} Z`
 }
 
-export function BodyDisk({ body, r }: { body: DiskView; r: number }) {
+export function BodyDisk({ body, r, hd = false }: { body: DiskView; r: number; hd?: boolean }) {
   const id = useId()
   const photo = BODY_PHOTO[body.body]
   // North is up (−y) and east is left (−x), so a position angle turns counterclockwise from up.
@@ -27,7 +27,7 @@ export function BodyDisk({ body, r }: { body: DiskView; r: number }) {
   const nearSouth = (body.ringTilt ?? 0) >= 0
   const ring = (half: 'near' | 'far') => (
     <g clipPath={`url(#${id}-${half})`}>
-      <image href={RING_PHOTO} x={-rx} y={-rx} width={rx * 2} height={rx * 2} transform={`scale(1 ${ry / rx})`} preserveAspectRatio="none" />
+      <image href={hd ? RING_PHOTO_HD : RING_PHOTO} x={-rx} y={-rx} width={rx * 2} height={rx * 2} transform={`scale(1 ${ry / rx})`} preserveAspectRatio="none" />
     </g>
   )
   return (
@@ -51,7 +51,7 @@ export function BodyDisk({ body, r }: { body: DiskView; r: number }) {
       <g transform={`scale(1 ${photo.flat})`}>
         <g clipPath={`url(#${id}-disk)`}>
           <circle r={r} fill="#2a2d36" />
-          <image href={photo.src} x={-r} y={-r} width={r * 2} height={r * 2} />
+          <image href={hd ? photo.hd : photo.src} x={-r} y={-r} width={r * 2} height={r * 2} />
           {body.phaseFraction < 0.998 && <path d={shadePath(r, body.phaseFraction)} fill="#070a12" opacity="0.93" transform={`rotate(${limb})`} />}
         </g>
       </g>

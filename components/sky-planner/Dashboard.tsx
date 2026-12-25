@@ -118,7 +118,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
       return a ? { lines: a.lines } : null
     }
     const f = kind === 'star' ? starFacts(Number(key)) : null
-    return f ? { lines: [], point: [f.star.ra, f.star.dec] as const } : null
+    return f ? { lines: [], point: [f.star.ra, f.star.dec] as const, name: f.display } : null
   }, [markId])
   const scene = useMemo(
     () => ({ ...model.scene, selectedId: selectedId ? model.scene.selectedId : effectiveId, highlight }),
@@ -417,7 +417,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
       </div>
       {planTarget && (
         <TargetPlanner
-          key={planTarget.id}
+          key={`plan:${planTarget.id}`}
           subject={planTarget}
           optics={model.optics}
           hardware={hardware}
@@ -427,6 +427,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           tz={tz}
           bortle={model.effectiveBortle}
           onClose={() => setPlanId(null)}
+          onFrame={setPlanId}
         />
       )}
       {sheetTarget && (
@@ -459,7 +460,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
       {searchOpen && <SkySearch targets={model.targets} eqjToHor={model.scene.eqjToHor} onGo={goTo} onClose={() => setSearchOpen(false)} />}
       {(tourOpen || tourSeen === false) && <Tour focus={tourFocus} sky={tourSky} onDone={() => setTourOpen(false)} />}
       <p className="text-center text-[11px] text-[var(--sp-text-3)]">
-        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars and constellations: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · Moon and planet photos: <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA</a>, credited on each card · Ephemeris computed in your browser · Light pollution is an estimate you can adjust
+        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars and constellations: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · Moon and planet photos: <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA</a>, credited on each card · Object photos when zoomed in, brighter than the eye sees them: Digitized Sky Survey (STScI/NASA, from Palomar and UK Schmidt Telescope plates, colored by CDS, <a href="https://archive.stsci.edu/dss/copyright.html" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-NC-SA 4.0</a>) and Pan-STARRS1 (STScI/MAST), via <a href="https://aladin.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CDS, Strasbourg</a> · Faint stars: Tycho-2 (ESA), compiled by Big Sky · Ephemeris computed in your browser · Light pollution is an estimate you can adjust
       </p>
     </div>
   )

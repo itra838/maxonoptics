@@ -101,7 +101,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
     {
       anchor: 'plan',
       title: 'Frame it with your gear',
-      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic grid; the Moon and planets are NASA photos at their real size, tilt and phase. Below: tonight’s window, the meridian flip time and the best Moon-free nights this month.',
+      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic grid; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Below: tonight’s window, the meridian flip time and the best Moon-free nights this month.',
     },
     {
       anchor: 'time',
