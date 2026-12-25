@@ -4,7 +4,7 @@
 // target is bigger than the frame. The Moon and planets are drawn at their true size and phase for
 // the chosen time, and open close up; a Barlow or a camera crop can be tried on them. Below: when tonight, and in which months, it is well placed.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, Grid3x3, X } from "lucide-react";
+import { Check, Copy, Grid3x3, ListChecks, ListPlus, X } from "lucide-react";
 import type { Observer } from "astronomy-engine";
 import type { NightWindow } from "@/lib/astronomy/ephemeris";
 import {
@@ -15,6 +15,10 @@ import {
   frameOptions,
   boxAlongCamera,
   moonTooBig,
+  DEFAULT_OVERLAP,
+  MAX_PANELS,
+  MAX_PANELS_PER_SIDE,
+  mosaicGrid,
   mosaicPanels,
   planetaryFRatio,
   rotationLimitSec,
@@ -52,6 +56,9 @@ import {
   surveysAt,
   type SurveyKey,
 } from "@/lib/sky-planner/aladin";
+import { angleText, decText, raText } from "@/lib/sky-planner/export-plan";
+import { frameRecord, startAngle } from "@/lib/sky-planner/saved-subject";
+import { newUid, saveTarget, type SavedTarget } from "@/lib/sky-planner/target-list";
 import { cutoutField } from "@/lib/astronomy/object-photo";
 import { FramingView, type FramingHandle, type Orientation } from "./FramingView";
 import { AltitudeChart, BestMonthsChart, MONTH_NAMES } from "./PlannerCharts";
@@ -97,6 +104,7 @@ export function TargetPlanner({
   viewingTime,
   tz,
   bortle,
+  saved,
   onClose,
   onFrame,
 }: {
@@ -108,6 +116,8 @@ export function TargetPlanner({
   viewingTime: Date;
   tz: string;
   bortle: number;
+  /** the same target on the visitor's list: open with its framing */
+  saved?: SavedTarget | null;
   onClose: () => void;
   /** frame something else, tapped while looking around */
   onFrame: (id: string) => void;
@@ -148,19 +158,13 @@ export function TargetPlanner({
   );
   const viewRef = useRef<FramingHandle>(null);
   const [frameId, setFrameId] = useState(
-    () => defaultFrame(options, extent).id,
+    () => (saved?.frame && options.some((o) => o.id === saved.frame!.id) ? saved.frame.id : defaultFrame(options, extent).id),
   );
   const frame: FrameOption =
     options.find((o) => o.id === frameId) ?? options[0];
   // Portrait targets start with the camera turned 90° so they use the long side.
   // Start with the long side of the frame along the object: its major axis, or a tall figure.
-  const [pa, setPa] = useState(() =>
-    subject.shape
-      ? Math.round((((subject.shape.pa - 90) % 180) + 180) % 180)
-      : extent[1] > extent[0] * 1.1
-        ? 90
-        : 0,
-  );
+  const [pa, setPa] = useState(() => (saved ? Math.round(saved.pa) : startAngle({ shape: subject.shape, extent })));
   const [minAlt, setMinAlt] = useState(30);
   const [survey, setSurvey] = useState<SurveyKey>(() =>
     defaultSurvey(dec ?? 0, {
@@ -180,18 +184,23 @@ export function TargetPlanner({
         ? (subject.shape?.maj ?? big) / frame.w
         : Math.max(box[0] / frame.w, box[1] / frame.h);
   const fits = ratio <= 0.95;
+  // Mosaic: as many panels as the target needs, until the visitor picks a number.
+  const [mosaicOn, setMosaicOn] = useState(!!saved?.mosaic);
+  const [grid, setGrid] = useState<readonly [number, number] | null>(saved?.mosaic ? [saved.mosaic.cols, saved.mosaic.rows] : null);
+  const [overlap, setOverlap] = useState(saved?.mosaic?.overlap ?? DEFAULT_OVERLAP);
+  const need = mosaicGrid(box, frame.w, frame.h, overlap);
+  const needed = need[0] * need[1];
+  /** the target really is bigger than the frame, and a sensible number of panels covers it */
+  const canMosaic = !fits && !frame.circular && needed > 1 && needed <= MAX_PANELS;
+  const [cols, rows] = grid ?? (canMosaic ? need : ([2, 1] as const));
+  const showMosaic = mosaicOn && !frame.circular && ra != null && dec != null;
   const panels = useMemo(
     () =>
-      ra != null && dec != null && !frame.circular && big > 0
-        ? mosaicPanels(ra * 15, dec, box, frame.w, frame.h, pa)
-        : [],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ra, dec, frame, box[0], box[1], pa, big],
+      showMosaic ? mosaicPanels(ra * 15, dec, [0, 0], frame.w, frame.h, pa, { overlap, grid: [cols, rows] }) : [],
+    [showMosaic, ra, dec, frame.w, frame.h, pa, overlap, cols, rows],
   );
-  const canMosaic =
-    !fits && !frame.circular && panels.length > 1 && panels.length <= 60;
-  const [mosaicOn, setMosaicOn] = useState(false);
-  const showMosaic = canMosaic && mosaicOn;
+  const mosaicSpan: [number, number] = [frame.w * (1 + (cols - 1) * (1 - overlap)), frame.h * (1 + (rows - 1) * (1 - overlap))];
+  const covers = mosaicSpan[0] >= box[0] * 0.999 && mosaicSpan[1] >= box[1] * 0.999;
 
   // Survey photos suit fields up to about 20°; wider ones, and planets at the eyepiece, start on the chart.
   const fixed = subject.kind !== "solar" && ra != null && dec != null;
@@ -249,8 +258,6 @@ export function TargetPlanner({
   const tooBig = subject.body === "Moon" && body ? moonTooBig(body.diameterArcsec, frame, hardware.eyepieceFocalMm) : null;
   const sensor = sensorFor(hardware);
   const pixelUm = sensor.own ? hardware.pixelUm : 5.9;
-  const cols = showMosaic ? Math.max(...panels.map((p) => p.col)) : 1;
-  const rows = showMosaic ? Math.max(...panels.map((p) => p.row)) : 1;
 
   const tips = planTips({
     subject,
@@ -262,7 +269,7 @@ export function TargetPlanner({
     sensorOwn: sensor.own,
     fits,
     canMosaic,
-    panelCount: panels.length,
+    panelCount: needed,
     big,
     barlow,
   });
@@ -318,6 +325,32 @@ export function TargetPlanner({
     tips.push(
       `The Moon is only ${Math.round(moonNear.sep)}° away at its best time and ${Math.round(moonNear.illum * 100)}% lit, so expect a bright sky around it.`,
     );
+  // Saved on the visitor's list, with everything set here.
+  const [uid, setUid] = useState<string | null>(saved?.uid ?? null);
+  const record = (id: string): SavedTarget => ({
+    uid: id,
+    id: subject.id,
+    name: saved?.name ?? subject.name,
+    type: subject.type,
+    ra: subject.ra,
+    dec: subject.dec,
+    mag: subject.mag,
+    size: body || big <= 0 ? null : [(subject.shape?.maj ?? big) * 60, (subject.shape?.min ?? Math.min(...extent)) * 60],
+    pa: frame.circular ? 0 : pa,
+    frame: frameRecord(frame),
+    mosaic: showMosaic ? { cols, rows, overlap } : null,
+    shots: saved?.shots ?? [],
+    note: saved?.note ?? "",
+  });
+  const setup = JSON.stringify([frame.id, frame.w, pa, showMosaic, cols, rows, overlap]);
+  const [listed, setListed] = useState<string | null>(saved && !saved.refit ? setup : null);
+  const [listFull, setListFull] = useState(false);
+  const addToList = () => {
+    const id = uid ?? newUid();
+    if (!saveTarget(record(id))) return setListFull(true);
+    setUid(id);
+    setListed(setup);
+  };
   const [copied, setCopied] = useState(false);
   /** shown to copy by hand where the browser doesn't allow it */
   const [copyText, setCopyText] = useState<string | null>(null);
@@ -429,6 +462,7 @@ export function TargetPlanner({
               onChange={(e) => {
                 setFrameId(e.target.value);
                 setMosaicOn(false);
+                setGrid(null);
               }}
             >
               {options.map((o) => (
@@ -526,7 +560,7 @@ export function TargetPlanner({
                   ))}
                 </div>
               )}
-              {canMosaic && (
+              {!frame.circular && (
                 <button
                   type="button"
                   className="sp-btn sp-btn-sm"
@@ -536,10 +570,77 @@ export function TargetPlanner({
                   <Grid3x3 className="size-3.5" aria-hidden />
                   {showMosaic
                     ? "Hide mosaic"
-                    : `Show ${panels.length}-panel mosaic`}
+                    : canMosaic ? `Show ${needed}-panel mosaic` : "Plan a mosaic"}
                 </button>
               )}
             </div>
+          )}
+          {showMosaic && (
+            <fieldset className="mt-2.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-panel-2)] p-3">
+              <legend className="sr-only">Mosaic</legend>
+              <div className="flex flex-wrap items-end gap-x-4 gap-y-2.5">
+                {(
+                  [
+                    ["Across", cols, (n: number) => setGrid([n, rows])],
+                    ["Down", rows, (n: number) => setGrid([cols, n])],
+                  ] as const
+                ).map(([label, n, set]) => (
+                  <div key={label} role="group" aria-label={`Panels ${label.toLowerCase()}`}>
+                    <span className="sp-label block">{label}</span>
+                    <div className="mt-1 flex items-center gap-1">
+                      <button type="button" className="sp-btn sp-btn-icon" aria-label={`Fewer panels ${label.toLowerCase()}`} disabled={n <= 1 || (cols * rows <= 2)} onClick={() => set(n - 1)}>
+                        <span aria-hidden>−</span>
+                      </button>
+                      <output className="sp-num w-6 text-center text-[14px]">{n}</output>
+                      <button type="button" className="sp-btn sp-btn-icon" aria-label={`More panels ${label.toLowerCase()}`} disabled={n >= MAX_PANELS_PER_SIDE || (cols * rows) / n * (n + 1) > MAX_PANELS} onClick={() => set(n + 1)}>
+                        <span aria-hidden>+</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                <label className="min-w-[120px] flex-1">
+                  <span className="flex items-baseline justify-between">
+                    <span className="sp-label">Overlap</span>
+                    <span className="sp-num text-[12.5px]">{Math.round(overlap * 100)}%</span>
+                  </span>
+                  <input
+                    type="range"
+                    className="sp-range mt-1 w-full"
+                    min={5}
+                    max={50}
+                    step={5}
+                    value={Math.round(overlap * 100)}
+                    onChange={(e) => setOverlap(Number(e.target.value) / 100)}
+                    style={{ "--fill": `${((overlap * 100 - 5) / 45) * 100}%` } as React.CSSProperties}
+                    aria-label="Overlap between panels, percent"
+                  />
+                </label>
+              </div>
+              <p className="mt-2 text-[12px] text-pretty text-[var(--sp-text-2)]">
+                {panels.length} panels cover {fmtAngle(mosaicSpan[0])} × {fmtAngle(mosaicSpan[1])}
+                {big > 0 && !fits ? (covers ? ", the whole target" : `. The whole target needs ${need[0]} × ${need[1]}`) : ""}.
+                {grid && canMosaic && (grid[0] !== need[0] || grid[1] !== need[1]) && (
+                  <> <button type="button" className="underline underline-offset-2" onClick={() => setGrid(null)}>Fit the target</button></>
+                )}
+              </p>
+              {!body && (
+                <details className="mt-1.5 text-[12px]">
+                  <summary className="cursor-pointer text-[var(--sp-text-2)]">Position and angle of each panel</summary>
+                  <div className="mt-1.5 max-h-44 overflow-auto">
+                    <table className="sp-num w-full text-left text-[11.5px]">
+                      <thead className="text-[var(--sp-text-3)]">
+                        <tr><th className="font-normal">No.</th><th className="font-normal">RA</th><th className="font-normal">Dec</th><th className="text-right font-normal">Angle</th></tr>
+                      </thead>
+                      <tbody>
+                        {panels.map((p, i) => (
+                          <tr key={i}><td>{i + 1}</td><td>{raText(p.ra / 15)}</td><td>{decText(p.dec)}</td><td className="text-right">{angleText(p.pa, 1)}°</td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              )}
+            </fieldset>
           )}
 
           <dl className="mt-2">
@@ -618,7 +719,7 @@ export function TargetPlanner({
             {showMosaic && (
               <Row
                 label="Mosaic"
-                value={`${cols} × ${rows} panels, 15% overlap`}
+                value={`${cols} × ${rows} panels, ${Math.round(overlap * 100)}% overlap`}
               />
             )}
           </dl>
@@ -737,10 +838,15 @@ export function TargetPlanner({
             </div>
           )}
 
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button type="button" className="sp-btn sp-btn-sm sp-btn-primary" onClick={addToList} disabled={listed === setup}>
+            {listed === setup ? <ListChecks className="size-3.5" aria-hidden /> : <ListPlus className="size-3.5" aria-hidden />}
+            {listed === setup ? "In my list" : uid ? "Save this framing" : "Add to my list"}
+          </button>
           {ra != null && dec != null && (
             <button
               type="button"
-              className="sp-btn sp-btn-sm mt-3"
+              className="sp-btn sp-btn-sm"
               onClick={copyCoords}
             >
               {copied ? (
@@ -757,6 +863,8 @@ export function TargetPlanner({
               )}
             </button>
           )}
+          </div>
+          {listFull && <p role="status" className="mt-2 text-[12px] text-[var(--sp-text-2)]">Your list is full (30 targets). Remove one to add this.</p>}
           {copyText && (
             <p className="mt-2 text-[12px] text-pretty text-[var(--sp-text-2)]" role="status">
               Your browser didn’t allow copying. Select and copy this: <span className="font-mono select-all">{copyText}</span>

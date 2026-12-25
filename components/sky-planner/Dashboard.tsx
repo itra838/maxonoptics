@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Layers, MapPin, Pencil, RotateCcw, Search, SlidersHorizontal } from 'lucide-react'
+import { Layers, ListChecks, MapPin, Pencil, RotateCcw, Search, SlidersHorizontal } from 'lucide-react'
 import { defaultViewingTime, eqjVector, horToAltAz, makeObserver, rotate } from '@/lib/astronomy/ephemeris'
 import { ASTERISMS, CONSTELLATION_FACTS, starFacts } from '@/lib/astronomy/sky-index'
 import { STARS } from '@/lib/astronomy/star-catalog'
@@ -19,6 +19,10 @@ import { ObjectSheet } from './ObjectSheet'
 import { SkyInfoSheet, type SkyInfoContext } from './SkyInfoSheet'
 import { SkySearch } from './SkySearch'
 import { TargetPlanner } from './TargetPlanner'
+import { NightPlan } from './NightPlan'
+import { frameOptions } from '@/lib/astronomy/framing'
+import { quickTarget, refit, subjectOf } from '@/lib/sky-planner/saved-subject'
+import { decodePlanLink, saveTarget, useNightPlan, type SavedTarget } from '@/lib/sky-planner/target-list'
 import { planSubject } from '@/lib/astronomy/plan-subject'
 import { coordFromId } from '@/lib/astronomy/coords'
 import { loadNgcTargets, ngcById } from '@/lib/astronomy/openngc'
@@ -142,7 +146,44 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
     [model, hardware.mode, hardware.apertureMm, location.lat, viewingTime, tz],
   )
   const [planId, setPlanId] = useState<string | null>(null)
-  const planTarget = useMemo(() => (planId ? planSubject(planId, model.targets) : null), [planId, model.targets])
+  // "My list": which saved target the planner has open, and any list that came with the address.
+  const stored = useNightPlan()
+  // Shown and sent out with the gear set up now, not the gear a target was saved with.
+  const list = useMemo(() => {
+    const options = frameOptions(hardware, model.optics)
+    return { ...stored, targets: stored.targets.map((t) => refit(t, options)) }
+  }, [stored, hardware, model.optics])
+  const [listOpen, setListOpen] = useState(false)
+  const [savedUid, setSavedUid] = useState<string | null>(null)
+  const [incoming, setIncoming] = useState<SavedTarget[] | null>(null)
+  useEffect(() => {
+    const read = () => {
+      const got = decodePlanLink(window.location.hash)
+      if (!got) return
+      setIncoming(got)
+      setListOpen(true)
+    }
+    read()
+    window.addEventListener('hashchange', read)
+    return () => window.removeEventListener('hashchange', read)
+  }, [])
+  const saved = planId ? (list.targets.find((t) => t.uid === savedUid) ?? list.targets.find((t) => t.id === planId) ?? null) : null
+  const planTarget = useMemo(() => (saved ? subjectOf(saved, model.targets) : planId ? planSubject(planId, model.targets) : null), [saved, planId, model.targets])
+  const frame = (id: string | null, uid: string | null = null) => {
+    setSavedUid(uid)
+    setPlanId(id)
+  }
+  const isListed = (id: string) => list.targets.some((t) => t.id === id)
+  /** Add with the usual framing, or open the list when it is already there (or full). */
+  const toList = (id: string) => {
+    const s = isListed(id) ? null : planSubject(id, model.targets)
+    if (!s || !saveTarget(quickTarget(s, frameOptions(hardware, model.optics)))) setListOpen(true)
+  }
+  const starters = useMemo(() => model.targets.filter((t) => t.type !== 'moon' && t.type !== 'planet' && t.hoursUp > 1).slice(0, 3), [model.targets])
+  const lowC = useMemo(() => {
+    const c = (conditions?.hourly ?? []).filter((h) => h.t >= model.window.darkStart.getTime() && h.t <= model.window.darkEnd.getTime() && Number.isFinite(h.temperature)).map((h) => h.temperature)
+    return c.length ? Math.min(...c) : null
+  }, [conditions, model.window])
   const obs = useMemo(() => makeObserver(location.lat, location.lon), [location.lat, location.lon])
   // What the guide points at, all really up now and apart from each other: an object (a bright
   // planet, else tonight's best circled deep-sky target, else the Moon), a bright named star and a
@@ -210,7 +251,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
     if (c) {
       const { alt } = horToAltAz(rotate(model.scene.eqjToHor, eqjVector(c.ra, c.dec)))
       if (alt > -2) lookAtRaDec(c.ra, c.dec, 20)
-      setPlanId(id)
+      frame(id)
       return
     }
     if (id.includes(':')) {
@@ -323,10 +364,14 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           <span className="sp-num shrink-0">Bortle {location.bortle}</span>
           <span className="hidden truncate text-[var(--sp-text-3)] md:inline">· {hardware.label}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" className="sp-btn" onClick={() => setTourOpen(true)} data-tour="replay">
+        <div className="flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-x-2">
+          <button type="button" className="sp-btn" onClick={() => setListOpen(true)} data-tour="list">
+            <ListChecks className="size-3.5" aria-hidden />
+            My list{list.targets.length ? <span className="sp-num"> {list.targets.length}</span> : null}
+          </button>
+          <button type="button" className="sp-btn" onClick={() => setTourOpen(true)} data-tour="replay" aria-label="Replay guide">
             <RotateCcw className="size-3.5" aria-hidden />
-            Replay guide
+            <span><span className="max-sm:hidden">Replay guide</span><span className="sm:hidden">Guide</span></span>
           </button>
           <button type="button" className="sp-btn" onClick={onEdit} data-tour="edit">
             <Pencil className="size-3.5" aria-hidden />
@@ -411,16 +456,38 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
               if (!selected) return
               skyRef.current?.lookAt(selected.altNow, selected.azNow, fovFor(selected))
               showSky()
-            }} onAbout={() => selected && setSheetId(selected.id)} onPlan={() => selected && setPlanId(selected.id)} />
+            }} onAbout={() => selected && setSheetId(selected.id)} onPlan={() => selected && frame(selected.id)} listed={!!selected && isListed(selected.id)} onList={() => selected && toList(selected.id)} />
           {!desktop && <GearPanel input={gear} />}
           <div className="flex max-h-[520px] min-h-0 flex-1 flex-col lg:max-h-none">
             <TargetsPanel targets={model.targets} selectedId={effectiveId} tz={tz} ctx={visCtx} onSelect={pick} onOpen={(t) => setSheetId(t.id)} />
           </div>
         </div>
       </div>
+      {listOpen && (
+        <NightPlan
+          doc={list}
+          incoming={incoming}
+          onIncomingDone={() => {
+            setIncoming(null)
+            window.history.replaceState(null, '', window.location.pathname + window.location.search)
+          }}
+          window={model.window}
+          obs={obs}
+          tz={tz}
+          place={location.label}
+          hardware={hardware}
+          moonIllum={model.moon.illumination}
+          lowC={lowC}
+          suggestions={starters.map((t) => t.name)}
+          onAddSuggestions={() => starters.forEach((t) => !isListed(t.id) && toList(t.id))}
+          onOpen={(t) => frame(t.id, t.uid)}
+          onClose={() => setListOpen(false)}
+        />
+      )}
       {planTarget && (
         <TargetPlanner
-          key={`plan:${planTarget.id}`}
+          key={`plan:${savedUid ?? planTarget.id}`}
+          saved={saved}
           subject={planTarget}
           optics={model.optics}
           hardware={hardware}
@@ -429,8 +496,8 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           viewingTime={viewingTime}
           tz={tz}
           bortle={model.effectiveBortle}
-          onClose={() => setPlanId(null)}
-          onFrame={setPlanId}
+          onClose={() => frame(null)}
+          onFrame={frame}
         />
       )}
       {sheetTarget && (
@@ -443,7 +510,9 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
             skyRef.current?.lookAt(sheetTarget.altNow, sheetTarget.azNow, fovFor(sheetTarget))
             showSky()
           }}
-          onPlan={() => setPlanId(sheetTarget.id)}
+          onPlan={() => frame(sheetTarget.id)}
+          listed={isListed(sheetTarget.id)}
+          onList={() => toList(sheetTarget.id)}
         />
       )}
       {infoId && (
@@ -456,7 +525,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
             lookAtRaDec(ra, dec, fov)
             showSky()
           }}
-          onPlan={(pid) => setPlanId(pid)}
+          onPlan={(pid) => frame(pid)}
           onClose={() => setInfoId((cur) => (cur === infoId ? null : cur))}
         />
       )}

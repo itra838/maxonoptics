@@ -4,7 +4,7 @@
 // Pure functions; positions come from astronomy-engine (VSOP87 / ELP), sizes from IAU radii.
 import { Body, Equator, Illumination, JupiterMoons, RotationAxis, type Observer } from 'astronomy-engine'
 import { fieldOfView, type OpticsReadout } from './optics'
-import { offsetToRaDec } from './visibility'
+import { frameCorners, offsetToRaDec } from './visibility'
 import type { Hardware, SolarBodyName } from './types'
 
 const D = Math.PI / 180
@@ -181,45 +181,66 @@ export interface Panel {
   /** panel centre, RA degrees / Dec degrees */
   ra: number
   dec: number
+  /** the camera's position angle at this panel's own centre, 0 to 360 (north through east) */
+  pa: number
   corners: [number, number][]
+  /** 1 = the left column with the camera's top up and east to the left */
   col: number
+  /** 1 = the top row */
   row: number
 }
 
+export const DEFAULT_OVERLAP = 0.15
+export const OVERLAP_RANGE = [0.05, 0.5] as const
+export const MAX_PANELS_PER_SIDE = 10
+/** Beyond this many panels a mosaic is no longer a sensible plan. */
+export const MAX_PANELS = 60
+
+/** Fewest columns and rows of fw × fh frames that cover a box (degrees), sharing `overlap` of each frame. */
+export function mosaicGrid(box: [number, number], fw: number, fh: number, overlap = DEFAULT_OVERLAP): [number, number] {
+  const count = (span: number, f: number) => (span <= f ? 1 : Math.ceil((span - f) / (f * (1 - overlap)) - 1e-9) + 1)
+  return [count(box[0], fw), count(box[1], fh)]
+}
+
 /**
- * Panels (15% overlap) that cover an extent of w × h degrees centred on (ra, dec), with the camera
- * rotated by `pa` (degrees, north through east). The grid is laid out in the rotated camera frame.
+ * Panels that cover an extent of w × h degrees centred on (ra, dec), with the camera rotated by `pa`
+ * (degrees, north through east): as many as it takes, or the chosen grid. The grid is laid out in the
+ * rotated camera frame. North points a slightly different way at each panel (a lot near the poles),
+ * so every panel carries its own position angle.
  */
-export function mosaicPanels(raDeg: number, decDeg: number, box: [number, number], fw: number, fh: number, pa: number): Panel[] {
-  const count = (span: number, f: number) => (span <= f ? 1 : Math.ceil((span - f) / (f * 0.85)) + 1)
+export function mosaicPanels(
+  raDeg: number,
+  decDeg: number,
+  box: [number, number],
+  fw: number,
+  fh: number,
+  pa: number,
+  { overlap = DEFAULT_OVERLAP, grid }: { overlap?: number; grid?: readonly [number, number] | null } = {},
+): Panel[] {
   const p = pa * D
-  const [ew, eh] = box
-  const cols = count(ew, fw)
-  const rows = count(eh, fh)
+  const [cols, rows] = grid ?? mosaicGrid(box, fw, fh, overlap)
   if (cols * rows > 400) return []
   const rot = (cx: number, cy: number): [number, number] => [cx * Math.cos(p) + cy * Math.sin(p), -cx * Math.sin(p) + cy * Math.cos(p)]
   const out: Panel[] = []
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const cx = (c - (cols - 1) / 2) * fw * 0.85
-      const cy = ((rows - 1) / 2 - r) * fh * 0.85
-      const corners = (
-        [
-          [cx - fw / 2, cy - fh / 2],
-          [cx + fw / 2, cy - fh / 2],
-          [cx + fw / 2, cy + fh / 2],
-          [cx - fw / 2, cy + fh / 2],
-        ] as const
-      ).map(([x, y]) => {
-        const [rx, ry] = rot(x, y)
-        return offsetToRaDec(raDeg, decDeg, rx, ry)
-      })
-      const [mx, my] = rot(cx, cy)
-      const [ra, dec] = offsetToRaDec(raDeg, decDeg, mx, my)
-      out.push({ ra, dec, corners, col: c + 1, row: r + 1 })
+      const cx = ((cols - 1) / 2 - c) * fw * (1 - overlap)
+      const cy = ((rows - 1) / 2 - r) * fh * (1 - overlap)
+      const [ra, dec] = offsetToRaDec(raDeg, decDeg, ...rot(cx, cy))
+      const up = offsetToRaDec(raDeg, decDeg, ...rot(cx, cy + 0.001))
+      const angle = cx === 0 && cy === 0 ? ((pa % 360) + 360) % 360 : bearing(ra, dec, up[0], up[1])
+      out.push({ ra, dec, pa: angle, corners: frameCorners(ra, dec, fw, fh, angle), col: c + 1, row: r + 1 })
     }
   }
   return out
+}
+
+/** Direction from one sky point to another, degrees north through east (0 to 360). */
+export function bearing(ra1: number, dec1: number, ra2: number, dec2: number): number {
+  const dRa = (ra2 - ra1) * D
+  const y = Math.sin(dRa) * Math.cos(dec2 * D)
+  const x = Math.cos(dec1 * D) * Math.sin(dec2 * D) - Math.sin(dec1 * D) * Math.cos(dec2 * D) * Math.cos(dRa)
+  return (Math.atan2(y, x) / D + 360) % 360
 }
 
 /**

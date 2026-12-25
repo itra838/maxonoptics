@@ -1,5 +1,5 @@
 'use client'
-import { Crosshair, Frame, Info } from 'lucide-react'
+import { Crosshair, Frame, Info, ListChecks, ListPlus } from 'lucide-react'
 import { displayId, TYPE_LABEL } from '@/lib/astronomy/catalog'
 import { moonTooBig } from '@/lib/astronomy/framing'
 import { fieldOfView, type OpticsReadout } from '@/lib/astronomy/optics'
@@ -32,6 +32,8 @@ export function TargetDetail({
   onCenter,
   onAbout,
   onPlan,
+  listed,
+  onList,
 }: {
   target: ScoredTarget | null
   optics: OpticsReadout
@@ -40,6 +42,10 @@ export function TargetDetail({
   onCenter: () => void
   onAbout: () => void
   onPlan: () => void
+  /** already on the visitor's list */
+  listed: boolean
+  /** add it, or open the list when it is there */
+  onList: () => void
 }) {
   if (!target) {
     return (
@@ -71,6 +77,9 @@ export function TargetDetail({
           <button type="button" className="sp-btn sp-btn-sm sp-btn-primary" onClick={onPlan} data-tour="plan">
             <Frame className="size-3.5" aria-hidden />
             Plan
+          </button>
+          <button type="button" className="sp-btn sp-btn-icon" onClick={onList} aria-label={listed ? 'On my list: open it' : 'Add to my list'} title={listed ? 'On my list' : 'Add to my list'} style={listed ? { borderColor: 'var(--sp-accent)' } : undefined}>
+            {listed ? <ListChecks className="size-3.5" aria-hidden /> : <ListPlus className="size-3.5" aria-hidden />}
           </button>
           <button type="button" className="sp-btn sp-btn-icon" onClick={onAbout} aria-label="About this object" title="About">
             <Info className="size-3.5" aria-hidden />

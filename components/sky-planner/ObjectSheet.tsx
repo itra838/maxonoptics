@@ -13,8 +13,7 @@ import {
   Frame,
   Gem,
   RotateCw,
-  X,
-} from "lucide-react";
+  X, ListChecks, ListPlus } from "lucide-react";
 import type { ObjectInfo } from "@/app/api/object-info/route";
 import { BODY_PHOTO } from "@/lib/astronomy/body-photos";
 import { displayId, SOLAR_SYSTEM, TYPE_LABEL } from "@/lib/astronomy/catalog";
@@ -84,12 +83,18 @@ export function ObjectSheet({
   onClose,
   onCenter,
   onPlan,
+  listed,
+  onList,
 }: {
   target: ScoredTarget;
   ctx: VisibilityContext;
   onClose: () => void;
   onCenter: () => void;
   onPlan: () => void;
+  /** already on the visitor's list */
+  listed: boolean;
+  /** add it, or open the list when it is there */
+  onList: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -299,7 +304,18 @@ export function ObjectSheet({
           ) : (
             <span />
           )}
-          <div className="flex gap-1.5 max-sm:w-full max-sm:*:flex-1">
+          <div className="flex flex-wrap gap-1.5 max-sm:w-full max-sm:*:flex-1">
+            <button
+              type="button"
+              className="sp-btn sp-btn-sm"
+              onClick={() => {
+                if (listed) ref.current?.close();
+                onList();
+              }}
+            >
+              {listed ? <ListChecks className="size-3.5" aria-hidden /> : <ListPlus className="size-3.5" aria-hidden />}
+              {listed ? "In my list" : "Add to my list"}
+            </button>
             <button
               type="button"
               className="sp-btn sp-btn-sm"

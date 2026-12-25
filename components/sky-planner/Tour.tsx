@@ -101,7 +101,12 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
     {
       anchor: 'plan',
       title: 'Frame it with your gear',
-      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic grid; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Below: tonight’s window, the meridian flip time and the best Moon-free nights this month.',
+      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic with as many panels and as much overlap as you choose; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Below: tonight’s window, the meridian flip time and the best Moon-free nights this month.',
+    },
+    {
+      anchor: 'list',
+      title: 'Plan the whole night',
+      body: 'Add targets to My list and it works out when to shoot each one, in the best order, with the meridian flip and room for your photos, darks and flats. Then send it to N.I.N.A., ASIAIR or SharpCap, print it, put it in your calendar or share a link.',
     },
     {
       anchor: 'time',

@@ -614,7 +614,8 @@ export function FramingView({
     seen.current = { ra: raDeg, dec: decDeg }
     if (cam.current && (ra !== raDeg || dec !== decDeg)) flyTo({ ...cam.current, ra: raDeg, dec: decDeg })
   }, [raDeg, decDeg, flyTo])
-  const frameKey = `${frame.w}x${frame.h}:${panels?.length ?? 0}`
+  const lastPanel = panels?.at(-1)
+  const frameKey = `${frame.w}x${frame.h}:${lastPanel ? `${lastPanel.col}x${lastPanel.row}` : 0}`
   const lastKey = useRef(frameKey)
   useEffect(() => {
     if (lastKey.current === frameKey) return

@@ -561,3 +561,51 @@
     overflow: hidden;
   }
 }
+
+/* "My list" on paper: only this sheet prints while it is on the page. */
+.sp-print-sheet {
+  display: none;
+}
+@media print {
+  body:has(> .sp-print-sheet) > *:not(.sp-print-sheet) {
+    display: none !important;
+  }
+  body:has(> .sp-print-sheet) {
+    background: #fff;
+  }
+  .sp-print-sheet {
+    display: block;
+    color: #000;
+    font: 11pt/1.4 system-ui, sans-serif;
+  }
+  .sp-print-sheet h1 {
+    font-size: 17pt;
+    font-weight: 700;
+  }
+  .sp-print-sheet h2 {
+    display: flex;
+    justify-content: space-between;
+    gap: 12pt;
+    margin-top: 12pt;
+    padding-top: 6pt;
+    border-top: 1px solid #999;
+    font-size: 13pt;
+    font-weight: 700;
+  }
+  .sp-print-sheet section {
+    break-inside: avoid;
+  }
+  .sp-print-sheet table {
+    margin-top: 4pt;
+    font-variant-numeric: tabular-nums;
+  }
+  .sp-print-sheet :is(th, td) {
+    padding: 1pt 14pt 1pt 0;
+    text-align: left;
+  }
+  .sp-print-foot {
+    margin-top: 16pt;
+    font-size: 9pt;
+    color: #555;
+  }
+}
