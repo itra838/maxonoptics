@@ -3,13 +3,17 @@
 import { GET as forecastHistory } from '../app/api/forecast-history/route'
 import { GET as geocode } from '../app/api/geocode/route'
 import { GET as objectInfo } from '../app/api/object-info/route'
+import { GET as satellites } from '../app/api/satellites/route'
 import { GET as skyConditions } from '../app/api/sky-conditions/route'
+import { GET as smallBodies } from '../app/api/small-bodies/route'
 
 const routes: Record<string, (request: Request) => Promise<Response>> = {
   '/api/forecast-history': forecastHistory,
   '/api/geocode': geocode,
   '/api/object-info': objectInfo,
+  '/api/satellites': satellites,
   '/api/sky-conditions': skyConditions,
+  '/api/small-bodies': smallBodies,
 }
 
 interface Context {

@@ -65,6 +65,8 @@ These belong to their owners and keep their own terms.
 - **Example photos in Check My Photo:** Messier 37 by [OriginStack](https://doi.org/10.5281/zenodo.23896484), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), saved with fewer brightness steps. The focus mask and mirror examples were computed for this project.
 - **Reading photo files:** [fitsjs-ng](https://github.com/ElementAstro/fitsjs-ng), [fast-png](https://github.com/image-js/fast-png), [fflate](https://github.com/101arrowz/fflate), [fzstd](https://github.com/101arrowz/fzstd) and [lz4js](https://github.com/Benzinga/lz4js), MIT or ISC.
 - **Weather and place search:** [Open-Meteo](https://open-meteo.com) (data CC BY 4.0; the free service is for non-commercial use), [7Timer!](https://www.7timer.info) and [Zippopotam.us](https://www.zippopotam.us).
+- **Comets and asteroids:** NASA/JPL [Small-Body Database](https://ssd.jpl.nasa.gov/tools/sbdb_query.html), refreshed once a day by the server. A saved copy is in `data/astronomy/small-bodies.json`.
+- **Satellite orbits:** [CelesTrak](https://celestrak.org) (Dr. T.S. Kelso). CelesTrak publishes no clear terms for reuse. Orbits are followed with [satellite.js](https://github.com/shashwatak/satellite-js), MIT.
 - **Sun, Moon and planet positions:** [Astronomy Engine](https://github.com/cosinekitty/astronomy), MIT.
 
 Product and brand names belong to their owners.

@@ -4,6 +4,9 @@
 // thing (drag the sky, tap the object, star or constellation it points at, move the time slider).
 // Shown once per browser, replayable from "Replay guide".
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useHiddenFeatures } from '@/lib/sky-planner/features'
+import { SOLAR_TABS } from './SolarSystemSheet'
+import { TELESCOPE_TABS } from './TelescopeSheet'
 import { ArrowLeft, ArrowRight, Check, LocateFixed } from 'lucide-react'
 
 const KEY = 'maxon.skyPlanner.tour.v1'
@@ -46,12 +49,14 @@ interface Step {
   try?: { hint: string; event: TryKind }
   /** Point at one of the focus objects in the sky */
   point?: FocusKey
+  /** Skipped when the visitor has hidden all of these parts */
+  parts?: string[]
 }
 
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
 const compass = (az: number) => COMPASS[Math.round((((az % 360) + 360) % 360) / 45) % 8]
 
-function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
+function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlySet<string>): Step[] {
   // Touch screens have no "/" key or scroll wheel; phones open the card from the lists.
   const touch = window.matchMedia('(pointer: coarse)').matches
   const oneColumn = !window.matchMedia('(min-width: 1024px)').matches
@@ -101,10 +106,11 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
     {
       anchor: 'plan',
       title: 'Frame it with your gear',
-      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic with as many panels and as much overlap as you choose; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Below: tonight’s window, the meridian flip time and the best Moon-free nights this month.',
+      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic with as many panels and as much overlap as you choose; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices, a video plan and a check for color blur. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Below: tonight’s window, the meridian flip time and the best Moon-free nights this month.',
     },
     {
       anchor: 'list',
+      parts: ['my-list'],
       title: 'Plan the whole night',
       body: 'Add targets to My list and it works out when to shoot each one, in the best order, with the meridian flip and room for your photos, darks and flats. Then send it to N.I.N.A., ASIAIR or SharpCap, print it, put it in your calendar or share a link.',
     },
@@ -117,7 +123,19 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
     {
       anchor: 'conditions',
       title: 'Tonight’s conditions',
-      body: 'Darkness, the Moon, the live forecast and dew risk. Flagged hours are too cloudy; pick any hour to jump to it. Afterwards, the weather scorecard tells you how far to trust it.',
+      body: 'Darkness, the Moon, the live forecast and dew risk' + (hidden.has('gusts-rain') ? '' : ', with one line that says go or no-go once cloud, wind gusts and rain are weighed') + '. Flagged hours are too cloudy; pick any hour to jump to it. Afterwards, the weather scorecard tells you how far to trust it.',
+    },
+    {
+      anchor: 'telescope',
+      parts: TELESCOPE_TABS.map((t) => t.feature),
+      title: 'Outside, beside the mount',
+      body: 'A live countdown to your next target, meridian flip and dawn; where the pole star belongs in your polar scope, north or south; a good star to focus on; and star hops for finding things by hand.',
+    },
+    {
+      anchor: 'solar',
+      parts: SOLAR_TABS.map((t) => t.feature),
+      title: 'What moves through the sky',
+      body: 'Comets and asteroids your gear can reach, updated daily from NASA; the Sun’s best hours, with filter safety first; and how likely a satellite trail is, hour by hour.',
     },
     {
       anchor: 'targets',
@@ -129,7 +147,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses): Step[] {
     { anchor: 'edit', title: 'Make it yours', body: 'Change your location, time or equipment here.' },
     { anchor: 'replay', title: 'Replay any time', body: 'Open this guide again whenever you like with Replay guide.' },
   ]
-  return steps.filter((x): x is Step => !!x)
+  return steps.filter((x): x is Step => !!x && !(x.parts?.length && x.parts.every((p) => hidden.has(p))))
 }
 
 const listeners = new Set<() => void>()
@@ -163,7 +181,8 @@ type Pt = { x: number; y: number }
 
 export function Tour({ onDone, focus, sky }: { onDone: () => void; focus: TourFocuses; sky: TourSky }) {
   // Freeze the objects for the whole tour so the text doesn't change under the user.
-  const [steps] = useState(() => buildSteps(focus))
+  const hidden = useHiddenFeatures()
+  const [steps] = useState(() => buildSteps(focus, hidden))
   const focusRef = useRef(focus)
   const skyRef = useRef(sky)
   useEffect(() => {

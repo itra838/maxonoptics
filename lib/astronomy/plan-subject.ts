@@ -27,6 +27,8 @@ export interface PlanSubject {
   type: TargetType | null
   /** elongated objects: major and minor axis (degrees) and position angle of the major axis (degrees, N through E) */
   shape?: { maj: number; min: number; pa: number } | null
+  /** comets and asteroids: the night this position is for */
+  placedFor?: string
   /** extra catalogue facts to list in the planner */
   facts?: [string, string][]
 }

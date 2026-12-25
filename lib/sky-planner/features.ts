@@ -18,6 +18,17 @@ export interface FeatureInfo {
 export const FEATURES: readonly FeatureInfo[] = [
   { id: 'my-list', group: 'Planning', label: 'My list', hint: 'Save targets and plan the whole night' },
   { id: 'mosaic', group: 'Framing', label: 'Mosaics', hint: 'Several panels for targets bigger than the frame' },
+  { id: 'moon-sun-mosaic', group: 'Framing', label: 'Moon and Sun mosaics', hint: 'How many pictures cover the whole disk, and in what order' },
+  { id: 'color-blur', group: 'Framing', label: 'Planet color blur', hint: 'How much the air smears a planet, and when a corrector pays off' },
+  { id: 'planet-video', group: 'Framing', label: 'Planet video plan', hint: 'Clip length, number of clips and file size' },
+  { id: 'night-companion', group: 'At the telescope', label: 'Tonight live', hint: 'A countdown to the next target, flip and dawn' },
+  { id: 'polar-align', group: 'At the telescope', label: 'Polar alignment', hint: 'Where Polaris or Sigma Octantis sits in your polar scope' },
+  { id: 'focus-star', group: 'At the telescope', label: 'Focus star', hint: 'A bright, well placed star near your target' },
+  { id: 'find-by-hand', group: 'At the telescope', label: 'Find by hand', hint: 'Live height and direction, and a hop from star to star' },
+  { id: 'gusts-rain', group: 'At the telescope', label: 'Go or no-go', hint: 'Wind gusts, rain and one clear answer for the night' },
+  { id: 'comets', group: 'Sun, planets and visitors', label: 'Comets and asteroids', hint: 'What is bright enough for your gear tonight' },
+  { id: 'sun', group: 'Sun, planets and visitors', label: 'The Sun by day', hint: 'Size, height, best hours and filter safety' },
+  { id: 'satellites', group: 'Sun, planets and visitors', label: 'Satellite trails', hint: 'How likely a trail is, hour by hour' },
 ]
 
 const KEY = 'maxon.skyPlanner.hidden.v1'
@@ -57,6 +68,11 @@ function subscribe(cb: () => void) {
 }
 
 export const useHiddenFeatures = () => useSyncExternalStore(subscribe, snapshot, () => NONE)
+/** The tabs a visitor still wants, for sheets where every tab is its own part. */
+export const useVisibleTabs = <T extends { feature: string }>(tabs: readonly T[]): T[] => {
+  const hidden = useHiddenFeatures()
+  return tabs.filter((t) => !hidden.has(t.feature))
+}
 /** True unless the visitor hid this part. */
 export const useFeature = (id: string) => !useHiddenFeatures().has(id)
 

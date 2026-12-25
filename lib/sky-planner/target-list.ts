@@ -2,6 +2,7 @@
 // "My plan": the targets a visitor saved for the night, with their framing, photos and notes. Kept
 // on this device only (localStorage), in one document that also holds the plan's settings.
 // SavedTarget is the shared shape: exports, share links, the night timeline and other tools read it.
+import { isBodyId } from '@/lib/astronomy/bodies-tonight'
 import { useSyncExternalStore } from 'react'
 import type { TargetType } from '@/lib/astronomy/types'
 
@@ -35,7 +36,7 @@ export interface SavedTarget {
   id: string
   name: string
   type: TargetType | null
-  /** J2000, hours and degrees; null for the Moon and planets, which move */
+  /** J2000, hours and degrees; null for what moves: the Moon, planets, comets and asteroids */
   ra: number | null
   dec: number | null
   mag: number | null
@@ -47,6 +48,8 @@ export interface SavedTarget {
   mosaic: SavedMosaic | null
   shots: Shots[]
   note: string
+  /** comets and asteroids: the night the shown position is for; worked out each time, never stored */
+  placedFor?: string
   /** set while showing the list with other gear than it was saved with; never stored */
   refit?: 'frame' | 'mosaic' | 'other-gear'
 }
@@ -97,8 +100,9 @@ export function cleanTarget(raw: unknown): SavedTarget | null {
   const id = text(r.id, 60).replace(/\n/g, ' ')
   const name = text(r.name, 80).replace(/\n/g, ' ')
   if (!id || !name) return null
-  const ra = num(r.ra, 0, 24)
-  const dec = num(r.dec, -90, 90)
+  const moves = isBodyId(id)
+  const ra = moves ? null : num(r.ra, 0, 24)
+  const dec = moves ? null : num(r.dec, -90, 90)
   const f = r.frame
   const fw = num(f?.w, 1e-4, 180)
   const fh = num(f?.h, 1e-4, 180)

@@ -291,6 +291,7 @@ export function NightPlan({
                             {t.mosaic ? ` · ${t.mosaic.cols} × ${t.mosaic.rows} mosaic, ${Math.round(t.mosaic.overlap * 100)}% overlap` : ''}
                           </p>
                         )}
+                        {t.placedFor && <p className="mt-1 text-[12px] text-[var(--sp-text-3)]">It moves: this position is for {t.placedFor} and is worked out again for every night you plan.</p>}
                         {t.refit && (
                           <p className="mt-1 text-[12px] text-pretty text-[var(--sp-warn)]">
                             {t.refit === 'other-gear'
@@ -359,7 +360,7 @@ export function NightPlan({
 
             <section aria-labelledby="sp-night-send" className="border-t border-[var(--sp-border)] pt-4">
               <h3 id="sp-night-send" className="text-[14px] font-semibold">Send it to your gear</h3>
-              {moving > 0 && <p className="mt-1 text-[12px] text-[var(--sp-text-3)]">The Moon and planets move, so they are left out of the N.I.N.A., ASIAIR and SharpCap files.</p>}
+              {moving > 0 && <p className="mt-1 text-[12px] text-[var(--sp-text-3)]">What moves, such as the Moon and planets, is left out of the N.I.N.A., ASIAIR and SharpCap files.</p>}
               <ul className="mt-2 divide-y divide-[var(--sp-border)]">
                 <Send title="N.I.N.A." text="Targets and mosaic panels with their camera angles. In N.I.N.A., open the Legacy Sequencer and import the file as a target set.">
                   <button type="button" className="sp-btn sp-btn-sm" disabled={!fixed.length} onClick={() => (download(`maxon-list-${day}.csv`, 'text/csv', ninaCsv(ordered)), setSay({ text: 'Downloaded the N.I.N.A. file.' }))}>

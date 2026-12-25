@@ -25,7 +25,7 @@ export function NightPrint({ plan, items, tz, place, gear, moonIllum }: { plan: 
             </h2>
             <p>
               {[
-                t.ra != null && t.dec != null ? `RA ${raText(t.ra)}, Dec ${decText(t.dec)} (J2000)` : 'Moves from night to night: use your mount’s own list',
+                t.ra != null && t.dec != null ? `RA ${raText(t.ra)}, Dec ${decText(t.dec)} (J2000${t.placedFor ? `, only for ${t.placedFor}` : ''})` : 'Moves from night to night: use your mount’s own list',
                 t.frame && `${t.frame.label}, ${fmtAngle(t.frame.w)}${t.frame.circular ? ' field' : ` × ${fmtAngle(t.frame.h)}, camera angle ${t.pa}°`}`,
                 r?.flip && r.transit && `meridian flip ${formatTime(r.transit, tz)}`,
                 r?.peak && `highest ${Math.round(r.peak.alt)}° at ${formatTime(r.peak.t, tz)}`,

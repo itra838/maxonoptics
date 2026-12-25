@@ -61,6 +61,9 @@ import { frameRecord, startAngle } from "@/lib/sky-planner/saved-subject";
 import { newUid, saveTarget, type SavedTarget } from "@/lib/sky-planner/target-list";
 import { cutoutField } from "@/lib/astronomy/object-photo";
 import { FramingView, type FramingHandle, type Orientation } from "./FramingView";
+import { DISK_SPAN } from "@/lib/astronomy/disk-mosaic";
+import { DiskMosaicPanel } from "./DiskMosaicPanel";
+import { PlanetVideo } from "./PlanetVideo";
 import { AltitudeChart, BestMonthsChart, MONTH_NAMES } from "./PlannerCharts";
 
 /** Split a value into whole units, minutes and seconds, rounding the seconds first so 59.6″ carries over. */
@@ -188,7 +191,9 @@ export function TargetPlanner({
   const [mosaicOn, setMosaicOn] = useState(!!saved?.mosaic);
   const [grid, setGrid] = useState<readonly [number, number] | null>(saved?.mosaic ? [saved.mosaic.cols, saved.mosaic.rows] : null);
   const [overlap, setOverlap] = useState(saved?.mosaic?.overlap ?? DEFAULT_OVERLAP);
-  const need = mosaicGrid(box, frame.w, frame.h, overlap);
+  // The whole Moon needs a little sky around it: mounts drift.
+  const goal: [number, number] = subject.body === "Moon" ? [big * DISK_SPAN, big * DISK_SPAN] : box;
+  const need = mosaicGrid(goal, frame.w, frame.h, overlap);
   const needed = need[0] * need[1];
   /** the target really is bigger than the frame, and a sensible number of panels covers it */
   const canMosaic = !fits && !frame.circular && needed > 1 && needed <= MAX_PANELS;
@@ -200,7 +205,7 @@ export function TargetPlanner({
     [showMosaic, ra, dec, frame.w, frame.h, pa, overlap, cols, rows],
   );
   const mosaicSpan: [number, number] = [frame.w * (1 + (cols - 1) * (1 - overlap)), frame.h * (1 + (rows - 1) * (1 - overlap))];
-  const covers = mosaicSpan[0] >= box[0] * 0.999 && mosaicSpan[1] >= box[1] * 0.999;
+  const covers = mosaicSpan[0] >= goal[0] * 0.999 && mosaicSpan[1] >= goal[1] * 0.999;
 
   // Survey photos suit fields up to about 20°; wider ones, and planets at the eyepiece, start on the chart.
   const fixed = subject.kind !== "solar" && ra != null && dec != null;
@@ -240,8 +245,8 @@ export function TargetPlanner({
   );
   const year = wallTimeIn(viewingTime, tz).year;
   const months = useMemo(
-    () => (altFn && fixed ? bestMonths(altFn, obs, tz, year, minAlt) : null),
-    [altFn, fixed, obs, tz, year, minAlt],
+    () => (altFn && fixed && !subject.placedFor ? bestMonths(altFn, obs, tz, year, minAlt) : null),
+    [altFn, fixed, subject.placedFor, obs, tz, year, minAlt],
   );
   const curMonth = wallTimeIn(viewingTime, tz).month - 1;
   const best = months
@@ -298,10 +303,10 @@ export function TargetPlanner({
   const firstNoon = tonightNoon(viewingTime, tz).getTime();
   const nights = useMemo(
     () =>
-      altFn && subject.body !== "Moon"
+      altFn && subject.body !== "Moon" && !subject.placedFor
         ? upcomingNights(altFn, obs, new Date(firstNoon), 30, minAlt)
         : null,
-    [altFn, subject.body, obs, firstNoon, minAlt],
+    [altFn, subject.body, subject.placedFor, obs, firstNoon, minAlt],
   );
   const imaging = frame.kind !== "binoculars" && optics.kind === "imaging";
   const moonBright = !!moonNear && moonNear.illum > 0.4 && moonNear.alt > 0;
@@ -332,8 +337,8 @@ export function TargetPlanner({
     id: subject.id,
     name: saved?.name ?? subject.name,
     type: subject.type,
-    ra: subject.ra,
-    dec: subject.dec,
+    ra: subject.placedFor ? null : subject.ra,
+    dec: subject.placedFor ? null : subject.dec,
     mag: subject.mag,
     size: body || big <= 0 ? null : [(subject.shape?.maj ?? big) * 60, (subject.shape?.min ?? Math.min(...extent)) * 60],
     pa: frame.circular ? 0 : pa,
@@ -356,7 +361,7 @@ export function TargetPlanner({
   const [copyText, setCopyText] = useState<string | null>(null);
   const copyCoords = () => {
     if (ra == null || dec == null) return;
-    const text = `${subject.name}  RA ${fmtRa(ra)}  Dec ${fmtDec(dec)} (J2000${body ? `, at ${formatTime(viewingTime, tz)}` : ""})${frame.circular ? "" : `  PA ${pa}°`}`;
+    const text = `${subject.name}  RA ${fmtRa(ra)}  Dec ${fmtDec(dec)} (J2000${body ? `, at ${formatTime(viewingTime, tz)}` : subject.placedFor ? `, for ${subject.placedFor}` : ""})${frame.circular ? "" : `  PA ${pa}°`}`;
     const byHand = () => {
       setCopied(false);
       setCopyText(text);
@@ -872,6 +877,16 @@ export function TargetPlanner({
           )}
         </div>
       </div>
+
+      {subject.body === "Moon" && body && optics.kind === "imaging" && !frame.circular && needed > 1 && (
+        <div className="border-t border-[var(--sp-border)] p-4 sm:p-5">
+          <DiskMosaicPanel name="Moon" diameterDeg={body.diameterArcsec / 3600} frame={frame} overlap={overlap} />
+        </div>
+      )}
+
+      {body && altFn && frame.kind === "scope" && (
+        <PlanetVideo name={subject.name} body={body} alt={altFn} curve={curve} viewingTime={viewingTime} hardware={hardware} optics={optics} tz={tz} />
+      )}
 
       {nights && (
         <section

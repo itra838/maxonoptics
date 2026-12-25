@@ -562,6 +562,36 @@
   }
 }
 
+/* Tabs in the feature sheets */
+.sp-tab {
+  flex: none;
+  padding: 8px 10px 9px;
+  border-bottom: 2px solid transparent;
+  color: var(--sp-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+.sp-tab[aria-selected='true'] {
+  border-color: var(--sp-accent-hi);
+  color: var(--sp-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sp-tab:hover {
+    color: var(--sp-text);
+  }
+}
+@media (pointer: coarse) {
+  .sp-tab {
+    min-height: 44px;
+  }
+}
+.sp-help {
+  border: 1px solid var(--sp-border);
+  border-radius: 12px;
+}
+
 /* "My list" on paper: only this sheet prints while it is on the page. */
 .sp-print-sheet {
   display: none;

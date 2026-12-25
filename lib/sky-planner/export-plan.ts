@@ -34,12 +34,16 @@ export const decText = (deg: number) => {
   return `${deg < 0 ? '-' : '+'}${pad(p.u)}d ${pad(p.m)}m ${p.s}s`
 }
 
+/** A comet or asteroid is only there on one night, so its name in a file says which. */
+const datedName = (t: SavedTarget) => (t.placedFor ? `${t.name} (${t.placedFor.replace(/,/g, '')})` : t.name)
+
 /** Every position the camera points at for one target: its panels, or its centre. Empty for the Moon and planets. */
 export function pointings(t: SavedTarget): { name: string; ra: number; dec: number; pa: number; panel: Panel | null }[] {
   if (t.ra == null || t.dec == null) return []
-  if (!t.mosaic || !t.frame || t.frame.circular) return [{ name: t.name, ra: t.ra * 15, dec: t.dec, pa: t.pa, panel: null }]
+  const name = datedName(t)
+  if (!t.mosaic || !t.frame || t.frame.circular) return [{ name, ra: t.ra * 15, dec: t.dec, pa: t.pa, panel: null }]
   const { cols, rows, overlap } = t.mosaic
-  return mosaicPanels(t.ra * 15, t.dec, [0, 0], t.frame.w, t.frame.h, t.pa, { overlap, grid: [cols, rows] }).map((p, i) => ({ name: `${t.name} panel ${i + 1}`, ra: p.ra, dec: p.dec, pa: p.pa, panel: p }))
+  return mosaicPanels(t.ra * 15, t.dec, [0, 0], t.frame.w, t.frame.h, t.pa, { overlap, grid: [cols, rows] }).map((p, i) => ({ name: `${name} panel ${i + 1}`, ra: p.ra, dec: p.dec, pa: p.pa, panel: p }))
 }
 
 // A cell that starts with = + - or @ can run as a formula in a spreadsheet; names never need to.
@@ -77,8 +81,8 @@ export function sharpcapCatalogue(targets: readonly SavedTarget[]): string {
     .map((t) => {
       const short = plain(t.id.replace(/^[a-z]+:/, ''))
       return [
-        t.id.startsWith('coord:') || t.id.startsWith('ngc:') || t.id.includes(':') ? plain(t.name) : short,
-        plain(t.name),
+        t.id.startsWith('coord:') || t.id.startsWith('ngc:') || t.id.includes(':') ? plain(datedName(t)) : short,
+        plain(datedName(t)),
         t.type ? TYPE_LABEL[t.type] : 'Object',
         t.ra!.toFixed(6),
         t.dec!.toFixed(6),

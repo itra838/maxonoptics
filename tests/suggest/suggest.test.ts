@@ -13,6 +13,8 @@ import { toPick } from '@/lib/suggest/core'
 import { suggestPhoto } from '@/lib/suggest/photo'
 import { powerHasGap, suggestPower } from '@/lib/suggest/power'
 import { suggestSky, type SkyInput } from '@/lib/suggest/sky'
+import { suggestFocus, suggestSun } from '@/lib/suggest/sun'
+import type { Hardware } from '@/lib/astronomy/types'
 import { suggestWeather, weatherNeedsStore } from '@/lib/suggest/weather'
 import type { LostTo, Session } from '@/lib/scorecard/engine'
 
@@ -237,6 +239,25 @@ describe('Weather scorecard', () => {
       expect(list.map((s) => s.id)).toEqual(['weather-dew', 'weather-wind'])
       expect(list.every((s) => s.kind === 'tip' && !s.picks.length)).toBe(true)
     }
+  })
+})
+
+describe('The Sun and focusing', () => {
+  const hw = (p: Partial<Hardware>) => ({ mode: 'imaging', apertureMm: 103, focalLengthMm: 700, telescopeId: null, cameraId: null, label: '103 mm', consideringFirstScope: false, eyepieceId: null, eyepieceFocalMm: 0, eyepieceAfovDeg: 0, pixelUm: 3.76, sensorWidthPx: 6248, sensorHeightPx: 4176, ...p }) as Hardware
+  it('offers one solar filter that fits the tube, after a free way to see the Sun', () => {
+    const [s, ...rest] = suggestSun(hw({}), items)
+    expect(rest).toHaveLength(0)
+    expect(s.picks[0].version).toMatch(/3\.2–4\.1/)
+    expect(s.free).toBeTruthy()
+  })
+  it('stays silent without a telescope, and for sizes no filter is listed for', () => {
+    expect(suggestSun(hw({ mode: 'naked-eye', apertureMm: 0 }), items)).toHaveLength(0)
+    expect(suggestSun(hw({ apertureMm: 900 }), items)).toHaveLength(0)
+    expect(suggestFocus(hw({ apertureMm: 900 }), items)).toHaveLength(0)
+  })
+  it('offers a focusing mask to photographers only', () => {
+    expect(suggestFocus(hw({}), items)[0].picks[0].version).toMatch(/90–130/)
+    expect(suggestFocus(hw({ mode: 'visual' }), items)).toHaveLength(0)
   })
 })
 

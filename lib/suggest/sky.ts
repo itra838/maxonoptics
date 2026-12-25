@@ -19,7 +19,7 @@ export interface SkyInput {
 
 type Tube = 'refractor' | 'flat' | 'mirror' | 'sct' | 'smart' | 'lens' | 'unknown'
 /** Preset ids start with the kind of telescope. A custom one says nothing about its design, so nothing is assumed. */
-function tubeOf(h: Hardware): Tube {
+export function tubeOf(h: Hardware): Tube {
   const id = h.telescopeId ?? ''
   if (id.startsWith('smart')) return 'smart'
   if (id.startsWith('lens')) return 'lens'
@@ -156,7 +156,7 @@ function wideEyepiece(i: SkyInput, items: StoreItem[]): Suggestion | null {
 }
 
 /** "3–4 in Tube" or "8 in Tube" against an aperture. Tubes are a little wider than their optics. */
-function fitsTube(title: string, apertureMm: number): boolean {
+export function fitsTube(title: string, apertureMm: number): boolean {
   const m = /([\d.]+)(?:\s*[–-]\s*([\d.]+))?\s*in\b/.exec(title)
   const inches = apertureMm / 25.4
   return !!m && inches >= Number(m[1]) - 0.7 && inches <= Number(m[2] ?? m[1]) + 0.3

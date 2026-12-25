@@ -1,5 +1,5 @@
 // Weather + astro-seeing sources (zero API keys), normalized into one payload.
-//   Open-Meteo  — hourly cloud, humidity, temperature, dew point, wind, visibility (primary).
+//   Open-Meteo  — hourly cloud, humidity, temperature, dew point, wind, gusts, rain chance, visibility (primary).
 //                 Free tier is non-commercial; production needs Open-Meteo's commercial plan,
 //                 or swap to NOAA/NWS api.weather.gov for a US-only launch.
 //   7Timer! ASTRO — 3-hourly seeing, transparency, cloud cover class, lifted index (72 h).
@@ -14,6 +14,10 @@ export interface HourlyWeather {
   dewPoint: number // °C
   windKph: number
   visibilityM: number | null
+  /** strongest gust in the hour, km/h; missing when the source gave none */
+  gustKph?: number | null
+  /** chance of rain or snow in the hour, % */
+  rainPct?: number | null
 }
 
 export interface AstroForecast {
@@ -55,7 +59,7 @@ export function openMeteoUrl(lat: number, lon: number): string {
   const p = new URLSearchParams({
     latitude: lat.toFixed(3),
     longitude: lon.toFixed(3),
-    hourly: 'cloud_cover,relative_humidity_2m,temperature_2m,dew_point_2m,wind_speed_10m,visibility',
+    hourly: 'cloud_cover,relative_humidity_2m,temperature_2m,dew_point_2m,wind_speed_10m,visibility,wind_gusts_10m,precipitation_probability',
     timezone: 'auto',
     timeformat: 'unixtime',
     forecast_days: '7',
@@ -69,6 +73,7 @@ export function sevenTimerUrl(lat: number, lon: number): string {
 }
 
 const num = (v: unknown, d = NaN) => (typeof v === 'number' && Number.isFinite(v) ? v : d)
+const orNull = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
 export function parseOpenMeteo(json: unknown): { timezone: string | null; hourly: HourlyWeather[] } {
   const j = json as { timezone?: unknown; hourly?: Record<string, unknown[]> }
@@ -87,7 +92,9 @@ export function parseOpenMeteo(json: unknown): { timezone: string | null; hourly
       temperature,
       dewPoint: num(h.dew_point_2m?.[i], temperature - 6),
       windKph: num(h.wind_speed_10m?.[i], 8),
-      visibilityM: Number.isFinite(num(h.visibility?.[i])) ? num(h.visibility?.[i]) : null,
+      visibilityM: orNull(h.visibility?.[i]),
+      gustKph: orNull(h.wind_gusts_10m?.[i]),
+      rainPct: orNull(h.precipitation_probability?.[i]),
     })
   }
   if (!out.length) throw new Error('Open-Meteo: empty hourly data')

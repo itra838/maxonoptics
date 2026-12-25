@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { CloudOff, Droplets, Moon as MoonIcon, Sunset } from 'lucide-react'
 import type { MoonInfo, NightWindow } from '@/lib/astronomy/ephemeris'
 import type { DewRisk } from '@/lib/astronomy/sky-variables'
+import { useFeature } from '@/lib/sky-planner/features'
+import { goNoGo, LIMITS } from '@/lib/astronomy/go-nogo'
 import { formatTime } from '@/lib/astronomy/time'
 import type { SkyVariables } from '@/lib/astronomy/types'
 import type { SourceStatus } from '@/lib/astronomy/weather'
@@ -79,6 +81,9 @@ export function ConditionsStrip({
   const darkLabel = w.darkness === 'astronomical' ? 'Astronomical dark' : w.darkness === 'nautical' ? 'Nautical dark only' : w.darkness === 'twilight-only' ? 'Twilight all night' : 'No sunset / sunrise'
   const live = sources && sources.openMeteo === 'live' && sources.sevenTimer === 'live'
   const vt = viewingTime.getTime()
+  // Only a live forecast may say go: the stand-in values are always fair weather.
+  const showGo = useFeature('gusts-rain')
+  const call = sources?.openMeteo === 'live' && w.darkness !== 'polar' ? goNoGo(hours, { start: w.darkStart, end: w.darkEnd }, (d) => formatTime(d, tz)) : null
   return (
     <section aria-label="Tonight’s conditions" data-tour="conditions" className="sp-panel grid grid-cols-[minmax(0,1fr)] overflow-hidden xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <div className="grid grid-cols-2 divide-[var(--sp-border)] sm:grid-cols-4 sm:divide-x">
@@ -183,8 +188,10 @@ export function ConditionsStrip({
                   ['Clear', (h: HourCell) => (h.cloud == null ? null : 1 - h.cloud / 100), (h: HourCell) => (h.cloud == null ? '' : `${Math.round(h.cloud)}% cloud`)],
                   ['Seeing', (h: HourCell) => (h.seeing == null ? null : h.seeing / 10), (h: HourCell) => (h.seeing == null ? '' : `seeing ${h.seeing}/10`)],
                   ['Transp.', (h: HourCell) => (h.transparency == null ? null : h.transparency / 10), (h: HourCell) => (h.transparency == null ? '' : `transparency ${h.transparency}/10`)],
+                  ['Gusts', (h: HourCell) => (h.gust == null ? null : Math.max(0, 1 - h.gust / (LIMITS.gustKph * 1.5))), (h: HourCell) => (h.gust == null ? '' : `gusts to ${Math.round(h.gust / 1.609344)} mph`)],
+                  ['Rain', (h: HourCell) => (h.rain == null ? null : Math.max(0, 1 - h.rain / (LIMITS.rainPct * 2))), (h: HourCell) => (h.rain == null ? '' : `${Math.round(h.rain)}% chance of rain`)],
                 ] as const
-              ).map(([label, val, desc]) => (
+              ).filter(([label, val]) => (label !== 'Gusts' && label !== 'Rain') || (showGo && hours.some((h) => val(h) != null))).map(([label, val, desc]) => (
                 <tr key={label}>
                   <th scope="row" className="pr-1 text-left font-normal text-[var(--sp-text-2)]">
                     {label}
@@ -197,6 +204,7 @@ export function ConditionsStrip({
                         <button
                           type="button"
                           onClick={() => onPickHour(h.t)}
+                          title={desc(h) ? `${formatTime(h.t, tz)}: ${desc(h)}` : undefined}
                           aria-label={`${formatTime(h.t, tz)}: ${desc(h) || 'no data'}${tooCloudy(h) ? ', too cloudy to observe' : ''}`}
                           className="block h-4 w-full rounded-[3px] pointer-coarse:h-[22px] transition-[outline-color] duration-150"
                           style={{
@@ -216,6 +224,20 @@ export function ConditionsStrip({
         </div>
         <Link href="/tools/weather-scorecard" className="mt-1.5 inline-flex min-h-6 items-center text-[12px] text-[var(--sp-text-3)] underline underline-offset-2 hover:text-[var(--sp-text)] pointer-coarse:min-h-9">Was the last forecast right? Score it</Link>
       </div>
+      {showGo && !loading && (
+        <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 border-t border-[var(--sp-border)] px-4 py-2.5 text-[13px] xl:col-span-2" data-tour="go">
+          {call ? (
+            <>
+              <strong className="text-[14px] font-semibold" style={{ color: call.verdict === 'go' ? 'var(--sp-good)' : call.verdict === 'maybe' ? 'var(--sp-warn)' : 'var(--sp-bad)' }}>
+                {call.headline}
+              </strong>
+              <span className="min-w-0 text-pretty text-[var(--sp-text-2)]">{call.detail}</span>
+            </>
+          ) : (
+            <span className="text-[var(--sp-text-3)]">{w.darkness === 'polar' ? 'The Sun doesn’t set tonight, so there is no dark sky to go out for.' : sources?.openMeteo === 'live' ? 'This night is beyond the forecast, so there is no go or no-go yet.' : 'No live forecast right now, so there is no go or no-go for tonight.'}</span>
+          )}
+        </p>
+      )}
     </section>
   )
 }

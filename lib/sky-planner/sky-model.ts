@@ -25,6 +25,9 @@ export interface HourCell {
   seeing: number | null // 1–10 (10 best)
   transparency: number | null // 1–10 (10 best)
   dewSpread: number | null
+  /** km/h and %, only from a live forecast */
+  gust: number | null
+  rain: number | null
 }
 
 export interface SkyModel {
@@ -102,6 +105,8 @@ export function buildSkyModel(args: {
       seeing: a ? Math.round(10 - ((a.seeingClass - 1) * 9) / 7) : null,
       transparency: a ? Math.round(10 - ((a.transparencyClass - 1) * 9) / 7) : null,
       dewSpread: w ? Math.round((w.temperature - w.dewPoint) * 10) / 10 : null,
+      gust: w?.gustKph ?? null,
+      rain: w?.rainPct ?? null,
     })
   }
 
