@@ -246,6 +246,12 @@ export function moveTarget(uid: string, by: -1 | 1) {
   ;[list[i], list[j]] = [list[j], list[i]]
   write({ ...doc, targets: list })
 }
+/** Empty the list and hand back what was on it, as saved, so it can be put back with setTargets. */
+export function clearTargets(): SavedTarget[] {
+  const { targets } = snapshot()
+  setTargets([])
+  return targets
+}
 export function setTargets(targets: SavedTarget[]) {
   write({ ...snapshot(), targets: cleanTargets(targets) })
 }

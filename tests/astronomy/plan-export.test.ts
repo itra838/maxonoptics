@@ -4,7 +4,7 @@ import { photoFrame } from '@/lib/sky-planner/photo-frame'
 import { refit, subjectOf } from '@/lib/sky-planner/saved-subject'
 import type { FrameOption } from '@/lib/astronomy/framing'
 import { fmtBytes, fmtDuration, sessionTotals, targetSession } from '@/lib/sky-planner/session'
-import { cleanTarget, decodePlanLink, DEFAULT_SETTINGS, encodePlanLink, parsePlan, type SavedTarget } from '@/lib/sky-planner/target-list'
+import { cleanTarget, clearTargets, decodePlanLink, DEFAULT_SETTINGS, encodePlanLink, parsePlan, saveTarget, setTargets, type SavedTarget } from '@/lib/sky-planner/target-list'
 import type { Hardware } from '@/lib/astronomy/types'
 import type { NightRow } from '@/lib/astronomy/night-plan'
 
@@ -135,5 +135,17 @@ describe('a photo sent from Check my photo', () => {
   })
   it('ignores addresses that make no sense', () => {
     for (const q of ['', '?frame=1', '?frame=1&ra=400&dec=0&w=1&h=1', '?frame=1&ra=1&dec=0&w=0&h=1', '?frame=1&ra=&dec=0&w=1&h=1', '?ra=1&dec=0&w=1&h=1']) expect(photoFrame(q)).toBeNull()
+  })
+})
+
+describe('clearing My list', () => {
+  it('empties the list and hands everything back for an undo', () => {
+    const saved = ['M31', 'M42'].map((id) => cleanTarget({ id, name: id, ra: 5, dec: 10, note: `about ${id}`, shots: [{ filter: 'L', sec: 120, count: 30 }] })!)
+    saved.forEach(saveTarget)
+    const removed = clearTargets()
+    expect(removed).toEqual(saved)
+    expect(clearTargets()).toEqual([])
+    setTargets(removed)
+    expect(clearTargets()).toEqual(saved)
   })
 })

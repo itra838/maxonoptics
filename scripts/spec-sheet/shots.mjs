@@ -106,7 +106,7 @@ const jobs = {
     }
     await page.getByRole('button', { name: /my list/i }).first().click()
     await page.waitForTimeout(1500)
-    await save(page.locator('dialog[open]').last(), 'list', 545)
+    await save(page.locator('dialog[open]').last(), 'list', 474)
   },
 }
 const failed = []

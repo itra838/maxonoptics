@@ -4,7 +4,7 @@
 import { CALIBRATION_TERMS } from '@/lib/sky-planner/explain'
 import { Terms } from './Terms'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, BatteryCharging, CalendarPlus, ClipboardCopy, Download, Frame, Link2, Plus, Printer, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BatteryCharging, CalendarPlus, ClipboardCopy, Download, Frame, Link2, Plus, Printer, Trash2, Undo2, X } from 'lucide-react'
 import type { Observer } from 'astronomy-engine'
 import { bodyAltAz, type NightWindow } from '@/lib/astronomy/ephemeris'
 import type { Horizon } from '@/lib/astronomy/horizon'
@@ -16,7 +16,7 @@ import type { Hardware } from '@/lib/astronomy/types'
 import { DEFAULT_STATE, encodeState } from '@/lib/power-check/state'
 import { asiairText, calendarFile, ninaCsv, sharpcapCatalogue } from '@/lib/sky-planner/export-plan'
 import { fmtBytes, fmtDuration, panelCount, filterName, sessionTotals, targetSession, VIDEO } from '@/lib/sky-planner/session'
-import { encodePlanLink, MAX_SHOTS, MAX_TARGETS, moveTarget, newUid, patchSettings, patchTarget, removeTarget, saveTarget, type NightPlanDoc, type SavedTarget, type Shots } from '@/lib/sky-planner/target-list'
+import { clearTargets, encodePlanLink, MAX_SHOTS, MAX_TARGETS, moveTarget, newUid, patchSettings, patchTarget, removeTarget, saveTarget, setTargets, type NightPlanDoc, type SavedTarget, type Shots } from '@/lib/sky-planner/target-list'
 import { stepAfter } from '@/lib/sky-planner/plan-path'
 import { NightChart } from './NightChart'
 import { NightPrint } from './NightPrint'
@@ -187,6 +187,8 @@ export function NightPlan({
   const nightHours = first != null && last != null ? Math.max(0.5, Math.min(72, Math.ceil(((last - first) / 3600000 + 1) * 2) / 2)) : null
 
   const [say, setSay] = useState<{ text: string; copy?: string } | null>(null)
+  // What "Clear list" took off, kept while this sheet is open so one press brings it back.
+  const [cleared, setCleared] = useState<SavedTarget[]>([])
   const day = dateKeyIn(win.darkStart, tz)
   const download = (name: string, mime: string, text: string) => {
     const url = URL.createObjectURL(new Blob([text], { type: mime }))
@@ -268,7 +270,17 @@ export function NightPlan({
         ) : targets.length === 0 ? (
           !incoming && (
             <section className="py-6 text-center">
-              <p className="text-[15px] font-medium">Nothing on the list yet</p>
+              {cleared.length > 0 ? (
+                <>
+                  <p className="text-[15px] font-medium" role="status">List cleared: {cleared.length === 1 ? '1 target' : `${cleared.length} targets`} removed</p>
+                  <button type="button" autoFocus className="sp-btn my-3" onClick={() => (setTargets(cleared), setCleared([]))}>
+                    <Undo2 className="size-4" aria-hidden />
+                    Undo
+                  </button>
+                </>
+              ) : (
+                <p className="text-[15px] font-medium">Nothing on the list yet</p>
+              )}
               <p className="mx-auto mt-1 max-w-[46ch] text-[13.5px] text-pretty text-[var(--sp-text-2)]">
                 Pick any object and press “Add to my list”. The list works out the best time for each one, and sends the plan to {capture ? 'your capture program, ' : ''}your calendar or paper.
               </p>
@@ -313,6 +325,14 @@ export function NightPlan({
               )}
             </section>
 
+            <section aria-labelledby="sp-night-targets">
+            <div className="mb-2.5 flex items-center justify-between gap-3">
+              <h3 id="sp-night-targets" className="text-[14px] font-semibold">{targets.length === 1 ? '1 target' : `${targets.length} targets`}</h3>
+              <button type="button" className="sp-btn sp-btn-sm" onClick={() => (setCleared(clearTargets()), setSay(null))}>
+                <Trash2 className="size-3.5" aria-hidden />
+                Clear list
+              </button>
+            </div>
             <ol className="space-y-2.5" aria-label="Targets">
               {ordered.map((t, i) => {
                 const r = rowOf(t)
@@ -375,7 +395,7 @@ export function NightPlan({
                           </>
                         )}
                         <button type="button" className="sp-btn sp-btn-icon" aria-label={`Frame ${t.name}`} title="Framing" onClick={() => onOpen(t)}><Frame className="size-3.5" aria-hidden /></button>
-                        <button type="button" className="sp-btn sp-btn-icon" aria-label={`Remove ${t.name}`} title="Remove" onClick={() => removeTarget(t.uid)}><Trash2 className="size-3.5" aria-hidden /></button>
+                        <button type="button" className="sp-btn sp-btn-icon" aria-label={`Remove ${t.name}`} title="Remove" onClick={() => (removeTarget(t.uid), setCleared([]))}><Trash2 className="size-3.5" aria-hidden /></button>
                       </div>
                     </div>
                     {camera && (!t.frame || !t.frame.circular) && (
@@ -399,6 +419,7 @@ export function NightPlan({
                 )
               })}
             </ol>
+            </section>
 
             {camera && (
               <section aria-labelledby="sp-night-session" className="border-t border-[var(--sp-border)] pt-4">

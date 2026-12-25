@@ -150,7 +150,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
         anchor: hidden.has('plan-path') ? 'list' : 'step-list',
         parts: ['my-list'],
         title: 'Plan the whole night',
-        body: 'Add targets to My list and it works out when each one gets its turn, in the best order, around bad weather and moonlight, and away from the meridian flip where it can. With a camera it makes room for your photos, darks and flats. Then send it to N.I.N.A., ASIAIR or SharpCap, print it, put it in your calendar or share a link. Projects count your hours per filter over several nights.',
+        body: 'Add targets to My list and it works out when each one gets its turn, in the best order, around bad weather and moonlight, and away from the meridian flip where it can. With a camera it makes room for your photos, darks and flats. Then send it to N.I.N.A., ASIAIR or SharpCap, print it, put it in your calendar or share a link. “Clear list” empties it for the next night. Projects count your hours per filter over several nights.',
       },
       {
         anchor: hidden.has('plan-path') ? 'telescope' : 'step-telescope',
