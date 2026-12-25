@@ -61,7 +61,7 @@ export function liveNoon(now: Date, tz: string, obs: Observer): Date {
   return (sunrise ?? darkEnd).getTime() + 3600000 > now.getTime() ? last : today
 }
 
-export function TelescopeSheet({ target, obs, horizon, viewingTime, window: night, cloudyIn, tz, hardware, list, bodies, onShow, onClose }: { target: { id: string; name: string; ra?: number; dec?: number } | null; obs: Observer; /** the visitor's own horizon */ horizon?: Horizon | null; viewingTime: Date; /** the night being planned */ window: NightWindow; /** the hours a forecast rules out in a night, or null */ cloudyIn: (w: NightWindow) => ((t: Date) => boolean) | null; tz: string; hardware: Hardware; /** My list, fitted to the present gear */ list: NightPlanDoc; /** orbits, when the list holds a comet or asteroid */ bodies: readonly SmallBody[] | undefined; onShow: (ra: number, dec: number) => void; onClose: () => void }) {
+export function TelescopeSheet({ target, obs, horizon, viewingTime, window: night, cloudyIn, sqm, tz, hardware, list, bodies, onShow, onClose }: { target: { id: string; name: string; ra?: number; dec?: number } | null; obs: Observer; /** the visitor's own horizon */ horizon?: Horizon | null; viewingTime: Date; /** the night being planned */ window: NightWindow; /** the hours a forecast rules out in a night, or null */ cloudyIn: (w: NightWindow) => ((t: Date) => boolean) | null; /** sky overhead without the Moon, mag per square arcsecond */ sqm: number; tz: string; hardware: Hardware; /** My list, fitted to the present gear */ list: NightPlanDoc; /** orbits, when the list holds a comet or asteroid */ bodies: readonly SmallBody[] | undefined; onShow: (ra: number, dec: number) => void; onClose: () => void }) {
   const tabs = useTelescopeTabs(hardware)
   const gear = useMemo(() => gearKind(hardware), [hardware])
   const path = usePath()
@@ -74,13 +74,13 @@ export function TelescopeSheet({ target, obs, horizon, viewingTime, window: nigh
   // The planned time is when the target gets its turn in My list, or else when it is best placed that night.
   const planned = useMemo<{ t: Date; listed: boolean }>(() => {
     if (!target) return { t: viewingTime, listed: false }
-    const around = { window: night, obs, horizon, cloudy: cloudyIn(night), flips: gear.camera && gear.equatorial }
+    const around = { window: night, obs, horizon, cloudy: cloudyIn(night), flips: gear.camera && gear.equatorial, sqm }
     const uid = list.targets.find((t) => t.id === target.id)?.uid
     const own = uid && planList(placeForNight(list.targets, bodies, night, obs, ''), list.settings, around).rows.find((r) => r.uid === uid)?.start
     if (own) return { t: own, listed: true }
     const alone = { uid: 'x', id: target.id, name: target.name, type: null, ra: target.ra ?? null, dec: target.dec ?? null, mag: null, size: null, pa: 0, frame: null, mosaic: null, shots: [], note: '' }
     return { t: planList([alone], list.settings, around).rows[0]?.start ?? viewingTime, listed: false }
-  }, [target, viewingTime, night, obs, horizon, cloudyIn, gear, list, bodies])
+  }, [target, viewingTime, night, obs, horizon, cloudyIn, sqm, gear, list, bodies])
   const time = useMemo(() => (live ? new Date(tick) : planned.t), [live, tick, planned])
   const place = useMemo<SkyPlace | null>(() => {
     if (!target) return null
@@ -104,13 +104,13 @@ export function TelescopeSheet({ target, obs, horizon, viewingTime, window: nigh
   const slots = useMemo<PlannedSlot[]>(() => {
     if (!listOn || !list.targets.length) return []
     const real = nightWindow(new Date(nightKey), obs)
-    const plan = planList(placeForNight(list.targets, bodies, real, obs, ''), list.settings, { window: real, obs, horizon, cloudy: cloudyIn(real), flips: gear.camera && gear.equatorial })
+    const plan = planList(placeForNight(list.targets, bodies, real, obs, ''), list.settings, { window: real, obs, horizon, cloudy: cloudyIn(real), flips: gear.camera && gear.equatorial, sqm })
     return plan.order.flatMap((uid) => {
       const row = plan.rows.find((r) => r.uid === uid)
       const t = list.targets.find((x) => x.uid === uid)
       return row?.start && row.end && t ? [{ name: t.name, start: row.start, end: row.end, flip: row.flip ? row.transit : null }] : []
     })
-  }, [list, bodies, listOn, nightKey, obs, horizon, cloudyIn, gear])
+  }, [list, bodies, listOn, nightKey, obs, horizon, cloudyIn, sqm, gear])
   const otherNight = Math.abs(night.darkStart.getTime() - tonight.window.darkStart.getTime()) > 12 * 3600000
   // Before the first target starts, begin with setting up the mount; once one is running, with the countdown.
   const [running] = useState(() => slots.some((s) => !!s.start && !!s.end && s.start <= now && now < s.end))

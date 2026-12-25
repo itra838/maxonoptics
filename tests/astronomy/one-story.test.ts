@@ -63,6 +63,19 @@ describe('the plan and the forecast', () => {
   })
 })
 
+describe('the plan and the Moon', () => {
+  // Dec 26, 2026 from Arizona: dark until the Moon gets up, a little after nightfall.
+  const portal = makeObserver(31.91, -109.14)
+  const w = nightWindow(new Date('2026-12-27T19:00:00Z'), portal)
+  const M31: NightTarget = { uid: 'm31', id: 'M31', ra: 0.7123, dec: 41.269, wantHours: 1 }
+  const TAU: NightTarget = { uid: 't', id: 'ngc:NGC 1514', ra: 4.15, dec: 30.78, wantHours: 1 }
+  it('takes the dark hours before the Moon, unless only narrow filters are planned', () => {
+    const start = (t: NightTarget) => planNight([t], w, portal, { ...opts, sqm: 21.9 }).rows[0].start!.getTime()
+    expect(start(TAU)).toBeLessThan(start({ ...TAU, narrow: true }))
+    expect(planNight([M31], w, portal, { ...opts, sqm: 21.9 }).rows[0].start!.getTime() - w.darkStart.getTime()).toBeLessThan(30 * 60000)
+  })
+})
+
 describe('the plan and the mount', () => {
   it('keeps a short run off the meridian flip, and a long one goes over it', () => {
     const short = planNight([{ ...M42, wantHours: 1 }], night, denver, { ...opts, flips: true }).rows[0]
@@ -95,7 +108,7 @@ describe('the Moon and planets', () => {
   })
   it('get room for their videos in the list', () => {
     const t = { ...saved('jupiter'), shots: [{ filter: VIDEO, sec: 60, count: 5 }] }
-    const row = planList([t], DEFAULT_SETTINGS, { window: night, obs: denver, cloudy: null, flips: true }).rows[0]
+    const row = planList([t], DEFAULT_SETTINGS, { window: night, obs: denver, cloudy: null, flips: true, sqm: 18 }).rows[0]
     expect(row.start).not.toBeNull()
     expect(span(row)).toBeLessThanOrEqual(1.01)
   })
@@ -108,7 +121,7 @@ function saved(id: string): SavedTarget {
 
 describe('Photos and My list', () => {
   it('count the rest of the list when they say how much room tonight has', () => {
-    const around = { window: night, obs: denver, cloudy: null, flips: true }
+    const around = { window: night, obs: denver, cloudy: null, flips: true, sqm: 18 }
     const alone = roomTonight(saved('M42'), [], DEFAULT_SETTINGS, around)
     const shared = roomTonight(saved('M42'), [saved('M31'), saved('M45')], DEFAULT_SETTINGS, around)
     expect(alone.sec).toBeGreaterThan(shared.sec)
@@ -129,6 +142,9 @@ describe('how hard, how long, how visible', () => {
     const camera = typicalCamera(refractor)
     const { hours } = photoTime({ target: { id: t.id, type: t.type, mag: t.mag, size: t.sizeArcmin, sharpless: null }, hardware: refractor, camera, modes: camera.modes, filter: 'None', nm: 7, sky: 20.5, darkSky: 20.5, longest: 300, goal: 'good' })
     expect(card('M101', refractor, 20.5).note).toContain(hours === 1 ? 'an hour' : `${hours} hours`)
+  })
+  it('bright star clusters are easy to photograph, as the Photos step says', () => {
+    expect(card('NGC 869', refractor, 17.5)).toMatchObject({ level: 1, note: expect.stringContaining('an hour of photos already looks good') })
   })
   it('the Pleiades are plain to the eye, faint galaxies are not', () => {
     const o = computeOptics(eyes, 6)

@@ -139,7 +139,7 @@ const EXPOSE: readonly Row[] = [
 ]
 const LIST: readonly Row[] = [
   ['Targets', `Up to ${MAX_TARGETS} on the list, each with its own frame, mosaic, photos and note`],
-  ['Timeline', 'In 5-minute steps, above a lowest height of 20°, 30° or 40°, in the best order or yours. It works around bad weather in the forecast, starts the Moon and planets at dusk, and avoids meridian flips where it can.'],
+  ['Timeline', 'In 5-minute steps, above a lowest height of 20°, 30° or 40°, in the best order or yours. It works around bad weather in the forecast and moonlight, starts the Moon and planets at dusk, and avoids meridian flips where it can.'],
   ['Session totals', 'Photos, light, finish time, darks, flats and disk space, with pauses and changeovers counted in'],
   ['Projects', `Up to ${MAX_PROJECTS}, with hours wanted and collected per filter`],
 ]

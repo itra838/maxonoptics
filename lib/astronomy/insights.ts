@@ -9,7 +9,7 @@ import { fieldOfView, type OpticsReadout } from './optics'
 import { brightHeart, effectiveMag, eyeShows, reachMag } from './reach'
 import type { ScoredTarget } from './scoring'
 import { clamp } from './sky-variables'
-import { formatTime } from './time'
+import { formatTime, nightWord } from './time'
 import type { Hardware, SkyVariables } from './types'
 
 export interface Grade {
@@ -85,6 +85,9 @@ export function imagingDifficulty(t: Pick<ScoredTarget, 'type' | 'mag' | 'magKno
   if (t.type === 'double-star') return { level: 1, label: 'Easy', note: 'Bright stars: short exposures on almost any setup split them.' }
   const here = setup?.optics.kind === 'imaging' ? difficultyHere(t, setup) : null
   if (here) return { ...here, note: here.note + sizeNote(t, setup) }
+  // Single stars show long before a glow does, under any sky: the Photos step says the same.
+  if (setup?.optics.kind === 'imaging' && t.magKnown !== false && (t.type === 'open-cluster' || t.type === 'globular' || t.type === 'star-cloud'))
+    return { level: t.mag < 7 ? 1 : t.mag < 10 ? 2 : 3, label: ['Easy', 'Moderate', 'Challenging'][t.mag < 7 ? 0 : t.mag < 10 ? 1 : 2], note: `Stars come through quickly: an hour of photos already looks good${t.mag < 10 ? '' : ', but its stars are faint'}.${sizeNote(t, setup)}` }
   const area = Math.max(0.01, t.sizeArcmin[0] * t.sizeArcmin[1])
   const surface = t.mag + 2.5 * Math.log10(area) // ≈ mag per arcmin²
   let level = surface < 11 ? 1 : surface < 12.8 ? 2 : surface < 14.2 ? 3 : surface < 15.3 ? 4 : 5
@@ -146,6 +149,8 @@ export interface VisibilityContext {
   moon: { alt: number; illumination: number }
   hours: { t: Date; cloud: number | null }[]
   viewingTime: Date
+  /** the real time, to tell tonight from another night; only tests set it */
+  now?: Date
   tz: string
   /** the forecast reaches the viewing time; false when the cloud value is only a stand-in */
   forecast?: boolean
@@ -169,28 +174,29 @@ export function visibilityNow(t: ScoredTarget, ctx: VisibilityContext): Visibili
   const fmt = (d: Date) => formatTime(d, ctx.tz)
   const solar = t.type === 'planet' || t.type === 'moon'
   const later = t.upFrom && t.upFrom.getTime() > ctx.viewingTime.getTime() ? t.upFrom : null
-  const tonight = later ? `Tonight from ${fmt(later)}${t.upUntil ? ` to ${fmt(t.upUntil)}` : ''}` : null
+  const night = nightWord(ctx.window.darkStart, ctx.tz, ctx.now) === 'tonight' ? 'Tonight' : 'That night'
+  const tonight = later ? `${night} from ${fmt(later)}${t.upUntil ? ` to ${fmt(t.upUntil)}` : ''}` : null
   const seasonal = t.ra != null && t.dec != null ? `Evenings around ${bestEveningMonth(t.ra)}` : null
   const maxPossible = t.dec != null ? 90 - Math.abs(ctx.latitude - t.dec) : 90
 
   if (t.altNow < 0) {
     if (maxPossible < 5) return { visible: false, headline: 'Never rises from your latitude', details: [`Declination ${Math.round(t.dec ?? 0)}° stays below your horizon`], when: 'Only from farther south (or north)' }
     const earlier = t.upFrom && t.upUntil && t.upUntil <= ctx.viewingTime ? (t.upFrom < t.upUntil ? `Earlier that night, from ${fmt(t.upFrom)} to ${fmt(t.upUntil)}` : `Earlier that night, around ${fmt(t.upFrom)}`) : null
-    return { visible: false, headline: 'Below the horizon right now', details: [`${Math.round(-t.altNow)}° below the horizon`], when: tonight ?? earlier ?? (t.upFrom ? `Tonight from ${fmt(t.upFrom)}` : seasonal ?? 'Not during darkness tonight') }
+    return { visible: false, headline: 'Below the horizon right now', details: [`${Math.round(-t.altNow)}° below the horizon`], when: tonight ?? earlier ?? (t.upFrom ? `${night} from ${fmt(t.upFrom)}` : seasonal ?? `Not during darkness ${night.toLowerCase()}`) }
   }
   if (ctx.sunAlt > (solarSunLimit(t.id) ?? -6)) {
     const start = t.upFrom && t.upFrom > ctx.window.darkStart ? t.upFrom : ctx.window.darkStart
-    const when = solar ? tonight : ctx.viewingTime > ctx.window.darkStart && ctx.viewingTime < ctx.window.darkEnd ? 'Not tonight: the sky stays this bright all night' : t.upFrom && start > ctx.viewingTime ? `From ${fmt(start)}` : seasonal
+    const when = solar ? tonight : ctx.viewingTime > ctx.window.darkStart && ctx.viewingTime < ctx.window.darkEnd ? `Not ${night.toLowerCase()}: the sky stays this bright all night` : t.upFrom && start > ctx.viewingTime ? `From ${fmt(start)}` : seasonal
     return { visible: false, headline: ctx.sunAlt > 0 ? 'The Sun is up' : 'Sky still too bright (twilight)', details: [`Sun ${Math.round(ctx.sunAlt)}° ${ctx.sunAlt > 0 ? 'above' : 'below'} the horizon`], when }
   }
   if (t.altNow < 10) {
     return { visible: false, headline: t.altNow < 1.5 ? 'Just rising above the horizon' : `Too low: only ${Math.round(t.altNow)}° above the horizon`, details: ['Thick, hazy air and trees near the horizon hide it'], when: tonight ?? (t.maxAlt > 15 ? `Best at ${fmt(t.bestTime)} (${Math.round(t.maxAlt)}° up)` : seasonal) }
   }
-  if (t.hidden) return { visible: false, headline: 'Behind your own horizon right now', details: [`${Math.round(t.altNow)}° up, but lower than what stands in that direction`], when: tonight ?? (t.maxAlt > 15 ? `Clear of it at ${fmt(t.bestTime)}` : 'Not above your horizon tonight') }
+  if (t.hidden) return { visible: false, headline: 'Behind your own horizon right now', details: [`${Math.round(t.altNow)}° up, but lower than what stands in that direction`], when: tonight ?? (t.maxAlt > 15 ? `Clear of it at ${fmt(t.bestTime)}` : `Not above your horizon ${night.toLowerCase()}`) }
   const cloudLevel = ctx.variables.cloudinessLevel
   if (cloudLevel >= 8) {
     const clear = ctx.hours.find((h) => h.t.getTime() > ctx.viewingTime.getTime() && h.cloud != null && h.cloud < 50 && h.t.getTime() <= ctx.window.darkEnd.getTime())
-    return { visible: false, headline: 'Clouds will hide it', details: ['Forecast cloud cover is too thick right now'], when: clear ? `Clearer around ${fmt(clear.t)}` : 'Not tonight: check another night' }
+    return { visible: false, headline: 'Clouds will hide it', details: ['Forecast cloud cover is too thick right now'], when: clear ? `Clearer around ${fmt(clear.t)}` : `Not ${night.toLowerCase()}: check another night` }
   }
   const reach = reachMag(ctx.optics, ctx.apertureMm, ctx.variables)
   const effMag = effectiveMag(t)
@@ -199,7 +205,7 @@ export function visibilityNow(t: ScoredTarget, ctx: VisibilityContext): Visibili
   if (seen?.why === 'faint') {
     return {
       visible: false,
-      headline: ctx.optics.kind === 'naked-eye' ? 'Too faint to see by eye tonight' : 'Too faint for your telescope tonight',
+      headline: ctx.optics.kind === 'naked-eye' ? `Too faint to see by eye ${night.toLowerCase()}` : `Too faint for your telescope ${night.toLowerCase()}`,
       details: [`About mag ${effMag.toFixed(1)} effective vs. your reach of ${reach.toFixed(1)}`],
       when: ctx.optics.kind === 'naked-eye' ? 'Use binoculars or a telescope, or go to a darker site' : 'A darker site, moonless night or larger aperture',
     }

@@ -16,7 +16,7 @@ import { smallBodyAt, type SmallBody } from '@/lib/astronomy/small-bodies'
 import { arcsec, asteroidLook, cometPhoto, takenOn, ZTF_CREDIT } from '@/lib/astronomy/small-body-photos'
 import { compassText } from '@/lib/astronomy/star-hop'
 import { sunDay, sunDiameterArcsec } from '@/lib/astronomy/sun-day'
-import { formatDate, formatTime } from '@/lib/astronomy/time'
+import { formatDate, formatTime, nightWord } from '@/lib/astronomy/time'
 import { GradeChip } from './ObjectSheet'
 import { SatelliteSentences, useSatellite } from './SatelliteCard'
 import { Facts, useWiki } from './SkyInfoSheet'
@@ -213,7 +213,7 @@ function CometOrAsteroid({ b, ...p }: BodySheetProps & { b: SmallBody }) {
   const bright = best.mag <= reachOf(optics)
   const now = up && dark && bright
   const place = `${Math.round(here.alt)}° high in the ${compassText(here.az)}`
-  const peak = best.maxAlt > 0 ? `At its best tonight at ${formatTime(best.bestTime, tz)}, ${Math.round(best.maxAlt)}° high in the ${compassText(best.az)}.` : `It never ${horizon ? 'clears your horizon' : 'comes up'} while it is dark tonight.`
+  const peak = best.maxAlt > 0 ? `At its best ${nightWord(w.darkStart, tz)} at ${formatTime(best.bestTime, tz)}, ${Math.round(best.maxAlt)}° high in the ${compassText(best.az)}.` : `It never ${horizon ? 'clears your horizon' : 'comes up'} while it is dark ${nightWord(w.darkStart, tz)}.`
   const headline = now ? `Up now, ${place}` : !bright ? `Too faint for your setup: magnitude ${best.mag.toFixed(1)}, and you reach about ${reachOf(optics).toFixed(0)}` : !up ? 'Not up at the chosen time' : 'Up, but the sky is not dark at the chosen time'
   const picture: Picture | null = photo
     ? { src: photo.sky, alt: `${b.name} on ${takenOn(photo.date)}, among the stars`, credit: ZTF_CREDIT.text, href: ZTF_CREDIT.href, fill: true, note: `Real photo from ${takenOn(photo.date)}. It changes from week to week.` }

@@ -5,6 +5,7 @@ import type { NightWindow } from '@/lib/astronomy/ephemeris'
 import { usableHour } from '@/lib/astronomy/go-nogo'
 import type { Horizon } from '@/lib/astronomy/horizon'
 import { planNight, solarSunLimit, type NightTarget, type NightTimeline, type NoTime } from '@/lib/astronomy/night-plan'
+import { isLine } from '@/lib/astronomy/exposure'
 import { covers, sampleAt, type HourlyWeather } from '@/lib/astronomy/weather'
 import { wantHours } from './session'
 import type { PlanSettings, SavedTarget } from './target-list'
@@ -33,6 +34,7 @@ export const nightTarget = (t: Pick<SavedTarget, 'uid' | 'id' | 'ra' | 'dec' | '
   ra: t.ra,
   dec: t.dec,
   wantHours: wantHours(t, s),
+  narrow: t.shots.length > 0 && t.shots.every((x) => isLine(x.filter)),
   ...(solarSunLimit(t.id) != null ? { capHours: SOLAR_HOURS } : {}),
 })
 
@@ -44,10 +46,12 @@ export interface NightAround {
   cloudy: ((t: Date) => boolean) | null
   /** photos on a mount that has to flip at the meridian */
   flips: boolean
+  /** sky overhead without the Moon, mag per square arcsecond */
+  sqm: number
 }
 
 export const planList = (targets: readonly SavedTarget[], s: PlanSettings, n: NightAround): NightTimeline =>
-  planNight(targets.map((t) => nightTarget(t, s)), n.window, n.obs, { ...s, horizon: n.horizon, cloudy: s.clouds ? n.cloudy : null, flips: n.flips })
+  planNight(targets.map((t) => nightTarget(t, s)), n.window, n.obs, { ...s, horizon: n.horizon, cloudy: s.clouds ? n.cloudy : null, flips: n.flips, sqm: n.sqm })
 
 /** The time the night has for this target with the rest of the list around it, planned photos of its own aside. */
 export function roomTonight(t: SavedTarget, list: readonly SavedTarget[], s: PlanSettings, n: NightAround): { sec: number; why: NoTime | null } {

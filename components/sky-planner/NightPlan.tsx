@@ -9,7 +9,7 @@ import type { Horizon } from '@/lib/astronomy/horizon'
 import { DARK_ENOUGH } from '@/lib/astronomy/night-plan'
 import { gearKind } from '@/lib/sky-planner/gear-kind'
 import { planList } from '@/lib/sky-planner/plan-list'
-import { dateKeyIn, formatDate, formatTime } from '@/lib/astronomy/time'
+import { dateKeyIn, formatDate, formatTime, nightWord } from '@/lib/astronomy/time'
 import type { Hardware } from '@/lib/astronomy/types'
 import { DEFAULT_STATE, encodeState } from '@/lib/power-check/state'
 import { asiairText, calendarFile, ninaCsv, sharpcapCatalogue } from '@/lib/sky-planner/export-plan'
@@ -105,6 +105,7 @@ export function NightPlan({
   lowC,
   horizon,
   cloudy,
+  sqm,
   suggestions,
   onAddSuggestions,
   pending,
@@ -128,6 +129,8 @@ export function NightPlan({
   horizon?: Horizon | null
   /** the hours the forecast rules out; null when it doesn't reach this night */
   cloudy: ((t: Date) => boolean) | null
+  /** sky overhead without the Moon, mag per square arcsecond */
+  sqm: number
   /** names of tonight's best, offered while the list is empty */
   suggestions: string[]
   onAddSuggestions: () => void
@@ -152,9 +155,10 @@ export function NightPlan({
   const projects = canTrack && tab === 'projects' && !incoming
   const gear = useMemo(() => gearKind(hardware), [hardware])
   const plan = useMemo(
-    () => planList(targets, settings, { window: win, obs, horizon, cloudy, flips: gear.camera && gear.equatorial }),
-    [targets, settings, win, obs, horizon, cloudy, gear],
+    () => planList(targets, settings, { window: win, obs, horizon, cloudy, flips: gear.camera && gear.equatorial, sqm }),
+    [targets, settings, win, obs, horizon, cloudy, gear, sqm],
   )
+  const word = nightWord(win.darkStart, tz)
   const twilight = win.darkness !== 'astronomical'
   const noDark = Math.min(...plan.sunAlt) > DARK_ENOUGH
   const moon = useMemo(() => ({ alt: plan.times.map((t) => bodyAltAz('Moon', t, obs).alt), illum: moonIllum }), [plan.times, obs, moonIllum])
@@ -213,7 +217,7 @@ export function NightPlan({
         <div className="min-w-0">
           <h2 id="sp-night-title" className="text-[18px] font-semibold tracking-[-0.01em]">My list for {formatDate(win.darkStart, tz)}</h2>
           <p className="text-[12.5px] text-[var(--sp-text-3)]">
-            {noDark ? (Math.min(...plan.sunAlt) > 0 ? 'It doesn’t get dark tonight: the Sun stays up' : 'It doesn’t get dark tonight: the Sun is never far below the horizon') : `${win.darkness === 'astronomical' ? 'Fully dark' : 'Darkest'} ${formatTime(win.darkStart, tz)} to ${formatTime(win.darkEnd, tz)}`} · saved on this device
+            {noDark ? (Math.min(...plan.sunAlt) > 0 ? `It doesn’t get dark ${word}: the Sun stays up` : `It doesn’t get dark ${word}: the Sun is never far below the horizon`) : `${win.darkness === 'astronomical' ? 'Fully dark' : 'Darkest'} ${formatTime(win.darkStart, tz)} to ${formatTime(win.darkEnd, tz)}`} · saved on this device
           </p>
         </div>
         <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="sp-btn sp-btn-icon shrink-0">
@@ -298,11 +302,11 @@ export function NightPlan({
                 </div>
               </div>
               <NightChart plan={plan} targets={targets} minAlt={settings.minAlt} tz={tz} moon={moon} />
-              {twilight && !noDark && targets.some((t) => t.ra != null) && <p className="mt-2 text-[12.5px] text-pretty text-[var(--sp-warn)]">The sky never gets fully dark tonight. Bright clusters, double stars, the Moon and planets still work; {camera ? 'photos of ' : ''}faint nebulae and galaxies are better left for a darker month.</p>}
+              {twilight && !noDark && targets.some((t) => t.ra != null) && <p className="mt-2 text-[12.5px] text-pretty text-[var(--sp-warn)]">The sky never gets fully dark {word}. Bright clusters, double stars, the Moon and planets still work; {camera ? 'photos of ' : ''}faint nebulae and galaxies are better left for a darker month.</p>}
               {cloudy && plan.cloudy.some(Boolean) && (
                 <label className="mt-2 flex items-start gap-2 text-[12.5px] text-[var(--sp-text-2)]">
                   <input type="checkbox" className="mt-0.5 size-4 accent-[var(--sp-accent)]" checked={settings.clouds} onChange={(e) => patchSettings({ clouds: e.target.checked })} />
-                  <span className="text-pretty">Leave out the hours with clouds, strong gusts or rain{plan.clouds === 'all' ? '. The forecast has no clear gap for your targets tonight, so these times ignore the weather.' : ', striped in the chart. The forecast can change: look again before you set up.'}</span>
+                  <span className="text-pretty">Leave out the hours with clouds, strong gusts or rain{plan.clouds === 'all' ? '. The forecast has no clear gap for your targets, so these times ignore the weather.' : ', striped in the chart. The forecast can change: look again before you set up.'}</span>
                 </label>
               )}
             </section>
@@ -331,15 +335,15 @@ export function NightPlan({
                           ) : r.why === 'taken' ? (
                             `Up for ${r.upHours.toFixed(1)} h, but the other targets fill that time.`
                           ) : r.why === 'clouds' ? (
-                            'The forecast is too bad whenever it is well placed tonight.'
+                            `The forecast is too bad whenever it is well placed ${word}.`
                           ) : r.why === 'short' && r.peak ? (
-                            `It climbs to ${Math.round(r.peak.alt)}° in the dark tonight, but stays above your ${settings.minAlt}° limit for less than 20 minutes.`
+                            `It climbs to ${Math.round(r.peak.alt)}° in the dark ${word}, but stays above your ${settings.minAlt}° limit for less than 20 minutes.`
                           ) : r.why === 'low' && r.peak ? (
-                            `Only reaches ${Math.floor(r.peak.alt)}° in the dark tonight, below your ${settings.minAlt}° limit.`
+                            `Only reaches ${Math.floor(r.peak.alt)}° in the dark ${word}, below your ${settings.minAlt}° limit.`
                           ) : noDark ? (
-                            'It doesn’t get dark enough for this tonight.'
+                            `It doesn’t get dark enough for this ${word}.`
                           ) : (
-                            'Below the horizon while it is dark tonight.'
+                            `${horizon ? 'Hidden by your own horizon' : 'Below the horizon'} while it is dark ${word}.`
                           )}
                         </p>
                         {t.frame && (
@@ -380,7 +384,7 @@ export function NightPlan({
                             {need.clips === need.photos ? `${need.clips} video clips, ${fmtDuration(need.lightSec)} of recording` : `${fmtDuration(need.lightSec)} of light in ${need.photos.toLocaleString('en-US')} photos`}{n > 1 ? ` (${n} panels)` : ''}, {fmtDuration(need.totalSec)} with the pauses between them.{' '}
                             {r.start && slot > 0 && (need.totalSec <= slot + 60
                               ? `Done at ${formatTime(new Date(r.start.getTime() + need.totalSec * 1000), tz)}.`
-                              : <span className="text-[var(--sp-warn)]">Tonight has room for {fmtDuration(slot)} of it: shoot the rest on another night.</span>)}
+                              : <span className="text-[var(--sp-warn)]">{word === 'tonight' ? 'Tonight' : 'That night'} has room for {fmtDuration(slot)} of it: shoot the rest on another night.</span>)}
                           </p>
                         )}
                       </>

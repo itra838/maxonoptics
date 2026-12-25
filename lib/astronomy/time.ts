@@ -113,3 +113,7 @@ export function tonightNoon(now: Date, tz: string): Date {
   const noon = zonedToUtc({ ...w, hour: 12, minute: 0 }, tz)
   return w.hour < 6 ? new Date(noon.getTime() - 86400000) : noon
 }
+
+/** "tonight" for the coming night, "that night" when another date is being planned. */
+export const nightWord = (planned: Date, tz: string, now = new Date()): 'tonight' | 'that night' =>
+  tonightNoon(planned, tz).getTime() === tonightNoon(now, tz).getTime() ? 'tonight' : 'that night'

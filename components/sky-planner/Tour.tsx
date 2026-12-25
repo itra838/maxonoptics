@@ -2,7 +2,7 @@
 // First-visit walkthrough. A spotlight ring follows each part of the dashboard while a small card
 // explains it; the highlighted controls stay usable, and "try it" steps advance once you do the
 // thing (drag the sky, tap the object, star or constellation it points at, move the time slider).
-// Shown once per browser, replayable from "Replay guide".
+// Shown once per browser: the basics, then the rest for whoever asks. Replayable from "Replay guide".
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useHiddenFeatures } from '@/lib/sky-planner/features'
 import { SOLAR_TABS } from './SolarSystemSheet'
@@ -53,114 +53,126 @@ interface Step {
   parts?: string[]
 }
 
+/** The guide opens with the few things everybody needs; the rest is there for whoever asks. */
+type TourPart = 'basics' | 'more'
+
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
 const compass = (az: number) => COMPASS[Math.round((((az % 360) + 360) % 360) / 45) % 8]
 
-function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlySet<string>): Step[] {
+function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlySet<string>): Record<TourPart, Step[]> {
   // Touch screens have no "/" key or scroll wheel; phones open the card from the lists.
   const touch = window.matchMedia('(pointer: coarse)').matches
   const oneColumn = !window.matchMedia('(min-width: 1024px)').matches
-  const steps: (Step | null)[] = [
-    {
-      anchor: 'sky',
-      title: 'This is your sky tonight',
-      body: 'Real stars, constellations, planets and the Moon for your place and time, with the forecast clouds and your light pollution. Zoom in and fainter galaxies, nebulae and clusters appear.',
-      try: { hint: touch ? 'Try it: drag to look around, pinch to zoom.' : 'Try it: drag to look around, scroll or pinch to zoom.', event: 'drag' },
-    },
-    focus
-      ? {
-          anchor: 'sky',
-          point: 'object',
-          title: `Tap ${focus.name}`,
-          body: `${focus.name} is up right now, ${Math.round(focus.alt)}° high in the ${compass(focus.az)}. Tap anything in the sky for a photo, how hard it is to photograph, and why you can see it.`,
-          try: { hint: `Tap the marked ${focus.kind}.`, event: 'tap' },
-        }
-      : {
-          anchor: 'sky',
-          title: 'Tap anything to learn about it',
-          body: 'Tap a circled target, a fainter ringed object once you zoom in, a planet or the Moon for a photo, how hard it is to photograph, and why you can (or can’t) see it right now.',
-        },
-    star
-      ? {
-          anchor: 'sky',
-          point: 'star',
-          title: `Every star has a story: tap ${star.name}`,
-          body: `Its name and catalogue numbers, colour and temperature, when it is highest, how long you can expose before it trails with your gear, and targets nearby.`,
-          try: { hint: `Tap the marked star.`, event: 'tap' },
-        }
-      : null,
-    con
-      ? {
-          anchor: 'sky',
-          point: 'con',
-          title: `Constellations too: tap ${con.name}`,
-          body: 'Tap a constellation’s name or lines to see its size, the camera lens that fits it, its brightest stars, star patterns like the Big Dipper, and the targets inside it.',
-          try: { hint: 'Tap the marked name.', event: 'tap' },
-        }
-      : null,
-    {
-      anchor: 'search',
-      title: 'Find anything, A to Z',
-      body: 'Search every star, constellation, star pattern and planet, and about 15,000 galaxies, nebulae and clusters, by name or designation (“Vega”, “alpha Lyr”, “M31”, “Sharpless 101”), or browse the lists. Type coordinates (“05h35m -05°23′”) to frame a comet or anything else.' + (touch ? '' : ' Press / to open it.'),
-    },
-    {
-      anchor: 'path',
-      parts: ['plan-path'],
-      title: 'One step after another',
-      body: 'This bar is your plan, in order: pick a target, frame it, find the best time, plan the photos, put it on your list, set up at the telescope, and look back afterwards. Each window has a button to the next step, you can jump to any of them, and what you set travels along.',
-    },
-    {
-      anchor: 'plan',
-      title: 'Frame it with your gear',
-      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic with as many panels and as much overlap as you choose; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices, a video plan and a check for color blur. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Then come tonight’s window, the meridian flip time, a chart of the best time with the Moon, the forecast and your light pollution counted in, and the best nights this month: tap one to plan it.',
-    },
-    {
-      anchor: 'layers', parts: ['layers'],
-      title: 'Lines, names and your own horizon',
-      body: 'Choose what the map draws: constellations, their official borders, grids, comets or satellites. Draw my horizon takes the trees and roofs around you, or a horizon file from N.I.N.A., and every list, time and chart then counts only what clears them.',
-    },
-    {
-      anchor: hidden.has('plan-path') ? 'list' : 'step-list',
-      parts: ['my-list'],
-      title: 'Plan the whole night',
-      body: 'Add targets to My list and it works out when each one gets its turn, in the best order, around bad weather in the forecast and away from the meridian flip where it can. With a camera it makes room for your photos, darks and flats. Then send it to N.I.N.A., ASIAIR or SharpCap, print it, put it in your calendar or share a link. Projects count your hours per filter over several nights.',
-    },
-    {
-      anchor: 'time',
-      title: 'Move through the night',
-      body: 'Slide to any time from dusk to dawn. The sky, the rankings and the advice all follow. For another night, use the date at the top of the map: your target stays.',
-      try: { hint: 'Try it: drag the slider.', event: 'input' },
-    },
-    {
-      anchor: 'conditions',
-      title: 'Tonight’s conditions',
-      body: 'Darkness, the Moon, the live forecast and dew risk' + (hidden.has('gusts-rain') ? '' : ', with one line that says go or no-go once cloud, wind gusts and rain are weighed') + '. Flagged hours are too cloudy; pick any hour to jump to it. Afterwards, the weather scorecard tells you how far to trust it.',
-    },
-    {
-      anchor: hidden.has('plan-path') ? 'telescope' : 'step-telescope',
-      parts: TELESCOPE_TABS.map((t) => t.feature),
-      title: 'Outside, beside the mount',
-      body: 'A live countdown to your next target, meridian flip and dawn; where the pole star belongs in your polar scope, north or south; a good star to focus on; and star hops for finding things by hand. It opens at the time your target has on My list.',
-    },
-    {
-      anchor: 'solar',
-      parts: SOLAR_TABS.map((t) => t.feature),
-      title: 'What moves through the sky',
-      body: 'Comets and asteroids your gear can reach, updated daily from NASA; the Sun’s best hours, with filter safety first; and how likely a satellite trail is, hour by hour. Comets, asteroids and satellites are on the sky map too, and the Sun while it is up: tap one for its card, with a real picture where there is one, whether you can see it now, and a button to frame it.',
-    },
-    {
-      anchor: 'targets',
-      title: 'What to look at',
-      body: '“Tonight’s best” ranks the showpieces for your sky and gear. “All targets” lists about 15,000 objects, with why each isn’t visible now and when it will be. Pick a constellation, a sort order, or more filters: catalogue, size, hours up, distance from the Moon, and what fits your frame.' + (oneColumn ? ' Tap one to open its card.' : ''),
-    },
-    { anchor: 'simulator', parts: ['simulator'], title: 'Try a different sky', body: 'See what a darker site, a full Moon or a clear night would change.' },
-    { anchor: 'gear', parts: ['help'], title: 'What would help tonight', body: 'If something would improve this target with your setup, it shows here with the reason and what to try first for free. When nothing would, it says so. Hide any you don’t need.' },
-    { anchor: 'setups', title: 'Your gear and places', body: 'Keep several telescopes and observing places and switch with one tap. A backup file moves everything to another device.' },
-    { anchor: 'edit', title: 'Make it yours', body: 'Change your location, time or equipment here. You can also pick your place on a map of light pollution.' },
-    { anchor: 'features', title: 'Keep only what you use', body: 'Hide the parts you don’t need, or pick Just the basics. Everything can come back here.' },
-    { anchor: 'replay', title: 'Replay any time', body: 'Open this guide again whenever you like with Replay guide.' },
-  ]
-  return steps.filter((x): x is Step => !!x && !(x.parts?.length && x.parts.every((p) => hidden.has(p))))
+  const steps: Record<TourPart, (Step | null)[]> = {
+    basics: [
+      {
+        anchor: 'sky',
+        title: 'This is your sky tonight',
+        body: 'Real stars, constellations, planets and the Moon for your place and time, with the forecast clouds and your light pollution. Zoom in and fainter galaxies, nebulae and clusters appear.',
+        try: { hint: touch ? 'Try it: drag to look around, pinch to zoom.' : 'Try it: drag to look around, scroll or pinch to zoom.', event: 'drag' },
+      },
+      focus
+        ? {
+            anchor: 'sky',
+            point: 'object',
+            title: `Tap ${focus.name}`,
+            body: `${focus.name} is up right now, ${Math.round(focus.alt)}° high in the ${compass(focus.az)}. Tap anything in the sky for a photo, how hard it is to photograph, and why you can see it.`,
+            try: { hint: `Tap the marked ${focus.kind}.`, event: 'tap' },
+          }
+        : {
+            anchor: 'sky',
+            title: 'Tap anything to learn about it',
+            body: 'Tap a circled target, a fainter ringed object once you zoom in, a planet or the Moon for a photo, how hard it is to photograph, and why you can (or can’t) see it right now.',
+          },
+      {
+        anchor: 'time',
+        title: 'Move through the night',
+        body: 'Slide to any time from dusk to dawn. The sky, the rankings and the advice all follow, and the map keeps your target in view. For another night, use the date at the top of the map: your target stays.',
+        try: { hint: 'Try it: drag the slider.', event: 'input' },
+      },
+      {
+        anchor: 'targets',
+        title: 'What to look at',
+        body: '“Tonight’s best” ranks the showpieces for your sky and gear. “All targets” lists about 15,000 more. ' + (oneColumn ? 'Tap one to open its card.' : 'Click one to choose it.'),
+      },
+      {
+        anchor: 'conditions',
+        title: 'Tonight’s conditions',
+        body: 'Darkness, the Moon, the live forecast and dew risk' + (hidden.has('gusts-rain') ? '' : ', with one line that says go or no-go once cloud, wind gusts and rain are weighed') + '. Flagged hours are too cloudy; pick any hour to jump to it. Afterwards, the weather scorecard tells you how far to trust it.',
+      },
+      {
+        anchor: 'path',
+        parts: ['plan-path'],
+        title: 'One step after another',
+        body: 'That’s how a night comes together. This bar takes you through it: pick a target, frame it, find the best time, plan the photos, put it on your list, set up at the telescope, and look back afterwards. Each window has a button to the next step, and what you set travels along.',
+      },
+    ],
+    more: [
+      star
+        ? {
+            anchor: 'sky',
+            point: 'star',
+            title: `Every star has a story: tap ${star.name}`,
+            body: `Its name and catalogue numbers, colour and temperature, when it is highest, how long you can expose before it trails with your gear, and targets nearby.`,
+            try: { hint: `Tap the marked star.`, event: 'tap' },
+          }
+        : null,
+      con
+        ? {
+            anchor: 'sky',
+            point: 'con',
+            title: `Constellations too: tap ${con.name}`,
+            body: 'Tap a constellation’s name or lines to see its size, the camera lens that fits it, its brightest stars, star patterns like the Big Dipper, and the targets inside it.',
+            try: { hint: 'Tap the marked name.', event: 'tap' },
+          }
+        : null,
+      {
+        anchor: 'search',
+        title: 'Find anything, A to Z',
+        body: 'Search every star, constellation, star pattern and planet, and about 15,000 galaxies, nebulae and clusters, by name or designation (“Vega”, “alpha Lyr”, “M31”, “Sharpless 101”), or browse the lists. Type coordinates (“05h35m -05°23′”) to frame a comet or anything else.' + (touch ? '' : ' Press / to open it.'),
+      },
+      {
+        anchor: 'targets',
+        title: 'Narrow the list down',
+        body: '“All targets” says why each object isn’t visible now and when it will be. Pick a constellation, a sort order, or more filters: catalogue, size, hours up, distance from the Moon, and what fits your frame.',
+      },
+      {
+        anchor: 'plan',
+        title: 'Frame it with your gear',
+        body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic with as many panels and as much overlap as you choose; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices, a video plan and a check for color blur. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Then come tonight’s window, the meridian flip time, a chart of the best time with the Moon, the forecast and your light pollution counted in, and the best nights this month: tap one to plan it.',
+      },
+      {
+        anchor: 'layers', parts: ['layers'],
+        title: 'Lines, names and your own horizon',
+        body: 'Choose what the map draws: constellations, their official borders, grids, comets or satellites. Draw my horizon takes the trees and roofs around you, or a horizon file from N.I.N.A., and every list, time and chart then counts only what clears them.',
+      },
+      {
+        anchor: hidden.has('plan-path') ? 'list' : 'step-list',
+        parts: ['my-list'],
+        title: 'Plan the whole night',
+        body: 'Add targets to My list and it works out when each one gets its turn, in the best order, around bad weather and moonlight, and away from the meridian flip where it can. With a camera it makes room for your photos, darks and flats. Then send it to N.I.N.A., ASIAIR or SharpCap, print it, put it in your calendar or share a link. Projects count your hours per filter over several nights.',
+      },
+      {
+        anchor: hidden.has('plan-path') ? 'telescope' : 'step-telescope',
+        parts: TELESCOPE_TABS.map((t) => t.feature),
+        title: 'Outside, beside the mount',
+        body: 'A live countdown to your next target, meridian flip and dawn; where the pole star belongs in your polar scope, north or south; a good star to focus on; and star hops for finding things by hand. It opens at the time your target has on My list.',
+      },
+      {
+        anchor: 'solar',
+        parts: SOLAR_TABS.map((t) => t.feature),
+        title: 'What moves through the sky',
+        body: 'Comets and asteroids your gear can reach, updated daily from NASA; the Sun’s best hours, with filter safety first; and how likely a satellite trail is, hour by hour. Comets, asteroids and satellites are on the sky map too, and the Sun while it is up: tap one for its card, with a real picture where there is one, whether you can see it now, and a button to frame it.',
+      },
+      { anchor: 'simulator', parts: ['simulator'], title: 'Try a different sky', body: 'See what a darker site, a full Moon or a clear night would change.' },
+      { anchor: 'gear', parts: ['help'], title: 'What would help tonight', body: 'If something would improve this target with your setup, it shows here with the reason and what to try first for free. When nothing would, it says so. Hide any you don’t need.' },
+      { anchor: 'setups', title: 'Your gear and places', body: 'Keep several telescopes and observing places and switch with one tap. A backup file moves everything to another device.' },
+      { anchor: 'edit', title: 'Make it yours', body: 'Change your location, time or equipment here. You can also pick your place on a map of light pollution.' },
+      { anchor: 'features', title: 'Keep only what you use', body: 'Hide the parts you don’t need, or pick Just the basics. Everything can come back here.' },
+    ],
+  }
+  const shown = (list: (Step | null)[]) => list.filter((x): x is Step => !!x && !(x.parts?.length && x.parts.every((p) => hidden.has(p))))
+  return { basics: shown(steps.basics), more: shown(steps.more) }
 }
 
 const listeners = new Set<() => void>()
@@ -192,10 +204,12 @@ function markSeen() {
 type Rect = { top: number; left: number; width: number; height: number }
 type Pt = { x: number; y: number }
 
-export function Tour({ onDone, focus, sky }: { onDone: () => void; focus: TourFocuses; sky: TourSky }) {
+export function Tour({ onDone, onMore, focus, sky }: { onDone: () => void; /** the visitor asked for the rest: keep the guide open */ onMore: () => void; focus: TourFocuses; sky: TourSky }) {
   // Freeze the objects for the whole tour so the text doesn't change under the user.
   const hidden = useHiddenFeatures()
-  const [steps] = useState(() => buildSteps(focus, hidden))
+  const [parts] = useState(() => buildSteps(focus, hidden))
+  const [part, setPart] = useState<TourPart>('basics')
+  const steps = parts[part]
   const focusRef = useRef(focus)
   const skyRef = useRef(sky)
   useEffect(() => {
@@ -210,6 +224,7 @@ export function Tour({ onDone, focus, sky }: { onDone: () => void; focus: TourFo
   const [cardH, setCardH] = useState(190)
   const cardRef = useRef<HTMLDivElement>(null)
   const step = steps[i]
+  const last = i === steps.length - 1
 
   const finish = () => {
     markSeen()
@@ -219,6 +234,15 @@ export function Tour({ onDone, focus, sky }: { onDone: () => void; focus: TourFo
     setTried(false)
     if (n >= steps.length) finish()
     else setI(Math.max(0, n))
+  }
+
+  const showMore = () => {
+    // The basics are done, so leaving halfway through the rest doesn't bring the guide back.
+    markSeen()
+    onMore()
+    setTried(false)
+    setPart('more')
+    setI(0)
   }
 
   // Bring the anchor into view, then track its box (and the pointed object) every frame.
@@ -261,7 +285,7 @@ export function Tour({ onDone, focus, sky }: { onDone: () => void; focus: TourFo
 
   useEffect(() => {
     cardRef.current?.focus({ preventScroll: true })
-  }, [i])
+  }, [step])
 
   // "Try it" steps advance once the user actually does the thing.
   useEffect(() => {
@@ -313,7 +337,7 @@ export function Tour({ onDone, focus, sky }: { onDone: () => void; focus: TourFo
       el.removeEventListener('input', input)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [i])
+  }, [step])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -369,7 +393,7 @@ export function Tour({ onDone, focus, sky }: { onDone: () => void; focus: TourFo
       <div
         ref={cardRef}
         role="dialog"
-        aria-label={`Guide, step ${i + 1} of ${steps.length}: ${step.title}`}
+        aria-label={`${part === 'more' ? 'More of the guide' : 'Guide'}, step ${i + 1} of ${steps.length}: ${step.title}`}
         tabIndex={-1}
         className="sp-tour-card rounded-xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-4 shadow-[0_24px_60px_-16px_rgb(0_0_0_/_0.9)] outline-none"
         style={{ top, left, width: cardW }}
@@ -401,6 +425,11 @@ export function Tour({ onDone, focus, sky }: { onDone: () => void; focus: TourFo
             Show me {focusNow.name}
           </button>
         )}
+        {part === 'basics' && last && parts.more.length > 0 && (
+          <p className="mt-2 text-[12.5px] text-[var(--sp-text-3)]">
+            Those are the basics. <button type="button" className="text-[var(--sp-accent-hi)] underline underline-offset-2 pointer-coarse:py-2" onClick={showMore}>Show me the rest</button> now, or any time with Replay guide.
+          </p>
+        )}
         <div className="mt-3 flex items-center justify-between">
           <div className="flex gap-1" aria-hidden>
             {steps.map((_, k) => (
@@ -414,8 +443,8 @@ export function Tour({ onDone, focus, sky }: { onDone: () => void; focus: TourFo
               </button>
             )}
             <button type="button" className="sp-btn sp-btn-sm sp-btn-primary" onClick={() => go(i + 1)}>
-              {i === steps.length - 1 ? 'Done' : 'Next'}
-              {i < steps.length - 1 && <ArrowRight className="size-3.5" aria-hidden />}
+              {last ? 'Done' : 'Next'}
+              {!last && <ArrowRight className="size-3.5" aria-hidden />}
             </button>
           </div>
         </div>

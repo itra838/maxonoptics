@@ -1,13 +1,14 @@
 // Fit several targets into one night: which to shoot when, in which order, and where the mount has to
 // flip. Each target gets one unbroken stretch in the dark above the lowest useful altitude. The
-// split favours height (less air to look through) and shares the night fairly, unless a target
+// split favours height (less air to look through) and hours without moonlight, and shares the night fairly, unless a target
 // already has a planned length: those get their time first, and the rest share what is left. Hours the
 // forecast calls cloudy are left out, and with a camera a stretch stays on one side of the meridian
 // where that costs little. Pure and deterministic.
-import { Rotation_EQJ_EQD, SiderealTime, SphereFromVector, RotateVector, Vector, type Observer } from 'astronomy-engine'
+import { Body, Illumination, Rotation_EQJ_EQD, SiderealTime, SphereFromVector, RotateVector, Vector, type Observer } from 'astronomy-engine'
 import { SOLAR_SYSTEM } from './catalog'
 import { horizonAltitude, type Horizon } from './horizon'
-import { bodyAltAz, eqjToHorMatrix, eqjVector, fixedAltAz, sunAltitude, type NightWindow } from './ephemeris'
+import { bodyAltAz, eqjToHorMatrix, eqjVector, fixedAltAz, separationDeg, sunAltitude, type NightWindow } from './ephemeris'
+import { pace } from './sky-brightness'
 
 export interface NightTarget {
   uid: string
@@ -19,6 +20,8 @@ export interface NightTarget {
   wantHours: number | null
   /** longest useful stretch without a planned length: the Moon and planets don't need half the night */
   capHours?: number
+  /** only narrow filters planned: moonlight hardly matters, so height decides */
+  narrow?: boolean
 }
 
 /** Why a target got no time: clouds, up too briefly, never high enough, never up in the dark, or the others took it. */
@@ -102,6 +105,8 @@ export function planNight(
     cloudy?: ((t: Date) => boolean) | null
     /** the mount flips at the meridian: true keeps stretches off it where that is cheap, false never reports one */
     flips?: boolean
+    /** sky overhead without the Moon, mag per square arcsecond: with it, moonlit hours count for less, as in the Time step */
+    sqm?: number
   },
 ): NightTimeline {
   const cloudy = opts.cloudy
@@ -156,6 +161,15 @@ function fitNight(targets: readonly NightTarget[], window: NightWindow, obs: Obs
     }
     return at && at.getTime() >= from && at.getTime() <= to ? at : null
   })
+  // The worth of a moment: how fast light adds up then, or simply the height for what moonlight doesn't spoil.
+  const moon = opts.sqm != null && targets.some((t) => solarSunLimit(t.id) == null && !t.narrow) ? times.map((t) => bodyAltAz('Moon', t, obs)) : null
+  const phase = moon ? Illumination(Body.Moon, mid).phase_angle : 0
+  const worthAt = (k: number, i: number): number => {
+    const { alt, az } = paths[k][i]
+    if (!moon || solarSunLimit(targets[k].id) != null || targets[k].narrow) return Math.sin((Math.max(1, alt) * Math.PI) / 180)
+    const m = moon[i]
+    return pace({ alt, sunAlt: sunAlt[i], moonAlt: m.alt, moonSep: separationDeg(alt, az, m.alt, m.az), moonPhase: phase }, opts.sqm!)
+  }
   const tables = targets.map((t, k) => {
     const up = alts[k].map((a, i) => darkFor[k][i] && a >= opts.minAlt && (clear[k]?.[i] ?? true))
     const ok = up.map((u, i) => u && !cloud[i])
@@ -167,13 +181,15 @@ function fitNight(targets: readonly NightTarget[], window: NightWindow, obs: Obs
       let best = { v: 0, a: e }
       for (const s of noon > a && noon < e ? [a, noon] : [a]) {
         if (e - s < MIN_SLOTS) continue
-        const v = Math.max(1e-6, sum[e] - sum[s] - (noon > s && noon < e ? FLIP_SLOTS : 0))
+        const v = Math.max(1e-6, sum[e] - sum[s] - (noon > s && noon < e ? flipCost : 0))
         if (v > best.v) best = { v, a: s }
       }
       return best
     }
+    const value = ok.map((o, i) => (o ? worthAt(k, i) : 0))
+    const flipCost = FLIP_SLOTS * (value[noon] || 1)
     const sum = new Float64Array(n + 1)
-    for (let i = 0; i < n; i++) sum[i + 1] = sum[i] + (ok[i] ? Math.sin((Math.max(1, alts[k][i]) * Math.PI) / 180) : 0)
+    for (let i = 0; i < n; i++) sum[i + 1] = sum[i] + value[i]
     const long = t.wantHours || t.capHours
     const cap = long ? Math.max(MIN_SLOTS, Math.ceil((long * 60) / STEP_MIN)) : n
     const stretch = (i: number, j: number): { v: number; a: number; b: number } => {

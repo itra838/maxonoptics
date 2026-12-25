@@ -99,6 +99,9 @@ describe('sky brightness', () => {
     expect(b.to.getTime() - b.from.getTime()).toBe(2 * 3600000)
     expect(Math.abs((b.from.getTime() + b.to.getTime()) / 2 - top.t.getTime())).toBeLessThan(20 * 60000)
     expect(b.pace).toBeGreaterThan(0.6)
+    // a gap in the clouds of an hour is named as that hour, not as two
+    const from = b.from.getTime(), gap = p.map((x) => (x.t.getTime() < from || x.t.getTime() >= from + 3600000 ? { ...x, pace: 0 } : x))
+    expect(bestStretch(gap)).toMatchObject({ from: b.from, to: new Date(from + 3600000) })
     expect(bestStretch(nightPace({ at: () => ({ alt: -10, az: 0 }), from: w.sunset!, to: w.sunrise!, obs, sqm: 20 }))).toBeNull()
   })
 })

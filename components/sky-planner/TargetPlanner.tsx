@@ -315,7 +315,9 @@ export function TargetPlanner({
     const { ra: r, dec: d } = subject;
     const usable = cloudy ? (t: Date) => !cloudy(t) && (clear?.(t) ?? true) : clear;
     const points = nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), clear: usable, from: curve.start, to: curve.end, obs, sqm });
-    const best = bestStretch(points);
+    // The best hours are part of the best window named above, where there is one.
+    const high = curve.windows.length ? points.map((p) => (curve.windows.some((w) => p.t >= w.from && p.t < w.to) ? p : { ...p, pace: 0 })) : points;
+    const best = bestStretch(high);
     // With nothing left, say whether it is the sky or the visitor's own trees and roofs.
     const hidden = !best && !!horizon && !!bestStretch(nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), from: curve.start, to: curve.end, obs, sqm }));
     const wet = !best && !!cloudy && !!bestStretch(nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), clear, from: curve.start, to: curve.end, obs, sqm }));
@@ -440,9 +442,9 @@ export function TargetPlanner({
       const mine = uid ?? "new";
       const t = { uid: mine, id: subject.id, name: subject.name, type: subject.type, ra: subject.ra, dec: subject.dec, mag: null, size: null, pa: 0, frame: null, mosaic: null, shots: [], note: "" };
       const kind = gearKind(plainHardware);
-      return roomTonight(t, list.targets, list.settings, { window, obs, horizon, cloudy, flips: kind.camera && kind.equatorial });
+      return roomTonight(t, list.targets, list.settings, { window, obs, horizon, cloudy, flips: kind.camera && kind.equatorial, sqm });
     },
-    [uid, subject, plainHardware, list, window, obs, horizon, cloudy],
+    [uid, subject, plainHardware, list, window, obs, horizon, cloudy, sqm],
   );
   const put = (extra: Partial<SavedTarget> = {}) => {
     const id = uid ?? newUid();
@@ -507,7 +509,7 @@ export function TargetPlanner({
                     ? `High enough from ${anyway.map((w) => `${formatTime(w.from, tz)} to ${formatTime(w.to, tz)}`).join(", ")}, but the forecast is too bad then.`
                     : window.darkness !== "astronomical" && sunLimit === -18
                       ? `The sky never gets fully dark on this night. It is darkest around ${formatTime(darkest.t, tz)}, with ${subject.name} ${darkest.alt > 0 ? `${Math.round(darkest.alt)}° up` : "below the horizon"}.`
-                      : `Not above ${minAlt}° ${sunLimit === -18 ? "in full darkness" : "with the Sun far enough down"} ${thatNight}.`}
+                      : `Not above ${minAlt}°${horizon ? " and clear of your own horizon" : ""} ${sunLimit === -18 ? "in full darkness" : "with the Sun far enough down"} ${thatNight}.`}
                 </p>
               )}
               <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
@@ -1098,7 +1100,7 @@ export function TargetPlanner({
           <p className="mt-0.5 mb-2 max-w-[70ch] text-[13px] text-pretty text-[var(--sp-text-2)]">
             {night.best ? (
               <>
-                Best 2 hours: <span className="sp-num font-medium text-[var(--sp-text)]">{formatTime(night.best.from, tz)} to {formatTime(night.best.to, tz)}</span>
+                {night.best.to.getTime() - night.best.from.getTime() > 115 * 60000 ? "Best 2 hours" : "Best time"}: <span className="sp-num font-medium text-[var(--sp-text)]">{formatTime(night.best.from, tz)} to {formatTime(night.best.to, tz)}</span>
                 {night.best.pace >= 0.9
                   ? ", about as good as your sky gets."
                   : optics.kind === "imaging"

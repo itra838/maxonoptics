@@ -4,6 +4,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { CloudFog } from 'lucide-react'
 import { SkyRenderer, screenDelta, type SkyCamera, type SkyScene } from '@/lib/astronomy/sky-renderer'
+import { followView, offsetOf, type SkyPoint } from '@/lib/sky-planner/follow'
 
 export interface SkyViewHandle {
   lookAt(alt: number, az: number, fov?: number): void
@@ -18,10 +19,13 @@ const wrap = (a: number) => ((a % 360) + 360) % 360
 
 export function SkyView({
   scene,
+  follow,
   onPick,
   ref,
 }: {
   scene: SkyScene
+  /** what the visitor chose: while it is in the picture, the view turns with it as the time changes */
+  follow: (SkyPoint & { id: string }) | null
   onPick: (id: string | null) => void
   ref?: Ref<SkyViewHandle>
 }) {
@@ -31,6 +35,10 @@ export function SkyView({
   const vel = useRef({ az: 0, alt: 0 })
   const tween = useRef<{ from: SkyCamera; to: SkyCamera; t0: number; dur: number } | null>(null)
   const dirty = useRef(true)
+  // What the view follows, where it was, and how the view was aimed at it. `aimed` is set when the visitor
+  // or a button turns the view: the aim is then read afresh, and a target out of the picture is let go.
+  const tracked = useRef<{ id: string; at: SkyPoint; offset: SkyPoint | null } | null>(null)
+  const aimed = useRef(true)
   const [readout, setReadout] = useState({ az: 180, alt: 32, fov: 75 })
   const [failed, setFailed] = useState(false)
   const onPickRef = useRef(onPick)
@@ -48,6 +56,7 @@ export function SkyView({
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const to = { az: from.az + d, alt: clampAlt(Math.max(alt, 4)), fov: clampFov(fov ?? Math.min(from.fov, 60)) }
       vel.current = { az: 0, alt: 0 }
+      aimed.current = true
       if (reduce) {
         cam.current = to
         dirty.current = true
@@ -143,6 +152,37 @@ export function SkyView({
     dirty.current = true
   }, [scene])
 
+  const { id: followId = null, alt: followAlt = 0, az: followAz = 0 } = follow ?? {}
+  useEffect(() => {
+    if (followId === null) {
+      tracked.current = null
+      return
+    }
+    const at = { alt: followAlt, az: followAz }
+    const was = tracked.current?.id === followId ? tracked.current : null
+    const cam0 = tween.current?.to ?? cam.current
+    let offset = was?.offset ?? null
+    if (!was || aimed.current) {
+      const from = was?.at ?? at
+      const el = canvasRef.current
+      const p = rendererRef.current?.screenOf(from.alt, from.az, cam0)
+      offset = p && el && p[0] >= 0 && p[1] >= 0 && p[0] <= el.clientWidth && p[1] <= el.clientHeight ? offsetOf(cam0, from) : null
+      aimed.current = false
+    }
+    tracked.current = { id: followId, at, offset }
+    const to = offset && was ? followView(cam0, offset, at) : null
+    if (!to) return
+    const next = { ...cam0, az: to.az, alt: clampAlt(to.alt) }
+    const far = Math.hypot(next.alt - cam.current.alt, next.az - cam.current.az) > 15
+    vel.current = { az: 0, alt: 0 }
+    if (far && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) tween.current = { from: { ...cam.current }, to: next, t0: performance.now(), dur: 450 }
+    else {
+      tween.current = null
+      cam.current = next
+    }
+    dirty.current = true
+  }, [followId, followAlt, followAz])
+
   // Pointer: one-finger drag pans, two-finger pinch zooms, a short tap picks.
   useEffect(() => {
     const el = canvasRef.current
@@ -158,6 +198,7 @@ export function SkyView({
       el.setPointerCapture(e.pointerId)
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY })
       tween.current = null
+      aimed.current = true
       vel.current = { az: 0, alt: 0 }
       if (pts.size === 1) {
         down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }
@@ -210,6 +251,7 @@ export function SkyView({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       tween.current = null
+      aimed.current = true
       cam.current.fov = clampFov(cam.current.fov * Math.exp(e.deltaY * 0.0012))
       dirty.current = true
     }
@@ -243,6 +285,7 @@ export function SkyView({
     if (fn) {
       e.preventDefault()
       tween.current = null
+      aimed.current = true
       fn()
       dirty.current = true
     }

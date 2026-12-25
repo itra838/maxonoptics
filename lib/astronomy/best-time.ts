@@ -42,7 +42,7 @@ export interface BestStretch {
   moonUp: boolean
 }
 
-/** The `hours` in a row with the highest average pace; null when the target never gathers anything worth having. */
+/** The `hours` in a row with the highest average pace, less where fewer are usable; null when the target never gathers anything worth having. */
 export function bestStretch(points: readonly PacePoint[], hours = 2): BestStretch | null {
   if (points.length < 2) return null
   const step = points[1].t.getTime() - points[0].t.getTime()
@@ -58,8 +58,13 @@ export function bestStretch(points: readonly PacePoint[], hours = 2): BestStretc
       at = i - n
     }
   }
-  const part = points.slice(at, at + n + 1)
+  if (best / (n + 1) < 0.05) return null
+  // Where the usable time is shorter than that, name only the usable time, up to the moment it ends.
+  let to = at + n
+  while (points[at].pace <= 0) at++
+  while (points[to].pace <= 0) to--
+  if (to - at < n) to = Math.min(to + 1, points.length - 1, at + n)
+  const part = points.slice(at, to + 1)
   const mean = best / part.length
-  if (mean < 0.05) return null
   return { from: part[0].t, to: part[part.length - 1].t, pace: mean, sky: part.reduce((a, p) => a + p.sky, 0) / part.length, moonUp: part.filter((p) => p.moonAlt > 0).length > part.length / 2 }
 }

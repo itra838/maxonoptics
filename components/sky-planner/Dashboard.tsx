@@ -195,6 +195,15 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
     [model.scene, selectedId, effectiveId, highlight, layers, borders, location.horizon, visitors, markId],
   )
 
+  // The sky view turns with what the visitor picked. Something we only suggest doesn't hold it.
+  const follow = useMemo(() => {
+    const seen = markId ? visitors.find((v) => v.id === markId) : null
+    if (markId && seen) return { id: markId, alt: seen.alt, az: seen.az }
+    if (markId && highlight?.point) return { id: markId, ...horToAltAz(rotate(model.scene.eqjToHor, eqjVector(...highlight.point))) }
+    const t = selectedId ? model.targets.find((x) => x.id === selectedId) : null
+    return t ? { id: t.id, alt: t.altNow, az: t.azNow } : null
+  }, [markId, visitors, highlight, model, selectedId])
+
   // The map's reading, unless the visitor set the sky themselves or tries another one.
   const sqm = overrides.lightPollutionLevel == null && location.sqm != null ? location.sqm : bortleToSqm(model.effectiveBortle)
   const cloudy = useMemo(() => cloudyIn(model.window), [cloudyIn, model.window])
@@ -314,9 +323,11 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
   // well-known constellation's name. Plain positions here; the sky-turning callbacks are added below.
   type Pick = TourFocus
   const tourFocus = useMemo<TourFocuses>(() => {
+    // By day only the Moon can be pointed at.
+    const day = model.sunAlt > -4
     const circled = new Set(model.scene.targets.map((t) => t.id))
-    const planet = model.targets.filter((t) => t.type === 'planet' && t.altNow > 15 && t.mag < 2.5).sort((a, b) => a.mag - b.mag)[0]
-    const dso = model.targets.find((t) => t.type !== 'planet' && t.type !== 'moon' && t.altNow > 25 && circled.has(t.id))
+    const planet = day ? undefined : model.targets.filter((t) => t.type === 'planet' && t.altNow > 15 && t.mag < 2.5).sort((a, b) => a.mag - b.mag)[0]
+    const dso = day ? undefined : model.targets.find((t) => t.type !== 'planet' && t.type !== 'moon' && t.altNow > 25 && circled.has(t.id))
     const moon = model.targets.find((t) => t.type === 'moon' && t.altNow > 8)
     const t = planet ?? dso ?? moon
     // Aim a little below each so it sits in the upper part of the view, clear of the guide card.
@@ -351,8 +362,8 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
         break
       }
     }
-    return { object, star, con }
-  }, [model.scene.targets, model.targets, model.scene.eqjToHor])
+    return day ? { object, star: null, con: null } : { object, star, con }
+  }, [model.sunAlt, model.scene.targets, model.targets, model.scene.eqjToHor])
   const tourSky: TourSky = {
     reveal: (f) => skyRef.current?.lookAt(f.alt - f.drop, f.az, f.fov),
     locate: (f) => skyRef.current?.screenPoint(f.alt, f.az) ?? null,
@@ -596,12 +607,12 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-3">
           <section ref={skySection} aria-label="Sky view" data-tour="sky" className={`sp-panel relative h-[62svh] min-h-[min(360px,78svh)] overflow-clip p-0 ${path ? 'lg:h-[calc(100dvh-424px)]' : 'lg:h-[calc(100dvh-366px)]'} lg:min-h-[480px]`}>
-            <SkyView ref={skyRef} scene={scene} onPick={(id) => (id ? openAny(id) : setMarkId(null))} />
+            <SkyView ref={skyRef} scene={scene} follow={follow} onPick={(id) => (id ? openAny(id) : setMarkId(null))} />
             <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
               <div data-tour="night" className="pointer-events-auto rounded-lg bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm">
                 <NightPicker viewingTime={viewingTime} tz={tz} tonight={tonight} onNight={onNight} />
               </div>
-              <div className="pointer-events-auto flex gap-1.5">
+              <div className="pointer-events-auto ml-auto flex gap-1.5">
                 <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" onClick={() => setSearchOpen(true)} aria-label="Search the sky" aria-keyshortcuts="/ Control+K" data-tour="search">
                   <Search className="size-3.5" aria-hidden />
                   <span className="hidden sm:inline">Search</span>
@@ -680,6 +691,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           }}
           window={model.window}
           obs={obs}
+          sqm={sqm}
           tz={tz}
           place={location.label}
           hardware={hardware}
@@ -777,7 +789,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           onClose={() => setInfoId((cur) => (cur === infoId ? null : cur))}
         />
       )}
-      {sheet === 'telescope' && <TelescopeSheet target={work ? { id: work.id, name: work.name, ra: work.ra ?? undefined, dec: work.dec ?? undefined } : selected} obs={obs} horizon={location.horizon} viewingTime={viewingTime} window={model.window} cloudyIn={cloudyIn} tz={tz} hardware={hardware} list={list} bodies={bodies?.bodies} onShow={showPoint} onClose={() => setSheet(null)} />}
+      {sheet === 'telescope' && <TelescopeSheet sqm={sqm} target={work ? { id: work.id, name: work.name, ra: work.ra ?? undefined, dec: work.dec ?? undefined } : selected} obs={obs} horizon={location.horizon} viewingTime={viewingTime} window={model.window} cloudyIn={cloudyIn} tz={tz} hardware={hardware} list={list} bodies={bodies?.bodies} onShow={showPoint} onClose={() => setSheet(null)} />}
       {sheet === 'solar' && (
         <SolarSystemSheet
           initialTab={solarAt.tab}
@@ -808,7 +820,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
       )}
       {featuresOpen && <FeatureMenu onClose={() => setFeaturesOpen(false)} />}
       {searchOpen && <SkySearch time={viewingTime} obs={obs} targets={model.targets} eqjToHor={model.scene.eqjToHor} onGo={goTo} onClose={() => setSearchOpen(false)} />}
-      {(tourOpen || tourSeen === false) && <Tour focus={tourFocus} sky={tourSky} onDone={() => setTourOpen(false)} />}
+      {(tourOpen || tourSeen === false) && <Tour focus={tourFocus} sky={tourSky} onDone={() => setTourOpen(false)} onMore={() => setTourOpen(true)} />}
       <p className="text-center text-[11px] text-[var(--sp-text-3)]">
         Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars, constellations and borders: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · More nebulae: Sharpless 1959, Barnard 1927, Lynds 1962 and van den Bergh 1966, via <a href="https://vizier.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">VizieR</a> (CDS) · Moon and planet photos: <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA</a>, credited on each card · Asteroid images: <a href="https://www.eso.org/public/images/eso2114a/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">ESO/M. Kornmesser/Vernazza et al./MISTRAL algorithm (ONERA/CNRS)</a>, and shapes from <a href="https://damit.cuni.cz/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">DAMIT</a>, both <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY 4.0</a> · Comet photos: <a href="https://irsa.ipac.caltech.edu/Missions/ztf.html" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">Zwicky Transient Facility</a>, via NASA/IPAC IRSA · Object photos when zoomed in, brighter than the eye sees them: Digitized Sky Survey (STScI/NASA, from Palomar and UK Schmidt Telescope plates, colored by CDS, <a href="https://archive.stsci.edu/dss/copyright.html" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-NC-SA 4.0</a>) and Pan-STARRS1 (STScI/MAST), via <a href="https://aladin.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CDS, Strasbourg</a> · Faint stars: Tycho-2 (ESA), compiled by Big Sky · Comets and asteroids: <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA/JPL Small-Body Database</a> · Satellite orbits: <a href="https://celestrak.org/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CelesTrak</a>, computed with satellite.js (MIT) · Ephemeris computed in your browser · Light pollution, an estimate you can adjust: <a href="https://doi.org/10.5281/zenodo.23757708" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">Hotham 2026</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY 4.0</a>), rescaled to match Globe at Night readings · Place map: Natural Earth and US Census Bureau (public domain)
       </p>

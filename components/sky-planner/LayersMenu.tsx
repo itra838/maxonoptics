@@ -31,7 +31,7 @@ export function LayersMenu({ hasHorizon, hidden, onHorizon }: { hasHorizon: bool
         <span className="hidden sm:inline">Layers</span>
       </button>
       {open && (
-        <div id="sp-layers" role="group" aria-label="Map layers" className="sp-fade-in absolute top-full right-0 z-20 mt-1.5 max-h-[calc(62svh-70px)] w-[236px] overflow-y-auto rounded-xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-1.5 shadow-[0_18px_50px_-12px_rgb(0_0_0_/_0.9)] lg:max-h-none">
+        <div id="sp-layers" role="group" aria-label="Map layers" className="sp-fade-in absolute top-full right-0 z-20 mt-1.5 max-h-[calc(62svh-118px)] w-[236px] overflow-y-auto rounded-xl border border-[var(--sp-border-strong)] bg-[var(--sp-panel)] p-1.5 shadow-[0_18px_50px_-12px_rgb(0_0_0_/_0.9)] lg:max-h-none">
           {LAYER_INFO.filter((l) => (l.id !== 'horizon' || hasHorizon) && !hidden.includes(l.id)).map((l) => (
             <label key={l.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-[var(--sp-panel-2)] pointer-coarse:py-2">
               <input type="checkbox" className="size-4 shrink-0 accent-[var(--sp-accent)]" checked={layers[l.id]} onChange={(e) => mapLayers.set({ ...layers, [l.id]: e.target.checked })} />
