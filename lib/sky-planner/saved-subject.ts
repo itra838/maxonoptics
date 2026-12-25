@@ -2,6 +2,7 @@
 import { defaultFrame, MAX_PANELS, mosaicGrid, type FrameOption } from '@/lib/astronomy/framing'
 import { planSubject, type PlanSubject } from '@/lib/astronomy/plan-subject'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
+import { PHOTO_FRAME } from './photo-frame'
 import { newUid, type SavedFrame, type SavedTarget } from './target-list'
 
 export const frameRecord = (f: FrameOption): SavedFrame => ({ id: f.id, label: f.label, w: f.w, h: f.h, circular: f.circular })
@@ -12,7 +13,8 @@ export const frameRecord = (f: FrameOption): SavedFrame => ({ id: f.id, label: f
  * for a look at the framing. A frame the present setup doesn't have stays as saved, and says so.
  */
 export function refit(t: SavedTarget, optionsWith: (barlow?: number, crop?: number) => readonly FrameOption[]): SavedTarget {
-  if (!t.frame) return t
+  // A photo's own frame is a fact about the sky, whatever the gear.
+  if (!t.frame || t.frame.id === PHOTO_FRAME) return t
   const { barlow, crop } = t.frame
   const now = optionsWith(barlow, crop).find((o) => o.id === t.frame!.id)
   if (!now) return { ...t, refit: 'other-gear' }
@@ -57,7 +59,7 @@ export function quickTarget(s: PlanSubject, options: FrameOption[]): SavedTarget
 /** The subject behind a saved target. Falls back to its saved position when the id is unknown here. */
 export function subjectOf(t: SavedTarget, targets: readonly ScoredTarget[]): PlanSubject | null {
   const s = planSubject(t.id, targets)
-  if (s) return t.id.startsWith('coord:') ? { ...s, name: t.name } : s
+  if (s) return t.id.startsWith('coord:') ? { ...s, name: t.name, ...(t.frame?.id === PHOTO_FRAME ? { subtitle: 'Center of your photo (J2000)' } : {}) } : s
   if (t.ra == null || t.dec == null) return null
   const w = (t.size?.[0] ?? 0) / 60
   return { id: t.id, kind: 'dso', name: t.name, subtitle: 'Saved position', ra: t.ra, dec: t.dec, extent: [w, w], lines: [], body: null, mag: t.mag, type: t.type }

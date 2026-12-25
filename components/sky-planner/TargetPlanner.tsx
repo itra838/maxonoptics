@@ -59,6 +59,7 @@ import {
 } from "@/lib/sky-planner/aladin";
 import { angleText, decText, raText } from "@/lib/sky-planner/export-plan";
 import { frameRecord, startAngle } from "@/lib/sky-planner/saved-subject";
+import { PHOTO_FRAME, photoOption } from "@/lib/sky-planner/photo-frame";
 import { newUid, saveTarget, type SavedTarget } from "@/lib/sky-planner/target-list";
 import { cutoutField } from "@/lib/astronomy/object-photo";
 import { FramingView, type FramingHandle, type Orientation } from "./FramingView";
@@ -68,6 +69,10 @@ import { PlanetVideo } from "./PlanetVideo";
 import { bestStretch, nightPace } from "@/lib/astronomy/best-time";
 import { eqjToHorMatrix, fixedAltAz } from "@/lib/astronomy/ephemeris";
 import type { Horizon } from "@/lib/astronomy/horizon";
+import { startProject } from "@/lib/sky-planner/projects";
+import { dateKeyIn } from "@/lib/astronomy/time";
+import type { SkyInput } from "@/lib/suggest/sky";
+import { ExposurePlan } from "./ExposurePlan";
 import { useFeature } from "@/lib/sky-planner/features";
 import { AltitudeChart, BestMonthsChart, MONTH_NAMES, PaceChart } from "./PlannerCharts";
 
@@ -114,7 +119,9 @@ export function TargetPlanner({
   bortle,
   sqm,
   horizon,
+  gear,
   saved,
+  fresh,
   onClose,
   onFrame,
 }: {
@@ -130,8 +137,12 @@ export function TargetPlanner({
   sqm: number;
   /** the visitor's own horizon */
   horizon?: Horizon | null;
+  /** the setup and sky, for suggestions */
+  gear: Omit<SkyInput, "target">;
   /** the same target on the visitor's list: open with its framing */
   saved?: SavedTarget | null;
+  /** `saved` came with a link and is not on the list yet */
+  fresh?: boolean;
   onClose: () => void;
   /** frame something else, tapped while looking around */
   onFrame: (id: string) => void;
@@ -166,9 +177,11 @@ export function TargetPlanner({
     () => withBarlow(plainHardware, plainOptics, barlow, CROPS[crop] ?? null),
     [plainHardware, plainOptics, barlow, crop],
   );
+  /** the photo this framing came from */
+  const photo = saved?.frame?.id === PHOTO_FRAME ? saved.frame : null;
   const options = useMemo(
-    () => withScope(frameOptions(plainHardware, plainOptics), hardware, optics),
-    [plainHardware, plainOptics, hardware, optics],
+    () => [...(photo ? [photoOption(photo)] : []), ...withScope(frameOptions(plainHardware, plainOptics), hardware, optics)],
+    [photo, plainHardware, plainOptics, hardware, optics],
   );
   const viewRef = useRef<FramingHandle>(null);
   const [frameId, setFrameId] = useState(
@@ -260,6 +273,10 @@ export function TargetPlanner({
   );
   // How well each part of the night suits it, with the Moon and this sky counted in.
   const showPace = useFeature("best-time");
+  const showExposure = useFeature("exposure");
+  const showNights = useFeature("nights");
+  const showMosaics = useFeature("mosaic");
+  const showList = useFeature("my-list");
   const night = useMemo(() => {
     if (!curve || subject.kind === "solar" || subject.ra == null || subject.dec == null) return null;
     const { ra: r, dec: d } = subject;
@@ -357,7 +374,7 @@ export function TargetPlanner({
       `The Moon is only ${Math.round(moonNear.sep)}° away at its best time and ${Math.round(moonNear.illum * 100)}% lit, so expect a bright sky around it.`,
     );
   // Saved on the visitor's list, with everything set here.
-  const [uid, setUid] = useState<string | null>(saved?.uid ?? null);
+  const [uid, setUid] = useState<string | null>(fresh ? null : (saved?.uid ?? null));
   const record = (id: string): SavedTarget => ({
     uid: id,
     id: subject.id,
@@ -374,13 +391,17 @@ export function TargetPlanner({
     note: saved?.note ?? "",
   });
   const setup = JSON.stringify([frame.id, frame.w, pa, showMosaic, cols, rows, overlap]);
-  const [listed, setListed] = useState<string | null>(saved && !saved.refit ? setup : null);
+  const [listed, setListed] = useState<string | null>(saved && !fresh && !saved.refit ? setup : null);
   const [listFull, setListFull] = useState(false);
-  const addToList = () => {
+  const put = (extra: Partial<SavedTarget> = {}) => {
     const id = uid ?? newUid();
-    if (!saveTarget(record(id))) return setListFull(true);
+    if (!saveTarget({ ...record(id), ...extra })) return false;
     setUid(id);
     setListed(setup);
+    return true;
+  };
+  const addToList = () => {
+    if (!put()) setListFull(true);
   };
   const [copied, setCopied] = useState(false);
   /** shown to copy by hand where the browser doesn't allow it */
@@ -514,6 +535,11 @@ export function TargetPlanner({
                 : "On a full-frame camera (36 × 24 mm). Add your camera under Hardware to use its own sensor."}
             </p>
           )}
+          {frame.kind === "photo" && (
+            <p className="mt-1 text-[11px] text-pretty text-[var(--sp-text-3)]">
+              The piece of sky your photo shows, at its own angle. Pick your gear here to compare, or add it to your list to shoot the same view again.
+            </p>
+          )}
           {frame.kind === "binoculars" && (
             <p className="mt-1 text-[11px] text-[var(--sp-text-3)]">
               A typical 10×50 shows about 6.5°; check the field printed on yours.
@@ -591,7 +617,7 @@ export function TargetPlanner({
                   ))}
                 </div>
               )}
-              {!frame.circular && (
+              {!frame.circular && (showMosaics || showMosaic) && (
                 <button
                   type="button"
                   className="sp-btn sp-btn-sm"
@@ -870,10 +896,10 @@ export function TargetPlanner({
           )}
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button type="button" className="sp-btn sp-btn-sm sp-btn-primary" onClick={addToList} disabled={listed === setup}>
+          {showList && <button type="button" className="sp-btn sp-btn-sm sp-btn-primary" onClick={addToList} disabled={listed === setup}>
             {listed === setup ? <ListChecks className="size-3.5" aria-hidden /> : <ListPlus className="size-3.5" aria-hidden />}
             {listed === setup ? "In my list" : uid ? "Save this framing" : "Add to my list"}
-          </button>
+          </button>}
           {ra != null && dec != null && (
             <button
               type="button"
@@ -943,7 +969,24 @@ export function TargetPlanner({
         </section>
       )}
 
-      {nights && (
+      {showExposure && fixed && subject.kind === "dso" && subject.type !== "double-star" && frame.kind === "scope" && optics.kind === "imaging" && (
+        <ExposurePlan
+          key={subject.id}
+          subject={subject}
+          hardware={hardware}
+          sky={night?.best?.sky ?? sqm}
+          darkSky={sqm}
+          moonUp={!!night?.best?.moonUp}
+          nights={nights}
+          panels={showMosaic ? panels.length : 1}
+          planned={saved?.shots ?? []}
+          gear={gear}
+          onShots={(shots) => put({ shots })}
+          onProject={(goal) => !!startProject({ id: subject.id, name: saved?.name ?? subject.name, goals: [goal], today: dateKeyIn(new Date(firstNoon), tz) })}
+        />
+      )}
+
+      {nights && showNights && (
         <section
           aria-labelledby="sp-plan-nights"
           className="border-t border-[var(--sp-border)] p-4 sm:p-5"
@@ -995,7 +1038,7 @@ export function TargetPlanner({
               your minimum altitude{horizon?.length ? " and clear of your horizon. The dotted part of the line is behind your trees or roofs" : ""}.
             </p>
           </section>
-          {months && (
+          {months && showNights && (
             <section aria-labelledby="sp-plan-months">
               <h3
                 id="sp-plan-months"

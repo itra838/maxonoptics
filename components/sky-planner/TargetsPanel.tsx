@@ -195,8 +195,7 @@ export function TargetsPanel({
   return (
     <section
       aria-labelledby="sp-targets-h"
-      // With the filters open the whole panel scrolls, so they never push the list out of reach.
-      className={`sp-panel flex min-h-0 flex-col ${extra && more ? "overflow-y-auto" : ""}`}
+      className="sp-panel flex min-h-0 flex-col"
       data-tour="targets"
     >
       <div className="flex flex-col gap-2.5 border-b border-[var(--sp-border)] px-4 py-3">
@@ -388,7 +387,7 @@ export function TargetsPanel({
         )}
       </div>
       <ol
-        className={`touch-manipulation p-1.5 select-none ${extra && more ? "shrink-0" : "min-h-0 flex-1 overflow-y-auto"}`}
+        className={`touch-manipulation p-1.5 select-none overflow-y-auto ${extra && more ? "max-h-[420px] shrink-0" : "min-h-0 flex-1"}`}
         onDoubleClick={() => pressed.current && onOpen(pressed.current)}
       >
         {list.map((t, i) => {

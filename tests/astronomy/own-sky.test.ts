@@ -7,7 +7,7 @@ import { bortleToSqm, skyDarknessAt, sqmToBortle } from '@/lib/sky-planner/sky-g
 import { bodyAltAz, eqjToHorMatrix, fixedAltAz, makeObserver, nightWindow } from '@/lib/astronomy/ephemeris'
 import { altitudeFnFor, clearFnFor, nightCurve } from '@/lib/astronomy/visibility'
 import { planNight } from '@/lib/astronomy/night-plan'
-import { CATALOGUES, loadNgcTargets, loadOpenNgc, numberIn, numbersOf } from '@/lib/astronomy/openngc'
+import { CATALOGUES, loadNgcTargets, loadOpenNgc, numberIn, numbersOf, sharplessClass } from '@/lib/astronomy/openngc'
 import { buildNgc, buildStatic, searchSky, withNames } from '@/lib/astronomy/sky-search'
 import { DEEP_SKY, SOLAR_SYSTEM } from '@/lib/astronomy/catalog'
 import { scoreTargets, type ScoredTarget } from '@/lib/astronomy/scoring'
@@ -153,6 +153,7 @@ describe('more catalogues, filters and sorting', async () => {
     const first = (s: string) => searchSky(q, s)[0]?.name
     expect(first('sh2-101')).toBe(first('sharpless 101'))
     expect(searchSky(q, 'sh2-281')[0].id).toBe('M42')
+    expect([sharplessClass('M42'), sharplessClass(searchSky(q, 'ngc 7000')[0].id), sharplessClass('M31')]).toEqual([3, 2, null])
     expect(searchSky(q, 'm73')[0].id).toBe('ngc:NGC 6994')
     expect(searchSky(q, 'c20')[0].name).toMatch(/North America/)
     expect(searchSky(q, 'barnard 33')[0].name).toMatch(/Horsehead/)

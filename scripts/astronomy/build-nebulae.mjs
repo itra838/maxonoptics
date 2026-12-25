@@ -57,7 +57,7 @@ const row = (name, kind, ra, dec, maj, extra = []) => [name, kind, round(ra, 5),
 
 // The same nebula measured very differently (the bright core against the whole glow), checked by hand.
 const SAME = {
-  'Sh2-8': 'NGC 6334', 'Sh2-11': 'NGC 6357', 'Sh2-45': 'NGC 6618', 'Sh2-86': 'NGC 6820', 'Sh2-100': 'NGC 6857', 'Sh2-131': 'IC 1396', 'Sh2-158': 'NGC 7538', 'Sh2-162': 'NGC 7635', 'Sh2-171': 'NGC 7822',
+  'Sh2-8': 'NGC 6334', 'Sh2-25': 'NGC 6523', 'Sh2-11': 'NGC 6357', 'Sh2-45': 'NGC 6618', 'Sh2-86': 'NGC 6820', 'Sh2-100': 'NGC 6857', 'Sh2-131': 'IC 1396', 'Sh2-158': 'NGC 7538', 'Sh2-162': 'NGC 7635', 'Sh2-171': 'NGC 7822',
   'Sh2-199': 'IC 1848', 'Sh2-206': 'NGC 1491', 'Sh2-238': 'NGC 1555', 'Sh2-244': 'NGC 1952', 'Sh2-273': 'NGC 2264', 'Sh2-292': 'IC 2177', 'Sh2-311': 'NGC 2467',
   'vdB 21': 'NGC 1432', 'vdB 22': 'IC 349', 'vdB 23': 'Mel 22', 'vdB 28': 'NGC 1555', 'vdB 85': 'NGC 2282', 'vdB 93': 'IC 2177', 'vdB 100': 'IC 4592', 'vdB 103': 'IC 4601', 'vdB 105': 'IC 4603', 'vdB 106': 'IC 4604', 'vdB 108': 'IC 4605', 'vdB 124': 'IC 1287', 'vdB 137': 'IC 5076', 'vdB 141': 'Sh2-136',
 }
@@ -96,6 +96,8 @@ function merge(rows, kinds, label) {
   stats[label] = `${rows.length} entries, ${same} already listed`
 }
 
+/** Sharpless's brightness class by number, also for the nebulae OpenNGC lists under its own names. */
+const glow = {}
 // OpenNGC names a few of these itself.
 const listed = new Set(ngc.map((r) => r[0]))
 merge(
@@ -104,6 +106,7 @@ merge(
     // Form 1 is circular, 2 elliptical, 3 irregular; brightness 1 to 3 is kept as a hint for ranking.
     const x = row(`Sh2-${Number(r.Sh2)}`, 'emission', ra, dec, Number(r.Diam))
     x.bright = Number(r.Bright)
+    if (x.bright) glow[Number(r.Sh2)] = x.bright
     return x
   }).filter((r) => r[0] !== 'Sh2-155'),
   ['emission', 'cluster-nebula', 'nebula', 'snr', 'planetary'],
@@ -145,6 +148,7 @@ writeFileSync(
     fields: ['name', 'type', 'raHours', 'decDeg', 'mag', 'majArcmin', 'minArcmin', 'paDeg', 'con', 'surfBr', 'commonNames', 'otherIds', 'brightness'],
     rows: out.map((r) => [...r, r.bright ?? null]),
     also,
+    glow,
   }),
 )
 console.log(stats, out.length, 'new rows,', Object.keys(also).length, 'objects with extra names')

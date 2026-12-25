@@ -94,7 +94,8 @@ export function ObjectSheet({
   /** already on the visitor's list */
   listed: boolean;
   /** add it, or open the list when it is there */
-  onList: () => void;
+  /** missing when the visitor hid the list */
+  onList?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -305,7 +306,7 @@ export function ObjectSheet({
             <span />
           )}
           <div className="flex flex-wrap gap-1.5 max-sm:w-full max-sm:*:flex-1">
-            <button
+            {onList && <button
               type="button"
               className="sp-btn sp-btn-sm"
               onClick={() => {
@@ -315,7 +316,7 @@ export function ObjectSheet({
             >
               {listed ? <ListChecks className="size-3.5" aria-hidden /> : <ListPlus className="size-3.5" aria-hidden />}
               {listed ? "In my list" : "Add to my list"}
-            </button>
+            </button>}
             <button
               type="button"
               className="sp-btn sp-btn-sm"

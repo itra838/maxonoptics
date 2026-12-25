@@ -1,11 +1,14 @@
 'use client'
 // Shown each time a returning visitor opens Sky Explorer: confirm the saved gear before planning.
-import { ArrowRight, Camera, Eye, MapPin, Pencil } from 'lucide-react'
+import { ArrowRight, Camera, Eye, MapPin, Pencil, Repeat } from 'lucide-react'
 import type { PlannerProfile } from '@/lib/astronomy/types'
+import { useSetups } from '@/lib/sky-planner/setups'
 import { BrandLockup } from './BrandLockup'
 
-export function GearCheck({ profile, onSame, onChange }: { profile: PlannerProfile; onSame: () => void; onChange: () => void }) {
+export function GearCheck({ profile, onSame, onSwitch, onChange }: { profile: PlannerProfile; onSame: () => void; onSwitch: () => void; onChange: () => void }) {
   const { hardware, location } = profile
+  const setups = useSetups()
+  const several = setups.gear.length > 1 || setups.places.length > 1
   const GearIcon = hardware.mode === 'imaging' ? Camera : Eye
   return (
     <div className="relative z-10 flex min-h-dvh items-start justify-center px-4 pt-[max(56px,12vh)] pb-10">
@@ -35,6 +38,12 @@ export function GearCheck({ profile, onSame, onChange }: { profile: PlannerProfi
               <Pencil className="size-3.5" aria-hidden />
               Change gear
             </button>
+            {several && (
+              <button type="button" className="sp-btn" onClick={onSwitch}>
+                <Repeat className="size-3.5" aria-hidden />
+                Switch
+              </button>
+            )}
             <button type="button" className="sp-btn sp-btn-primary" onClick={onSame} autoFocus>
               Yes, same gear
               <ArrowRight className="size-4" aria-hidden />

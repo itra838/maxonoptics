@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Layers, Mountain } from 'lucide-react'
 import { LAYER_INFO, mapLayers } from '@/lib/sky-planner/map-layers'
 
-export function LayersMenu({ hasHorizon, onHorizon }: { hasHorizon: boolean; onHorizon: () => void }) {
+export function LayersMenu({ hasHorizon, onHorizon }: { hasHorizon: boolean; onHorizon: (() => void) | null }) {
   const layers = mapLayers.use()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -41,7 +41,7 @@ export function LayersMenu({ hasHorizon, onHorizon }: { hasHorizon: boolean; onH
               </span>
             </label>
           ))}
-          <button
+          {onHorizon && <button
             type="button"
             className="mt-1 flex w-full items-center gap-2.5 border-t border-[var(--sp-border)] px-2 pt-2.5 pb-1.5 text-left text-[13px] text-[var(--sp-accent-hi)]"
             onClick={() => {
@@ -51,7 +51,7 @@ export function LayersMenu({ hasHorizon, onHorizon }: { hasHorizon: boolean; onH
           >
             <Mountain className="size-4 shrink-0" aria-hidden />
             {hasHorizon ? 'Change my horizon' : 'Draw my horizon'}
-          </button>
+          </button>}
         </div>
       )}
     </div>

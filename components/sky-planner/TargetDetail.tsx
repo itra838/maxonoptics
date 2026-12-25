@@ -45,7 +45,8 @@ export function TargetDetail({
   /** already on the visitor's list */
   listed: boolean
   /** add it, or open the list when it is there */
-  onList: () => void
+  /** missing when the visitor hid the list */
+  onList?: () => void
 }) {
   if (!target) {
     return (
@@ -78,9 +79,9 @@ export function TargetDetail({
             <Frame className="size-3.5" aria-hidden />
             Plan
           </button>
-          <button type="button" className="sp-btn sp-btn-icon" onClick={onList} aria-label={listed ? 'On my list: open it' : 'Add to my list'} title={listed ? 'On my list' : 'Add to my list'} style={listed ? { borderColor: 'var(--sp-accent)' } : undefined}>
+          {onList && <button type="button" className="sp-btn sp-btn-icon" onClick={onList} aria-label={listed ? 'On my list: open it' : 'Add to my list'} title={listed ? 'On my list' : 'Add to my list'} style={listed ? { borderColor: 'var(--sp-accent)' } : undefined}>
             {listed ? <ListChecks className="size-3.5" aria-hidden /> : <ListPlus className="size-3.5" aria-hidden />}
-          </button>
+          </button>}
           <button type="button" className="sp-btn sp-btn-icon" onClick={onAbout} aria-label="About this object" title="About">
             <Info className="size-3.5" aria-hidden />
           </button>

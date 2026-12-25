@@ -1,2 +1,2 @@
-/** Sky Explorer does not open a frame from an address yet. Turn this on once it reads frame, ra, dec, pa, w, h and name. */
-export const SKY_FRAME_READY = false
+/** Sky Explorer opens a frame from the address: frame, ra, dec, pa, w, h and name (lib/sky-planner/photo-frame.ts). */
+export const SKY_FRAME_READY = true

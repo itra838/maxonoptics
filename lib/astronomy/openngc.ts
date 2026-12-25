@@ -90,7 +90,13 @@ export interface Nebulae {
   rows: Row[]
   /** more numbers for objects already listed: OpenNGC name → e.g. ["Sh2-281", "C 20"] */
   also: Record<string, string[]>
+  /** Sharpless's brightness class (1 faint to 3 bright) by his number */
+  glow?: Record<string, 1 | 2 | 3>
 }
+
+let classes: Nebulae['glow']
+/** How bright Sharpless found a nebula, 1 faint to 3 bright; null when it isn't on his list or nothing is loaded yet. */
+export const sharplessClass = (id: string): 1 | 2 | 3 | null => classes?.[numberIn(id, 'Sh2')?.replace(/^Sh2-/, '') ?? ''] ?? null
 
 /** The nebula lists added to OpenNGC's rows. */
 export function withNebulae(rows: readonly Row[], extra: Nebulae | null): readonly Row[] {
@@ -123,6 +129,7 @@ export function loadOpenNgc(): Promise<NgcObject[]> {
       .catch(() => null),
   ])
     .then(([j, extra]) => {
+      classes = extra?.glow
       cache = withNebulae(j.rows, extra).map(([name, kind, ra, dec, mag, maj, min, pa, con, surfBr, common, other, glow]) => ({
         name,
         kind,

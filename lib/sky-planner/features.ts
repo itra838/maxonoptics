@@ -4,7 +4,7 @@
 // The choice is remembered on this device; only what was hidden is stored, so new parts start visible.
 import { useSyncExternalStore } from 'react'
 
-export type FeatureGroup = 'Planning' | 'Framing' | 'Sky map' | 'Photography' | 'At the telescope' | 'Sun, planets and visitors'
+export type FeatureGroup = 'Tonight' | 'Planning' | 'Framing' | 'Sky map' | 'Photography' | 'At the telescope' | 'Sun, planets and visitors'
 
 export interface FeatureInfo {
   id: string
@@ -20,20 +20,29 @@ export const FEATURES: readonly FeatureInfo[] = [
   { id: 'target-filters', group: 'Planning', label: 'More filters and sorting', hint: 'By catalogue, size, hours up, Moon distance and your frame' },
   { id: 'best-time', group: 'Planning', label: 'Best time tonight', hint: 'A chart with the Moon and your light pollution counted in' },
   { id: 'my-horizon', group: 'Planning', label: 'My horizon', hint: 'Draw your trees and roofs, or load a horizon file' },
+  { id: 'projects', group: 'Planning', label: 'Projects', hint: 'Count the hours per filter over several nights' },
+  { id: 'nights', group: 'Planning', label: 'Next 30 nights and best months', hint: 'When a target is well placed later on' },
   { id: 'layers', group: 'Sky map', label: 'Map layers', hint: 'Constellation borders, grids and names on the sky' },
+  { id: 'simulator', group: 'Sky map', label: 'Sky simulator', hint: 'Try a darker site, another Moon or clearer air' },
   { id: 'mosaic', group: 'Framing', label: 'Mosaics', hint: 'Several panels for targets bigger than the frame' },
   { id: 'moon-sun-mosaic', group: 'Framing', label: 'Moon and Sun mosaics', hint: 'How many pictures cover the whole disk, and in what order' },
   { id: 'color-blur', group: 'Framing', label: 'Planet color blur', hint: 'How much the air smears a planet, and when a corrector pays off' },
   { id: 'planet-video', group: 'Framing', label: 'Planet video plan', hint: 'Clip length, number of clips and file size' },
+  { id: 'exposure', group: 'Photography', label: 'How long to expose', hint: 'Photo length, camera setting and total hours for your sky' },
+  { id: 'conditions', group: 'Tonight', label: 'Hour by hour forecast', hint: 'Cloud and seeing for every hour of the night' },
+  { id: 'help', group: 'Tonight', label: 'What would help tonight', hint: 'Tips and products that suit the target and your setup' },
+  { id: 'gusts-rain', group: 'Tonight', label: 'Go or no-go', hint: 'Wind gusts, rain and one clear answer for the night' },
   { id: 'night-companion', group: 'At the telescope', label: 'Tonight live', hint: 'A countdown to the next target, flip and dawn' },
   { id: 'polar-align', group: 'At the telescope', label: 'Polar alignment', hint: 'Where Polaris or Sigma Octantis sits in your polar scope' },
   { id: 'focus-star', group: 'At the telescope', label: 'Focus star', hint: 'A bright, well placed star near your target' },
   { id: 'find-by-hand', group: 'At the telescope', label: 'Find by hand', hint: 'Live height and direction, and a hop from star to star' },
-  { id: 'gusts-rain', group: 'At the telescope', label: 'Go or no-go', hint: 'Wind gusts, rain and one clear answer for the night' },
   { id: 'comets', group: 'Sun, planets and visitors', label: 'Comets and asteroids', hint: 'What is bright enough for your gear tonight' },
   { id: 'sun', group: 'Sun, planets and visitors', label: 'The Sun by day', hint: 'Size, height, best hours and filter safety' },
   { id: 'satellites', group: 'Sun, planets and visitors', label: 'Satellite trails', hint: 'How likely a trail is, hour by hour' },
 ]
+
+/** What stays with "Just the basics": the sky, the targets, framing, the list and tonight's forecast. */
+export const SIMPLE: ReadonlySet<string> = new Set(['my-list', 'conditions', 'gusts-rain'])
 
 const KEY = 'maxon.skyPlanner.hidden.v1'
 const NONE: ReadonlySet<string> = new Set()

@@ -65,6 +65,7 @@ export function ConditionsStrip({
   forecastCovered,
   viewingTime,
   onPickHour,
+  showHours,
 }: {
   tz: string
   window: NightWindow
@@ -77,6 +78,8 @@ export function ConditionsStrip({
   forecastCovered: boolean
   viewingTime: Date
   onPickHour: (t: Date) => void
+  /** the hour-by-hour table, unless the visitor hid it */
+  showHours: boolean
 }) {
   const darkLabel = w.darkness === 'astronomical' ? 'Astronomical dark' : w.darkness === 'nautical' ? 'Nautical dark only' : w.darkness === 'twilight-only' ? 'Twilight all night' : 'No sunset / sunrise'
   const live = sources && sources.openMeteo === 'live' && sources.sevenTimer === 'live'
@@ -85,7 +88,7 @@ export function ConditionsStrip({
   const showGo = useFeature('gusts-rain')
   const call = sources?.openMeteo === 'live' && w.darkness !== 'polar' ? goNoGo(hours, { start: w.darkStart, end: w.darkEnd }, (d) => formatTime(d, tz)) : null
   return (
-    <section aria-label="Tonight’s conditions" data-tour="conditions" className="sp-panel grid grid-cols-[minmax(0,1fr)] overflow-hidden xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+    <section aria-label="Tonight’s conditions" data-tour="conditions" className={`sp-panel grid grid-cols-[minmax(0,1fr)] overflow-hidden ${showHours ? 'xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : ''}`}>
       <div className="grid grid-cols-2 divide-[var(--sp-border)] sm:grid-cols-4 sm:divide-x">
         <Cell icon={<Sunset className="size-3.5" aria-hidden />} label={darkLabel}>
           <div className="sp-num text-[14px] font-medium whitespace-nowrap min-[380px]:text-[15px]">
@@ -132,7 +135,7 @@ export function ConditionsStrip({
         </Cell>
       </div>
 
-      <div className="border-t border-[var(--sp-border)] px-4 py-3 xl:border-t-0 xl:border-l">
+      {showHours && <div className="border-t border-[var(--sp-border)] px-4 py-3 xl:border-t-0 xl:border-l">
         <div className="sp-label mb-1.5 flex items-center justify-between">
           <span>Hour by hour</span>
           <span className="flex items-center gap-1.5">
@@ -223,9 +226,9 @@ export function ConditionsStrip({
           </table>
         </div>
         <Link href="/tools/weather-scorecard" className="mt-1.5 inline-flex min-h-6 items-center text-[12px] text-[var(--sp-text-3)] underline underline-offset-2 hover:text-[var(--sp-text)] pointer-coarse:min-h-9">Was the last forecast right? Score it</Link>
-      </div>
+      </div>}
       {showGo && !loading && (
-        <p className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 border-t border-[var(--sp-border)] px-4 py-2.5 text-[13px] xl:col-span-2" data-tour="go">
+        <p className={`flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 border-t border-[var(--sp-border)] px-4 py-2.5 text-[13px] ${showHours ? 'xl:col-span-2' : ''}`} data-tour="go">
           {call ? (
             <>
               <strong className="text-[14px] font-semibold" style={{ color: call.verdict === 'go' ? 'var(--sp-good)' : call.verdict === 'maybe' ? 'var(--sp-warn)' : 'var(--sp-bad)' }}>

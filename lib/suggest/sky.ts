@@ -34,7 +34,8 @@ const GLOWING = ['emission', 'snr', 'planetary']
 const deg = (x: number) => (x >= 1 ? `${n(x)}°` : `${n(x * 60, 0)}′`)
 const sensorMm = (h: Hardware) => Math.hypot(h.sensorWidthPx, h.sensorHeightPx) * h.pixelUm / 1000
 
-function filter(i: SkyInput, items: StoreItem[]): Suggestion | null {
+/** The filter that suits this target, sky and camera, when one on sale does. */
+export function filterHelp(i: SkyInput, items: StoreItem[]): Suggestion | null {
   const { target: t, hardware: h, bortle } = i
   const moonlit = i.moon.up && i.moon.illumination >= 0.5
   if (!t || !GLOWING.includes(t.type) || (bortle < 6 && !moonlit)) return null
@@ -234,7 +235,7 @@ function tips(i: SkyInput): Suggestion[] {
 
 /** At most three, and at most two that point to a product. The target comes first, then the air, then the rest. */
 export function suggestSky(i: SkyInput, items: StoreItem[]): Suggestion[] {
-  const about = [firstScope(i, items), filter(i, items), planet(i, items), wideEyepiece(i, items), reducer(i, items)].filter((x) => x !== null)
+  const about = [firstScope(i, items), filterHelp(i, items), planet(i, items), wideEyepiece(i, items), reducer(i, items)].filter((x) => x !== null)
   const air = dew(i, items)
   const all = [...about.slice(0, 1), ...(air ? [air] : []), ...tips(i), ...about.slice(1)]
   let shop = 0

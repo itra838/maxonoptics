@@ -114,7 +114,7 @@ export interface FrameOption {
   w: number
   h: number
   circular: boolean
-  kind: 'scope' | 'lens' | 'binoculars'
+  kind: 'scope' | 'lens' | 'binoculars' | 'photo'
   /** focal length (mm) for lenses and the telescope */
   focalMm: number | null
   /** true when the numbers rest on a stated typical value, not the user's own gear */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { angleText, asiairText, calendarFile, decText, ninaCsv, raText, sharpcapCatalogue } from '@/lib/sky-planner/export-plan'
-import { refit } from '@/lib/sky-planner/saved-subject'
+import { photoFrame } from '@/lib/sky-planner/photo-frame'
+import { refit, subjectOf } from '@/lib/sky-planner/saved-subject'
 import type { FrameOption } from '@/lib/astronomy/framing'
 import { fmtBytes, fmtDuration, sessionTotals, targetSession } from '@/lib/sky-planner/session'
 import { cleanTarget, decodePlanLink, DEFAULT_SETTINGS, encodePlanLink, parsePlan, type SavedTarget } from '@/lib/sky-planner/target-list'
@@ -121,5 +122,18 @@ describe('session', () => {
     expect(fmtBytes(7.8e9)).toBe('7.8 GB')
     expect(fmtDuration(5400)).toBe('1 h 30 min')
     expect(fmtDuration(3600)).toBe('1 h')
+  })
+})
+
+describe('a photo sent from Check my photo', () => {
+  it('opens its own frame, whatever the gear', () => {
+    const t = photoFrame('?frame=1&ra=83.82208&dec=-5.39111&pa=12.5&w=2.8&h=1.9&name=M42')!
+    expect([t.name, t.pa, t.frame]).toEqual(['M42', 12.5, { id: 'photo', label: 'Your photo', w: 2.8, h: 1.9, circular: false }])
+    expect(t.ra! * 15).toBeCloseTo(83.82208, 5)
+    expect(refit(t, () => [])).toBe(t)
+    expect(subjectOf(t, [])?.name).toBe('M42')
+  })
+  it('ignores addresses that make no sense', () => {
+    for (const q of ['', '?frame=1', '?frame=1&ra=400&dec=0&w=1&h=1', '?frame=1&ra=1&dec=0&w=0&h=1', '?frame=1&ra=&dec=0&w=1&h=1', '?ra=1&dec=0&w=1&h=1']) expect(photoFrame(q)).toBeNull()
   })
 })

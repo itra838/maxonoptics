@@ -23,6 +23,8 @@ export const bortleToSqm = (b: number) => [21.88, 21.68, 21.45, 21.05, 20.45, 19
 
 const SIDE = 182
 const tiles = new Map<string, Promise<Uint8Array | null>>()
+/** the same tiles once they have arrived, for drawing */
+const ready = new Map<string, Uint8Array>()
 
 function tile(row: number, col: number): Promise<Uint8Array | null> {
   const key = `${row}-${col}`
@@ -39,20 +41,20 @@ function tile(row: number, col: number): Promise<Uint8Array | null> {
       }
     })()
     tiles.set(key, t)
-    void t.then((v) => v ?? tiles.delete(key))
+    void t.then((v) => (v ? ready.set(key, v) : tiles.delete(key)))
   }
   return t
 }
 
-/** Estimated darkness of the sky overhead, or null off the map (north of 75°, south of 60°) or offline. */
-export async function skyDarknessAt(lat: number, lon: number): Promise<{ sqm: number; bortle: number } | null> {
-  if (!(lat < 75 && lat > -60)) return null
+const cellOf = (lat: number, lon: number) => {
   const y = (75 - lat) * 12 - 0.5
   const x = ((((lon + 180) % 360) + 360) % 360) * 12 - 0.5
   const row = Math.min(8, Math.max(0, Math.floor(y / 180)))
   const col = Math.min(23, Math.max(0, Math.floor(x / 180)))
-  const t = await tile(row, col)
-  if (!t) return null
+  return { x, y, row, col }
+}
+/** Brightness overhead from one tile, mag per square arcsecond. */
+function read(t: Uint8Array, { x, y, row, col }: ReturnType<typeof cellOf>): number {
   // One cell of margin on every side.
   const ty = Math.min(SIDE - 1.001, Math.max(0, y - row * 180 + 1))
   const tx = Math.min(SIDE - 1.001, Math.max(0, x - col * 180 + 1))
@@ -62,6 +64,32 @@ export async function skyDarknessAt(lat: number, lon: number): Promise<{ sqm: nu
   const fy = ty - y0
   const fx = tx - x0
   const glow = (at(y0, x0) * (1 - fx) + at(y0, x0 + 1) * fx) * (1 - fy) + (at(y0 + 1, x0) * (1 - fx) + at(y0 + 1, x0 + 1) * fx) * fy
-  const sqm = Math.round(sqmOf(glow) * 100) / 100
+  return sqmOf(glow)
+}
+const onMap = (lat: number) => lat < 75 && lat > -60
+
+/** Estimated darkness of the sky overhead, or null off the map (north of 75°, south of 60°) or offline. */
+export async function skyDarknessAt(lat: number, lon: number): Promise<{ sqm: number; bortle: number } | null> {
+  if (!onMap(lat)) return null
+  const c = cellOf(lat, lon)
+  const t = await tile(c.row, c.col)
+  if (!t) return null
+  const sqm = Math.round(read(t, c) * 100) / 100
   return { sqm, bortle: sqmToBortle(sqm) }
+}
+
+/** Fetch the part of the map between these corners, for drawing. */
+export async function loadGlow(south: number, north: number, west: number, east: number): Promise<void> {
+  const jobs: Promise<unknown>[] = []
+  const a = cellOf(Math.min(74.9, north), 0).row
+  const b = cellOf(Math.max(-59.9, south), 0).row
+  for (let row = a; row <= b; row++) for (let c = Math.floor((west + 180) / 15); c <= Math.floor((east + 180) / 15); c++) jobs.push(tile(row, ((c % 24) + 24) % 24))
+  await Promise.all(jobs)
+}
+/** Brightness overhead from what has been fetched already, or null. */
+export function glowNow(lat: number, lon: number): number | null {
+  if (!onMap(lat)) return null
+  const c = cellOf(lat, lon)
+  const t = ready.get(`${c.row}-${c.col}`)
+  return t ? read(t, c) : null
 }

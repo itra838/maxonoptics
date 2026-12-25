@@ -6,8 +6,11 @@ import { defaultViewingTime, makeObserver } from '@/lib/astronomy/ephemeris'
 import { tonightNoon, formatDate, formatTime, fromLocalInputValue, isValidTimeZone, toLocalInputValue } from '@/lib/astronomy/time'
 import type { PlannerLocation, PlannerProfile } from '@/lib/astronomy/types'
 import { skyDarknessAt } from '@/lib/sky-planner/sky-glow'
+import { unnamed } from '@/lib/sky-planner/setups'
+import { useFeature } from '@/lib/sky-planner/features'
 import { BrandLockup } from './BrandLockup'
 import { HorizonEditor } from './HorizonEditor'
+import { PlaceMap } from './PlaceMap'
 import { CUSTOM, DEFAULT_DRAFT, draftFromHardware, hardwareFromDraft, type HardwareDraft } from '@/lib/sky-planner/hardware'
 
 interface GeoResult {
@@ -30,7 +33,7 @@ const BORTLE: Record<number, string> = {
   9: 'Inner city',
 }
 
-type Method = 'zip' | 'city' | 'gps'
+type Method = 'zip' | 'city' | 'gps' | 'map'
 
 export function Onboarding({
   initial,
@@ -63,7 +66,7 @@ export function Onboarding({
   return (
     <div className="relative z-10 flex min-h-dvh items-start justify-center px-4 pt-[max(56px,10vh)] pb-10">
       <div className="w-full max-w-[520px]">
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-y-3">
           <BrandLockup size="lg" />
           {onCancel && (
             <button type="button" className="sp-btn sp-btn-ghost sp-btn-sm" onClick={onCancel}>
@@ -144,6 +147,9 @@ function LocationStep({ value, onChange }: { value: PlannerLocation | null; onCh
   const [error, setError] = useState<string | null>(null)
 
   const [drawing, setDrawing] = useState(false)
+  const canDraw = useFeature('my-horizon')
+  /** typing a name for a place that only has coordinates */
+  const [naming, setNaming] = useState(false)
   // How dark the sky is here, from the light pollution map, once a place is chosen.
   useEffect(() => {
     if (!value || value.bortleSource !== 'estimate' || value.sqm != null) return
@@ -168,14 +174,16 @@ function LocationStep({ value, onChange }: { value: PlannerLocation | null; onCh
     setResults([])
     try {
       const res = await fetch(`/api/geocode?${params}`)
-      const j = (await res.json()) as { results?: GeoResult[]; error?: string }
-      if (!res.ok) throw new Error(j.error ?? 'Lookup failed')
+      // A server in trouble may answer with a page instead of data.
+      const j = (await res.json().catch(() => null)) as { results?: GeoResult[]; error?: string } | null
+      if (!j) throw new Error('Lookup failed. Try again.')
+      if (!res.ok) throw new Error(j.error ?? 'Lookup failed. Try again.')
       const list = j.results ?? []
       if (!list.length) setError(method === 'zip' ? 'No match for that ZIP code. Check the digits, or search by city.' : 'No places matched. Try a nearby larger town.')
       else if (list.length === 1) choose(list[0])
       else setResults(list)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lookup failed. Try again.')
+      setError(e instanceof Error && !(e instanceof TypeError) ? e.message : 'Lookup failed. Try again.')
     } finally {
       setBusy(false)
     }
@@ -215,6 +223,7 @@ function LocationStep({ value, onChange }: { value: PlannerLocation | null; onCh
             ['zip', 'US ZIP'],
             ['city', 'City'],
             ['gps', 'My location'],
+            ['map', 'Map'],
           ] as const
         ).map(([m, label]) => (
           <button
@@ -233,7 +242,9 @@ function LocationStep({ value, onChange }: { value: PlannerLocation | null; onCh
         ))}
       </div>
 
-      {method === 'gps' ? (
+      {method === 'map' ? (
+        <PlaceMap value={value} onPick={(p) => void lookup(`lat=${p.lat.toFixed(3)}&lon=${p.lon.toFixed(3)}`)} />
+      ) : method === 'gps' ? (
         <button type="button" className="sp-btn w-full sp-btn-lg" onClick={gps} disabled={busy}>
           {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <LocateFixed className="size-4" aria-hidden />}
           Use this device’s location
@@ -292,7 +303,11 @@ function LocationStep({ value, onChange }: { value: PlannerLocation | null; onCh
           <div className="flex items-start gap-3">
             <MapPin className="mt-0.5 size-4 shrink-0 text-[var(--sp-accent-hi)]" aria-hidden />
             <div className="min-w-0 flex-1">
-              <div className="font-medium sm:truncate">{value.label}</div>
+              {unnamed(value.label) || naming ? (
+                <input key={`${value.lat},${value.lon}`} className="sp-input" aria-label="Name this place" placeholder="Name this place" maxLength={60} defaultValue={unnamed(value.label) ? '' : value.label} onFocus={() => setNaming(true)} onBlur={(e) => { setNaming(false); if (e.target.value.trim()) onChange({ ...value, label: e.target.value.trim() }) }} />
+              ) : (
+                <div className="font-medium sm:truncate">{value.label}</div>
+              )}
               <div className="sp-num mt-0.5 text-[12px] text-[var(--sp-text-3)]">
                 {value.lat.toFixed(3)}°, {value.lon.toFixed(3)}° · {value.timezone}
               </div>
@@ -323,10 +338,10 @@ function LocationStep({ value, onChange }: { value: PlannerLocation | null; onCh
               'A rough guess until the light pollution map loads.'
             )}
           </p>
-          <button type="button" className="sp-btn sp-btn-sm mt-3" onClick={() => setDrawing(true)}>
+          {canDraw && <button type="button" className="sp-btn sp-btn-sm mt-3" onClick={() => setDrawing(true)}>
             <Mountain className="size-3.5" aria-hidden />
             {value.horizon ? 'Change my horizon' : 'Draw my horizon: trees and roofs'}
-          </button>
+          </button>}
         </div>
       )}
       {drawing && value && <HorizonEditor value={value.horizon ?? null} place={value.label} onSave={(h) => onChange({ ...value, horizon: h ?? undefined })} onClose={() => setDrawing(false)} />}

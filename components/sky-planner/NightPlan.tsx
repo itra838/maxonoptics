@@ -15,6 +15,8 @@ import { fmtBytes, fmtDuration, panelCount, filterName, sessionTotals, targetSes
 import { encodePlanLink, MAX_SHOTS, moveTarget, newUid, patchSettings, patchTarget, removeTarget, saveTarget, type NightPlanDoc, type SavedTarget, type Shots } from '@/lib/sky-planner/target-list'
 import { NightChart } from './NightChart'
 import { NightPrint } from './NightPrint'
+import { Projects } from './Projects'
+import { useFeature } from '@/lib/sky-planner/features'
 
 const FILTERS = ['None', 'L', 'R', 'G', 'B', 'Hα', 'OIII', 'SII', 'Dual-band']
 
@@ -100,6 +102,7 @@ export function NightPlan({
   suggestions,
   onAddSuggestions,
   onOpen,
+  onOpenId,
   onClose,
 }: {
   doc: NightPlanDoc
@@ -120,6 +123,8 @@ export function NightPlan({
   suggestions: string[]
   onAddSuggestions: () => void
   onOpen: (t: SavedTarget) => void
+  /** frame a project's target, on the list or not */
+  onOpenId: (id: string) => void
   onClose: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -128,6 +133,9 @@ export function NightPlan({
     if (d && !d.open) d.showModal()
   }, [])
   const { targets, settings } = doc
+  const canTrack = useFeature('projects')
+  const [tab, setTab] = useState<'night' | 'projects'>('night')
+  const projects = canTrack && tab === 'projects' && !incoming
   const plan = useMemo(
     () => planNight(targets.map((t) => ({ uid: t.uid, id: t.id, ra: t.ra, dec: t.dec, wantHours: wantHours(t, settings) })), win, obs, { ...settings, horizon }),
     [targets, settings, win, obs, horizon],
@@ -195,6 +203,12 @@ export function NightPlan({
       </header>
 
       <div className="space-y-5 p-4 sm:p-5">
+        {canTrack && !incoming && (
+          <div className="sp-seg" role="radiogroup" aria-label="Show">
+            <button type="button" role="radio" aria-checked={!projects} onClick={() => setTab('night')}>Tonight</button>
+            <button type="button" role="radio" aria-checked={projects} onClick={() => setTab('projects')}>Projects</button>
+          </div>
+        )}
         {incoming && (
           <section className="rounded-xl border border-[var(--sp-accent)] bg-[var(--sp-accent-soft)] p-3.5" aria-label="Shared list">
             <p className="text-[14px] font-medium">Someone shared {incoming.length === 1 ? 'a target' : `${incoming.length} targets`} with you</p>
@@ -216,7 +230,9 @@ export function NightPlan({
           </section>
         )}
 
-        {targets.length === 0 ? (
+        {projects ? (
+          <Projects targets={targets} today={dateKeyIn(new Date(), tz)} onOpen={onOpenId} />
+        ) : targets.length === 0 ? (
           !incoming && (
             <section className="py-6 text-center">
               <p className="text-[15px] font-medium">Nothing on the list yet</p>
@@ -418,7 +434,7 @@ export function NightPlan({
           )}
         </div>
       </div>
-      {targets.length > 0 && <NightPrint plan={plan} items={ordered} tz={tz} place={place} gear={hardware.label} moonIllum={moonIllum} />}
+      {targets.length > 0 && !projects && <NightPrint plan={plan} items={ordered} tz={tz} place={place} gear={hardware.label} moonIllum={moonIllum} />}
     </dialog>
   )
 }

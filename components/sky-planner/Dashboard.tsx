@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ListChecks, MapPin, Orbit, Pencil, RotateCcw, Search, SlidersHorizontal, Telescope } from 'lucide-react'
+import { ChevronDown, LayoutGrid, ListChecks, MapPin, Orbit, Pencil, RotateCcw, Search, SlidersHorizontal, Telescope } from 'lucide-react'
 import { defaultViewingTime, eqjVector, horToAltAz, makeObserver, rotate } from '@/lib/astronomy/ephemeris'
 import { ASTERISMS, CONSTELLATION_FACTS, starFacts } from '@/lib/astronomy/sky-index'
 import { STARS } from '@/lib/astronomy/star-catalog'
@@ -12,6 +12,8 @@ import type { PlannerProfile, SkyVariables } from '@/lib/astronomy/types'
 import type { SkyConditionsPayload } from '@/lib/astronomy/weather'
 import { buildSkyModel } from '@/lib/sky-planner/sky-model'
 import { BrandLockup } from './BrandLockup'
+import { FeatureMenu } from './FeatureMenu'
+import { useHiddenFeatures } from '@/lib/sky-planner/features'
 import { ConditionsStrip } from './ConditionsStrip'
 import type { SkyInput } from '@/lib/suggest/sky'
 import { GearPanel } from './GearPanel'
@@ -43,11 +45,12 @@ import { loadBorders, type BorderLines } from '@/lib/astronomy/borders'
 import { bortleToSqm, skyDarknessAt } from '@/lib/sky-planner/sky-glow'
 import { mapLayers } from '@/lib/sky-planner/map-layers'
 import { saveProfile } from '@/lib/sky-planner/profile-store'
+import { photoFrame } from '@/lib/sky-planner/photo-frame'
 import { useMedia } from './use-media'
 
 const STEP = 10 * 60000
 
-export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit: () => void }) {
+export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfile; onEdit: () => void; onSwitch: () => void }) {
   const { location, hardware } = profile
   const tz = location.timezone
   const [now] = useState(() => Date.now())
@@ -107,6 +110,9 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   // taps empty sky or opens something else (so "Center in sky" leaves it marked).
   const [markId, setMarkId] = useState<string | null>(null)
   const tourSeen = useTourSeen()
+  const hiddenParts = useHiddenFeatures()
+  const shows = (id: string) => !hiddenParts.has(id)
+  const [featuresOpen, setFeaturesOpen] = useState(false)
   const [tourOpen, setTourOpen] = useState(false)
   const skyRef = useRef<SkyViewHandle>(null)
   const skySection = useRef<HTMLElement>(null)
@@ -194,6 +200,16 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   }, [stored, bodies, model.window, obs, tz, hardware, model.optics])
   const [listOpen, setListOpen] = useState(false)
   const [savedUid, setSavedUid] = useState<string | null>(null)
+  // A photo from Check my photo, framed where it was taken; the address says where.
+  const [photo, setPhoto] = useState<SavedTarget | null>(null)
+  useEffect(() => {
+    const p = photoFrame(window.location.search)
+    if (!p) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
+    setPhoto(p)
+    setPlanId(p.id)
+    window.history.replaceState(null, '', window.location.pathname + window.location.hash)
+  }, [])
   const [incoming, setIncoming] = useState<SavedTarget[] | null>(null)
   useEffect(() => {
     const read = () => {
@@ -206,9 +222,10 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
     window.addEventListener('hashchange', read)
     return () => window.removeEventListener('hashchange', read)
   }, [])
-  const saved = planId ? (list.targets.find((t) => t.uid === savedUid) ?? list.targets.find((t) => t.id === planId) ?? null) : null
+  const saved = planId ? (photo?.id === planId ? photo : null) ?? (list.targets.find((t) => t.uid === savedUid) ?? list.targets.find((t) => t.id === planId) ?? null) : null
   const planTarget = useMemo(() => (planId && isBodyId(planId) ? bodySubject(planId, bodies?.bodies, model.window, obs, formatDate(model.window.darkStart, tz)) : saved ? subjectOf(saved, model.targets) : planId ? planSubject(planId, model.targets) : null), [saved, planId, model.targets, model.window, bodies, obs, tz])
   const frame = (id: string | null, uid: string | null = null) => {
+    setPhoto(null)
     setSavedUid(uid)
     setPlanId(id)
   }
@@ -400,7 +417,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
         <h1 className="flex h-8 items-center pr-1">
           <BrandLockup />
         </h1>
-        <div className="flex min-w-[200px] flex-1 items-center gap-2 text-[13px] text-[var(--sp-text-2)]">
+        <button type="button" onClick={onSwitch} data-tour="setups" title="My gear and places" className="group flex min-h-8 min-w-[200px] flex-1 items-center gap-2 text-left text-[13px] text-[var(--sp-text-2)] hover:text-[var(--sp-text)] pointer-coarse:min-h-11">
           <MapPin className="size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 sm:truncate">{location.label}</span>
           <span className="text-[var(--sp-text-3)]" aria-hidden>
@@ -408,12 +425,14 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           </span>
           <span className="sp-num shrink-0">Bortle {location.bortle}</span>
           <span className="hidden truncate text-[var(--sp-text-3)] md:inline">· {hardware.label}</span>
-        </div>
-        <div className="flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-x-2">
-          <button type="button" className="sp-btn" onClick={() => setListOpen(true)} data-tour="list">
+          <ChevronDown className="size-3.5 shrink-0" aria-hidden />
+          <span className="sr-only">Switch gear or place</span>
+        </button>
+        <div className="flex max-w-full flex-wrap items-center gap-x-1 gap-y-2 min-[380px]:gap-x-1.5 sm:gap-x-2">
+          {shows('my-list') && <button type="button" className="sp-btn" onClick={() => setListOpen(true)} data-tour="list">
             <ListChecks className="size-3.5" aria-hidden />
             My list{list.targets.length ? <span className="sp-num"> {list.targets.length}</span> : null}
-          </button>
+          </button>}
           {telescopeTabs.length > 0 && (
             <button type="button" className="sp-btn" onClick={() => setSheet('telescope')} data-tour="telescope">
               <Telescope className="size-3.5" aria-hidden />
@@ -421,18 +440,22 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
             </button>
           )}
           {solarTabs.length > 0 && (
-            <button type="button" className="sp-btn" onClick={() => setSheet('solar')} data-tour="solar">
+            <button type="button" className="sp-btn max-sm:order-1" onClick={() => setSheet('solar')} data-tour="solar">
               <Orbit className="size-3.5" aria-hidden />
-              {solarTabs.length > 1 ? 'Sun, comets, satellites' : solarTabs[0].label}
+              {solarTabs.length > 1 ? <span>Sun, comets<span className="max-sm:sr-only">, satellites</span></span> : solarTabs[0].label}
             </button>
           )}
           <button type="button" className="sp-btn" onClick={() => setTourOpen(true)} data-tour="replay" aria-label="Replay guide">
             <RotateCcw className="size-3.5" aria-hidden />
-            <span><span className="max-sm:hidden">Replay guide</span><span className="sm:hidden">Guide</span></span>
+            <span className="max-sm:hidden">Replay guide</span>
           </button>
-          <button type="button" className="sp-btn" onClick={onEdit} data-tour="edit">
+          <button type="button" className="sp-btn max-sm:order-1" onClick={onEdit} data-tour="edit">
             <Pencil className="size-3.5" aria-hidden />
             Edit setup
+          </button>
+          <button type="button" className="sp-btn max-sm:order-1" onClick={() => setFeaturesOpen(true)} data-tour="features" aria-label={hiddenParts.size ? 'Show or hide parts, some are hidden' : 'Show or hide parts'} title="Show or hide parts" style={hiddenParts.size ? { borderColor: 'var(--sp-accent)' } : undefined}>
+            <LayoutGrid className="size-3.5" aria-hidden />
+            <span className="max-sm:hidden">Show or hide</span>
           </button>
         </div>
       </header>
@@ -449,6 +472,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
         forecastCovered={model.forecastCovered}
         viewingTime={viewingTime}
         onPickHour={(t) => setTime(t.getTime())}
+        showHours={shows('conditions')}
       />
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -465,11 +489,11 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
                   <Search className="size-3.5" aria-hidden />
                   <span className="hidden sm:inline">Search</span>
                 </button>
-                <LayersMenu hasHorizon={!!location.horizon} onHorizon={() => setHorizonOpen(true)} />
-                <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-label="Sky simulator" aria-expanded={drawer} aria-controls="sp-variables" data-tour="simulator" onClick={() => setDrawer((d) => !d)} style={Object.keys(overrides).length ? { borderColor: 'var(--sp-accent)' } : undefined}>
+                {shows('layers') && <LayersMenu hasHorizon={!!location.horizon} onHorizon={shows('my-horizon') ? () => setHorizonOpen(true) : null} />}
+                {shows('simulator') && <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-label="Sky simulator" aria-expanded={drawer} aria-controls="sp-variables" data-tour="simulator" onClick={() => setDrawer((d) => !d)} style={Object.keys(overrides).length ? { borderColor: 'var(--sp-accent)' } : undefined}>
                   <SlidersHorizontal className="size-3.5" aria-hidden />
                   <span className="hidden sm:inline">Sky simulator</span>
-                </button>
+                </button>}
               </div>
             </div>
             <div className="absolute inset-x-3 bottom-10 sm:right-auto sm:w-[min(440px,60%)]">
@@ -502,17 +526,18 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
               onClose={() => setDrawer(false)}
             />
           </section>
-          {desktop && <GearPanel input={gear} />}
+          {desktop && shows('help') && <GearPanel input={gear} />}
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:max-h-[calc(100dvh-170px)]">
+        <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:not-has-[#sp-more-filters]:max-h-[calc(100dvh-170px)]">
           <TargetDetail target={selected} optics={model.optics} hardware={hardware} tz={tz} onCenter={() => {
               if (!selected) return
               skyRef.current?.lookAt(selected.altNow, selected.azNow, fovFor(selected))
               showSky()
-            }} onAbout={() => selected && setSheetId(selected.id)} onPlan={() => selected && frame(selected.id)} listed={!!selected && isListed(selected.id)} onList={() => selected && toList(selected.id)} />
-          {!desktop && <GearPanel input={gear} />}
-          <div className="flex max-h-[520px] min-h-0 flex-1 flex-col lg:max-h-none">
+            }} onAbout={() => selected && setSheetId(selected.id)} onPlan={() => selected && frame(selected.id)} listed={!!selected && isListed(selected.id)} onList={shows('my-list') ? () => selected && toList(selected.id) : undefined} />
+          {!desktop && shows('help') && <GearPanel input={gear} />}
+          {/* With its filters open the panel grows, so the results stay in view below them. */}
+          <div className="flex max-h-[520px] min-h-0 flex-1 flex-col has-[#sp-more-filters]:max-h-none has-[#sp-more-filters]:flex-none lg:max-h-none">
             <TargetsPanel targets={model.targets} selectedId={effectiveId} tz={tz} ctx={visCtx} onSelect={pick} onOpen={(t) => setSheetId(t.id)} />
           </div>
         </div>
@@ -547,6 +572,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           suggestions={starters.map((t) => t.name)}
           onAddSuggestions={() => starters.forEach((t) => !isListed(t.id) && toList(t.id))}
           onOpen={(t) => frame(t.id, t.uid)}
+          onOpenId={(id) => frame(id)}
           onClose={() => setListOpen(false)}
         />
       )}
@@ -554,6 +580,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
         <TargetPlanner
           key={`plan:${savedUid ?? planTarget.id}`}
           saved={saved}
+          fresh={!!saved && saved === photo}
           subject={planTarget}
           optics={model.optics}
           hardware={hardware}
@@ -567,6 +594,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           horizon={location.horizon}
           onClose={() => frame(null)}
           onFrame={frame}
+          gear={gear}
         />
       )}
       {sheetTarget && (
@@ -581,7 +609,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           }}
           onPlan={() => frame(sheetTarget.id)}
           listed={isListed(sheetTarget.id)}
-          onList={() => toList(sheetTarget.id)}
+          onList={shows('my-list') ? () => toList(sheetTarget.id) : undefined}
         />
       )}
       {infoId && (
@@ -614,10 +642,11 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           onClose={() => setSheet(null)}
         />
       )}
+      {featuresOpen && <FeatureMenu onClose={() => setFeaturesOpen(false)} />}
       {searchOpen && <SkySearch targets={model.targets} eqjToHor={model.scene.eqjToHor} onGo={goTo} onClose={() => setSearchOpen(false)} />}
       {(tourOpen || tourSeen === false) && <Tour focus={tourFocus} sky={tourSky} onDone={() => setTourOpen(false)} />}
       <p className="text-center text-[11px] text-[var(--sp-text-3)]">
-        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars, constellations and borders: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · More nebulae: Sharpless 1959, Barnard 1927, Lynds 1962 and van den Bergh 1966, via <a href="https://vizier.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">VizieR</a> (CDS) · Moon and planet photos: <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA</a>, credited on each card · Object photos when zoomed in, brighter than the eye sees them: Digitized Sky Survey (STScI/NASA, from Palomar and UK Schmidt Telescope plates, colored by CDS, <a href="https://archive.stsci.edu/dss/copyright.html" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-NC-SA 4.0</a>) and Pan-STARRS1 (STScI/MAST), via <a href="https://aladin.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CDS, Strasbourg</a> · Faint stars: Tycho-2 (ESA), compiled by Big Sky · Comets and asteroids: <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA/JPL Small-Body Database</a> · Satellite orbits: <a href="https://celestrak.org/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CelesTrak</a>, computed with satellite.js (MIT) · Ephemeris computed in your browser · Light pollution, an estimate you can adjust: <a href="https://doi.org/10.5281/zenodo.23757708" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">Hotham 2026</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY 4.0</a>), rescaled to match Globe at Night readings
+        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars, constellations and borders: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · More nebulae: Sharpless 1959, Barnard 1927, Lynds 1962 and van den Bergh 1966, via <a href="https://vizier.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">VizieR</a> (CDS) · Moon and planet photos: <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA</a>, credited on each card · Object photos when zoomed in, brighter than the eye sees them: Digitized Sky Survey (STScI/NASA, from Palomar and UK Schmidt Telescope plates, colored by CDS, <a href="https://archive.stsci.edu/dss/copyright.html" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-NC-SA 4.0</a>) and Pan-STARRS1 (STScI/MAST), via <a href="https://aladin.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CDS, Strasbourg</a> · Faint stars: Tycho-2 (ESA), compiled by Big Sky · Comets and asteroids: <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA/JPL Small-Body Database</a> · Satellite orbits: <a href="https://celestrak.org/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CelesTrak</a>, computed with satellite.js (MIT) · Ephemeris computed in your browser · Light pollution, an estimate you can adjust: <a href="https://doi.org/10.5281/zenodo.23757708" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">Hotham 2026</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY 4.0</a>), rescaled to match Globe at Night readings · Place map: Natural Earth and US Census Bureau (public domain)
       </p>
     </div>
   )

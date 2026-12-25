@@ -117,7 +117,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
       anchor: 'list',
       parts: ['my-list'],
       title: 'Plan the whole night',
-      body: 'Add targets to My list and it works out when to shoot each one, in the best order, with the meridian flip and room for your photos, darks and flats. Then send it to N.I.N.A., ASIAIR or SharpCap, print it, put it in your calendar or share a link.',
+      body: 'Add targets to My list and it works out when to shoot each one, in the best order, with the meridian flip and room for your photos, darks and flats. Then send it to N.I.N.A., ASIAIR or SharpCap, print it, put it in your calendar or share a link. Projects count your hours per filter over several nights.',
     },
     {
       anchor: 'time',
@@ -147,9 +147,11 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
       title: 'What to look at',
       body: '“Tonight’s best” ranks the showpieces for your sky and gear. “All targets” lists about 15,000 objects, with why each isn’t visible now and when it will be. Pick a constellation, a sort order, or more filters: catalogue, size, hours up, distance from the Moon, and what fits your frame.' + (oneColumn ? ' Tap one to open its card.' : ''),
     },
-    { anchor: 'simulator', title: 'Try a different sky', body: 'See what a darker site, a full Moon or a clear night would change.' },
-    { anchor: 'gear', title: 'What would help tonight', body: 'If something would improve this target with your setup, it shows here with the reason and what to try first for free. When nothing would, it says so. Hide any you don’t need.' },
-    { anchor: 'edit', title: 'Make it yours', body: 'Change your location, time or equipment here.' },
+    { anchor: 'simulator', parts: ['simulator'], title: 'Try a different sky', body: 'See what a darker site, a full Moon or a clear night would change.' },
+    { anchor: 'gear', parts: ['help'], title: 'What would help tonight', body: 'If something would improve this target with your setup, it shows here with the reason and what to try first for free. When nothing would, it says so. Hide any you don’t need.' },
+    { anchor: 'setups', title: 'Your gear and places', body: 'Keep several telescopes and observing places and switch with one tap. A backup file moves everything to another device.' },
+    { anchor: 'edit', title: 'Make it yours', body: 'Change your location, time or equipment here. You can also pick your place on a map of light pollution.' },
+    { anchor: 'features', title: 'Keep only what you use', body: 'Hide the parts you don’t need, or pick Just the basics. Everything can come back here.' },
     { anchor: 'replay', title: 'Replay any time', body: 'Open this guide again whenever you like with Replay guide.' },
   ]
   return steps.filter((x): x is Step => !!x && !(x.parts?.length && x.parts.every((p) => hidden.has(p))))

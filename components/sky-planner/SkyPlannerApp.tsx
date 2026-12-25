@@ -1,10 +1,13 @@
 'use client'
 import { useState } from 'react'
 import { saveProfile, useProfile } from '@/lib/sky-planner/profile-store'
+import { rememberProfile } from '@/lib/sky-planner/setups'
+import type { PlannerProfile } from '@/lib/astronomy/types'
 import { Dashboard } from './Dashboard'
 import { Onboarding } from './Onboarding'
 import { FormationBackdrop } from './FormationBackdrop'
 import { GearCheck } from './GearCheck'
+import { SetupMenu } from './SetupMenu'
 
 /** `about` says what the tool does, for first-time visitors and for search engines, which arrive with no setup saved. */
 export function SkyPlannerApp({ about }: { about: string }) {
@@ -13,6 +16,17 @@ export function SkyPlannerApp({ about }: { about: string }) {
   // Returning visitors confirm their gear on every visit (owner request), so tonight's advice
   // never silently uses a setup they no longer have.
   const [gearConfirmed, setGearConfirmed] = useState(false)
+
+  const [menu, setMenu] = useState(false)
+  // Every telescope and place that was in use stays in the list, with its latest changes.
+  const change = (p: PlannerProfile) => {
+    if (profile) rememberProfile(profile)
+    saveProfile(rememberProfile(p))
+  }
+  const openMenu = () => {
+    if (profile) rememberProfile(profile)
+    setMenu(true)
+  }
 
   const showOnboarding = profile === null || editing !== false
   const askGear = !!profile && !showOnboarding && !gearConfirmed
@@ -27,6 +41,7 @@ export function SkyPlannerApp({ about }: { about: string }) {
         <GearCheck
           profile={profile!}
           onSame={() => setGearConfirmed(true)}
+          onSwitch={openMenu}
           onChange={() => setEditing(2)}
         />
       ) : showOnboarding ? (
@@ -37,15 +52,27 @@ export function SkyPlannerApp({ about }: { about: string }) {
           initialStep={editing === false ? 0 : editing}
           onCancel={profile ? () => setEditing(false) : undefined}
           onDone={(p) => {
-            saveProfile(p)
+            change(p)
             setGearConfirmed(true)
             setEditing(false)
           }}
         />
       ) : (
         <div className="sp-fade-in">
-          <Dashboard profile={profile} onEdit={() => setEditing(0)} />
+          <Dashboard profile={profile} onEdit={() => setEditing(0)} onSwitch={openMenu} />
         </div>
+      )}
+      {menu && profile && (
+        <SetupMenu
+          profile={profile}
+          onUse={(p) => change({ ...profile, ...p })}
+          onRename={(p) => saveProfile({ ...profile, ...p })}
+          onAdd={(step) => {
+            setMenu(false)
+            setEditing(step)
+          }}
+          onClose={() => setMenu(false)}
+        />
       )}
     </div>
   )
