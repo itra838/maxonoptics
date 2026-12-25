@@ -6,7 +6,7 @@ import { Body, Equator, Illumination, type Observer } from 'astronomy-engine'
 import { bodyAltAz, eqjToHorMatrix, fixedAltAz } from './ephemeris'
 import type { OpticsReadout } from './optics'
 import type { Hardware, TargetType } from './types'
-import type { AltitudeFn } from './visibility'
+import type { AltitudeFn, ClearFn } from './visibility'
 
 const D = Math.PI / 180
 
@@ -25,7 +25,7 @@ export interface NightSummary {
  * Summarise the next `nights` nights from `firstNoon` (a local noon), sampling every 15 minutes.
  * The Moon counts as no trouble when it is below the horizon or less than 10% lit.
  */
-export function upcomingNights(alt: AltitudeFn, obs: Observer, firstNoon: Date, nights = 30, minAlt = 30): NightSummary[] {
+export function upcomingNights(alt: AltitudeFn, obs: Observer, firstNoon: Date, nights = 30, minAlt = 30, clear?: ClearFn): NightSummary[] {
   const out: NightSummary[] = []
   const step = 15 * 60000
   for (let n = 0; n < nights; n++) {
@@ -36,7 +36,7 @@ export function upcomingNights(alt: AltitudeFn, obs: Observer, firstNoon: Date, 
     for (let t = noon.getTime() + 4 * 3600000; t < noon.getTime() + 20 * 3600000; t += step) {
       const d = new Date(t)
       if (bodyAltAz('Sun', d, obs).alt > -18) continue
-      if (alt(d) < minAlt) continue
+      if (alt(d) < minAlt || (clear && !clear(d))) continue
       dark += 0.25
       if (illum < 0.1 || bodyAltAz('Moon', d, obs).alt < 0) free += 0.25
     }

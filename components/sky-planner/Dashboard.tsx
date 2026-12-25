@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Layers, ListChecks, MapPin, Orbit, Pencil, RotateCcw, Search, SlidersHorizontal, Telescope } from 'lucide-react'
+import { ListChecks, MapPin, Orbit, Pencil, RotateCcw, Search, SlidersHorizontal, Telescope } from 'lucide-react'
 import { defaultViewingTime, eqjVector, horToAltAz, makeObserver, rotate } from '@/lib/astronomy/ephemeris'
 import { ASTERISMS, CONSTELLATION_FACTS, starFacts } from '@/lib/astronomy/sky-index'
 import { STARS } from '@/lib/astronomy/star-catalog'
@@ -20,7 +20,7 @@ import { SkyInfoSheet, type SkyInfoContext } from './SkyInfoSheet'
 import { SkySearch } from './SkySearch'
 import { TargetPlanner } from './TargetPlanner'
 import { NightPlan } from './NightPlan'
-import { frameOptions } from '@/lib/astronomy/framing'
+import { CROPS, frameOptions, withBarlow, withScope } from '@/lib/astronomy/framing'
 import { quickTarget, refit, subjectOf } from '@/lib/sky-planner/saved-subject'
 import { decodePlanLink, saveTarget, useNightPlan, type SavedTarget } from '@/lib/sky-planner/target-list'
 import { useVisibleTabs } from '@/lib/sky-planner/features'
@@ -37,6 +37,12 @@ import { TargetDetail } from './TargetDetail'
 import { TELESCOPE_TABS, TelescopeSheet } from './TelescopeSheet'
 import { TargetsPanel } from './TargetsPanel'
 import { VariablesDrawer } from './VariablesDrawer'
+import { LayersMenu } from './LayersMenu'
+import { HorizonEditor } from './HorizonEditor'
+import { loadBorders, type BorderLines } from '@/lib/astronomy/borders'
+import { bortleToSqm, skyDarknessAt } from '@/lib/sky-planner/sky-glow'
+import { mapLayers } from '@/lib/sky-planner/map-layers'
+import { saveProfile } from '@/lib/sky-planner/profile-store'
 import { useMedia } from './use-media'
 
 const STEP = 10 * 60000
@@ -70,7 +76,25 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
 
   const [overrides, setOverrides] = useState<Partial<SkyVariables>>({})
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [figures, setFigures] = useState(true)
+  const layers = mapLayers.use()
+  const figures = layers.figures
+  const [borders, setBorders] = useState<BorderLines | null>(null)
+  useEffect(() => {
+    if (layers.borders && !borders) void loadBorders().then(setBorders)
+  }, [layers.borders, borders])
+  const [horizonOpen, setHorizonOpen] = useState(false)
+  // Setups saved before the light pollution map came, or while it could not be read, get its estimate
+  // now. A sky the visitor chose themselves stays as it is.
+  useEffect(() => {
+    if (location.bortleSource !== 'estimate' || location.sqm != null) return
+    let stale = false
+    void skyDarknessAt(location.lat, location.lon).then((d) => {
+      if (d && !stale) saveProfile({ ...profile, location: { ...location, ...d } })
+    })
+    return () => {
+      stale = true
+    }
+  }, [profile, location])
   const [drawer, setDrawer] = useState(false)
   const [sheetId, setSheetId] = useState<string | null>(null)
   // Star ("star:<HIP>"), constellation ("con:Ori") or star pattern ("ast:<id>") card
@@ -133,8 +157,8 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
     return f ? { lines: [], point: [f.star.ra, f.star.dec] as const, name: f.display } : null
   }, [markId])
   const scene = useMemo(
-    () => ({ ...model.scene, selectedId: selectedId ? model.scene.selectedId : effectiveId, highlight }),
-    [model.scene, selectedId, effectiveId, highlight],
+    () => ({ ...model.scene, selectedId: selectedId ? model.scene.selectedId : effectiveId, highlight, layers, borders: layers.borders ? borders : null, horizon: layers.horizon ? location.horizon : null }),
+    [model.scene, selectedId, effectiveId, highlight, layers, borders, location.horizon],
   )
 
   const visCtx = useMemo<VisibilityContext>(
@@ -160,7 +184,12 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   const bodies = useSmallBodies((planId != null && isBodyId(planId)) || stored.targets.some((t) => isBodyId(t.id)))
   const obs = useMemo(() => makeObserver(location.lat, location.lon), [location.lat, location.lon])
   const list = useMemo(() => {
-    const options = frameOptions(hardware, model.optics)
+    const plain = frameOptions(hardware, model.optics)
+    const options = (barlow = 1, crop = -1) => {
+      if (barlow === 1 && !CROPS[crop]) return plain
+      const x = withBarlow(hardware, model.optics, barlow, CROPS[crop] ?? null)
+      return withScope(plain, x.hardware, x.optics)
+    }
     return { ...stored, targets: placeForNight(stored.targets, bodies?.bodies, model.window, obs, formatDate(model.window.darkStart, tz)).map((t) => refit(t, options)) }
   }, [stored, bodies, model.window, obs, tz, hardware, model.optics])
   const [listOpen, setListOpen] = useState(false)
@@ -244,8 +273,8 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
   }
   const sheetTarget = sheetId ? (model.targets.find((t) => t.id === sheetId) ?? null) : null
   const infoCtx = useMemo<SkyInfoContext>(
-    () => ({ obs, window: model.window, tz, latitude: location.lat, viewingTime, hardware, optics: model.optics }),
-    [obs, model.window, tz, location.lat, viewingTime, hardware, model.optics],
+    () => ({ obs, window: model.window, tz, latitude: location.lat, viewingTime, hardware, optics: model.optics, horizon: location.horizon }),
+    [obs, model.window, tz, location.lat, viewingTime, hardware, model.optics, location.horizon],
   )
   /** Open the right card for any id: catalogue targets get the object card, the rest the sky card. */
   const openAny = (id: string) => {
@@ -436,10 +465,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
                   <Search className="size-3.5" aria-hidden />
                   <span className="hidden sm:inline">Search</span>
                 </button>
-                <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-pressed={figures} onClick={() => setFigures((f) => !f)} aria-label="Constellations and star names">
-                  <Layers className="size-3.5" aria-hidden />
-                  <span className="hidden sm:inline">Constellations</span>
-                </button>
+                <LayersMenu hasHorizon={!!location.horizon} onHorizon={() => setHorizonOpen(true)} />
                 <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-label="Sky simulator" aria-expanded={drawer} aria-controls="sp-variables" data-tour="simulator" onClick={() => setDrawer((d) => !d)} style={Object.keys(overrides).length ? { borderColor: 'var(--sp-accent)' } : undefined}>
                   <SlidersHorizontal className="size-3.5" aria-hidden />
                   <span className="hidden sm:inline">Sky simulator</span>
@@ -491,6 +517,17 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           </div>
         </div>
       </div>
+      {horizonOpen && (
+        <HorizonEditor
+          value={location.horizon ?? null}
+          place={location.label}
+          onSave={(h) => {
+            saveProfile({ ...profile, location: { ...location, horizon: h ?? undefined } })
+            if (h && !layers.horizon) mapLayers.set({ ...layers, horizon: true })
+          }}
+          onClose={() => setHorizonOpen(false)}
+        />
+      )}
       {listOpen && (
         <NightPlan
           doc={list}
@@ -506,6 +543,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           hardware={hardware}
           moonIllum={model.moon.illumination}
           lowC={lowC}
+          horizon={location.horizon}
           suggestions={starters.map((t) => t.name)}
           onAddSuggestions={() => starters.forEach((t) => !isListed(t.id) && toList(t.id))}
           onOpen={(t) => frame(t.id, t.uid)}
@@ -524,6 +562,9 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           viewingTime={viewingTime}
           tz={tz}
           bortle={model.effectiveBortle}
+          // The map's reading, unless the visitor set the sky themselves or tries another one.
+          sqm={overrides.lightPollutionLevel == null && location.sqm != null ? location.sqm : bortleToSqm(model.effectiveBortle)}
+          horizon={location.horizon}
           onClose={() => frame(null)}
           onFrame={frame}
         />
@@ -557,11 +598,12 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
           onClose={() => setInfoId((cur) => (cur === infoId ? null : cur))}
         />
       )}
-      {sheet === 'telescope' && <TelescopeSheet target={selected} obs={obs} viewingTime={viewingTime} tz={tz} hardware={hardware} list={list} bodies={bodies?.bodies} onShow={showPoint} onClose={() => setSheet(null)} />}
+      {sheet === 'telescope' && <TelescopeSheet target={selected} obs={obs} horizon={location.horizon} viewingTime={viewingTime} tz={tz} hardware={hardware} list={list} bodies={bodies?.bodies} onShow={showPoint} onClose={() => setSheet(null)} />}
       {sheet === 'solar' && (
         <SolarSystemSheet
           target={selected}
           obs={obs}
+          horizon={location.horizon}
           window={model.window}
           viewingTime={viewingTime}
           optics={model.optics}
@@ -575,7 +617,7 @@ export function Dashboard({ profile, onEdit }: { profile: PlannerProfile; onEdit
       {searchOpen && <SkySearch targets={model.targets} eqjToHor={model.scene.eqjToHor} onGo={goTo} onClose={() => setSearchOpen(false)} />}
       {(tourOpen || tourSeen === false) && <Tour focus={tourFocus} sky={tourSky} onDone={() => setTourOpen(false)} />}
       <p className="text-center text-[11px] text-[var(--sp-text-3)]">
-        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars and constellations: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · Moon and planet photos: <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA</a>, credited on each card · Object photos when zoomed in, brighter than the eye sees them: Digitized Sky Survey (STScI/NASA, from Palomar and UK Schmidt Telescope plates, colored by CDS, <a href="https://archive.stsci.edu/dss/copyright.html" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-NC-SA 4.0</a>) and Pan-STARRS1 (STScI/MAST), via <a href="https://aladin.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CDS, Strasbourg</a> · Faint stars: Tycho-2 (ESA), compiled by Big Sky · Comets and asteroids: <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA/JPL Small-Body Database</a> · Satellite orbits: <a href="https://celestrak.org/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CelesTrak</a>, computed with satellite.js (MIT) · Ephemeris computed in your browser · Light pollution is an estimate you can adjust
+        Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars, constellations and borders: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · More nebulae: Sharpless 1959, Barnard 1927, Lynds 1962 and van den Bergh 1966, via <a href="https://vizier.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">VizieR</a> (CDS) · Moon and planet photos: <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA</a>, credited on each card · Object photos when zoomed in, brighter than the eye sees them: Digitized Sky Survey (STScI/NASA, from Palomar and UK Schmidt Telescope plates, colored by CDS, <a href="https://archive.stsci.edu/dss/copyright.html" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-NC-SA 4.0</a>) and Pan-STARRS1 (STScI/MAST), via <a href="https://aladin.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CDS, Strasbourg</a> · Faint stars: Tycho-2 (ESA), compiled by Big Sky · Comets and asteroids: <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA/JPL Small-Body Database</a> · Satellite orbits: <a href="https://celestrak.org/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CelesTrak</a>, computed with satellite.js (MIT) · Ephemeris computed in your browser · Light pollution, an estimate you can adjust: <a href="https://doi.org/10.5281/zenodo.23757708" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">Hotham 2026</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY 4.0</a>), rescaled to match Globe at Night readings
       </p>
     </div>
   )

@@ -2,6 +2,7 @@
 // the position is worked out again from the orbit for whichever night is being planned.
 import type { Observer } from 'astronomy-engine'
 import { eqjToHorMatrix, fixedAltAz, type NightWindow } from './ephemeris'
+import { horizonAltitude, type Horizon } from './horizon'
 import type { PlanSubject } from './plan-subject'
 import { motion, smallBodyAt, type SmallBody, type SmallBodyNow } from './small-bodies'
 
@@ -11,7 +12,7 @@ export const isBodyId = (id: string) => /^(comet|asteroid):/.test(id)
 
 export interface TonightBody extends SmallBodyNow {
   body: SmallBody
-  /** highest while dark */
+  /** highest while dark and clear of the visitor's own horizon; -90 when it never is */
   maxAlt: number
   bestTime: Date
   az: number
@@ -19,8 +20,8 @@ export interface TonightBody extends SmallBodyNow {
   speed: number
 }
 
-/** Where each one is at its best tonight. Those that never rise in the dark come last. */
-export function bodiesTonight(bodies: readonly SmallBody[], w: NightWindow, obs: Observer): TonightBody[] {
+/** Where each one is at its best tonight. */
+export function bodiesTonight(bodies: readonly SmallBody[], w: NightWindow, obs: Observer, horizon?: Horizon | null): TonightBody[] {
   const mid = new Date((w.darkStart.getTime() + w.darkEnd.getTime()) / 2)
   const times: Date[] = []
   for (let t = w.darkStart.getTime(); t <= w.darkEnd.getTime(); t += 15 * 60000) times.push(new Date(t))
@@ -31,7 +32,7 @@ export function bodiesTonight(bodies: readonly SmallBody[], w: NightWindow, obs:
     let top = { alt: -90, az: 0 }
     mats.forEach((mat, i) => {
       const h = fixedAltAz(m.ra, m.dec, mat)
-      if (h.alt > top.alt) {
+      if (h.alt > top.alt && (!horizon || h.alt > horizonAltitude(horizon, h.az))) {
         top = h
         k = i
       }

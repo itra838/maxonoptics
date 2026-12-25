@@ -132,7 +132,7 @@ export const MENU: Record<string, { title: string; links: MenuLink[] }[]> = {
 }
 
 export const TOOLS = [
-  { id: 'sky', href: '/tools/sky-planner', title: 'Sky Explorer', line: 'See what is up tonight, from planets to 12,000+ deep-sky objects, and frame it for your gear.' },
+  { id: 'sky', href: '/tools/sky-planner', title: 'Sky Explorer', line: 'See what is up tonight, from planets to nearly 15,000 deep-sky objects, and frame it for your gear.' },
   { id: 'backfocus', href: '/tools/backfocus', title: 'Backfocus calculator', line: 'Build the train between telescope and sensor to the millimeter.' },
   { id: 'power', href: '/tools/power-check', title: '12V power check', line: 'Find out what a battery label really holds, and how long it lasts in the cold.' },
   { id: 'weather', href: '/tools/weather-scorecard', title: 'Weather scorecard', line: 'Learn whether the cloud forecast runs too gloomy or too hopeful where you observe.' },

@@ -76,7 +76,8 @@ export function bayerSpelled(b: string): string | null {
 export const CONSTELLATION_FACTS: ReadonlyMap<string, ConstellationFacts> = new Map(
   CONSTELLATIONS.filter((c) => raw.constellations[c.id]).map((c) => {
     const f = raw.constellations[c.id]
-    return [c.id, { id: c.id, name: c.name, genitive: f.gen, area: f.area, areaRank: f.areaRank, lines: c.lines, label: c.label }]
+    // Serpens is one constellation in two parts; the figures name only one of them.
+    return [c.id, { id: c.id, name: c.id === 'Ser' ? 'Serpens' : c.name, genitive: f.gen, area: f.area, areaRank: f.areaRank, lines: c.lines, label: c.label }]
   }),
 )
 

@@ -87,10 +87,11 @@ export function buildSkyModel(args: {
     variables,
     hardware: profile.hardware,
     optics,
+    horizon: profile.location.horizon,
   }
   // Scored once per sky state, not on every click, so the lists keep their identity (and their
   // memoised work) while the user selects things.
-  const targets = scoreAll(args.extraDeepSky ?? NONE, scoring, JSON.stringify([lat, lon, timezone, t, variables, profile.hardware, scoring.moon]))
+  const targets = scoreAll(args.extraDeepSky ?? NONE, scoring, JSON.stringify([lat, lon, timezone, t, variables, profile.hardware, scoring.moon, profile.location.horizon]))
 
   // Hourly strip across the dark window (plus an hour either side).
   const hours: HourCell[] = []

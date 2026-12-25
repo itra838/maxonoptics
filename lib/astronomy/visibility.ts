@@ -10,6 +10,7 @@ import {
   sunAltitude,
   type NightWindow,
 } from "./ephemeris";
+import { horizonAltitude, type Horizon } from "./horizon";
 import { zonedToUtc } from "./time";
 
 export type AltitudeFn = (date: Date) => number;
@@ -26,10 +27,29 @@ export function altitudeFnFor(
   return (d) => fixedAltAz(ra, dec, eqjToHorMatrix(d, obs)).alt;
 }
 
+/** True while a target clears the visitor's own horizon; undefined when none is set (nothing to check). */
+export type ClearFn = (date: Date) => boolean;
+export function clearFnFor(
+  target: { id: string; ra?: number | null; dec?: number | null },
+  obs: Observer,
+  horizon: Horizon | null | undefined,
+): ClearFn | undefined {
+  if (!horizon?.length) return undefined;
+  const solar = SOLAR_SYSTEM.find((s) => s.id === target.id);
+  const { ra, dec } = target;
+  if (!solar && (ra == null || dec == null)) return undefined;
+  return (d) => {
+    const p = solar ? bodyAltAz(solar.body, d, obs) : fixedAltAz(ra!, dec!, eqjToHorMatrix(d, obs));
+    return p.alt >= horizonAltitude(horizon, p.az);
+  };
+}
+
 export interface CurvePoint {
   t: Date;
   alt: number;
   sunAlt: number;
+  /** hidden behind the visitor's own horizon */
+  hidden?: boolean;
 }
 
 export interface NightCurve {
@@ -50,6 +70,7 @@ export function nightCurve(
   obs: Observer,
   minAlt = 30,
   stepMin = 10,
+  clear?: ClearFn,
 ): NightCurve {
   const start = new Date(
     (
@@ -64,7 +85,8 @@ export function nightCurve(
   const points: CurvePoint[] = [];
   for (let t = start.getTime(); t <= end.getTime(); t += stepMin * 60000) {
     const d = new Date(t);
-    points.push({ t: d, alt: alt(d), sunAlt: sunAltitude(d, obs) });
+    const a = alt(d);
+    points.push({ t: d, alt: a, sunAlt: sunAltitude(d, obs), ...(clear && a > 0 && !clear(d) ? { hidden: true } : {}) });
   }
   let peak = points[0];
   for (const p of points) if (p.alt > peak.alt) peak = p;
@@ -72,7 +94,7 @@ export function nightCurve(
   const windows: { from: Date; to: Date }[] = [];
   let open: Date | null = null;
   for (const p of points) {
-    const ok = p.alt >= minAlt && p.sunAlt <= -18;
+    const ok = p.alt >= minAlt && p.sunAlt <= -18 && !p.hidden;
     if (ok && !open) open = p.t;
     if (!ok && open) {
       windows.push({ from: open, to: p.t });
@@ -98,6 +120,7 @@ export function bestMonths(
   tz: string,
   year: number,
   minAlt = 30,
+  clear?: ClearFn,
 ): MonthAltitude[] {
   const out: MonthAltitude[] = [];
   for (let m = 0; m < 12; m++) {
@@ -111,7 +134,8 @@ export function bestMonths(
     let above = 0;
     const step = 30 * 60000;
     for (let t = w.darkStart.getTime(); t <= w.darkEnd.getTime(); t += step) {
-      const a = alt(new Date(t));
+      const d = new Date(t);
+      const a = clear && !clear(d) ? 0 : alt(d);
       sum += Math.max(0, a);
       n++;
       if (a >= minAlt) above += 0.5;

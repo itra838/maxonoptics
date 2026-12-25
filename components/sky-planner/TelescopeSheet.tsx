@@ -2,6 +2,7 @@
 // "At the telescope": what you need outside, for the selected target and the clock.
 import { useEffect, useMemo, useState } from 'react'
 import type { Observer } from 'astronomy-engine'
+import type { Horizon } from '@/lib/astronomy/horizon'
 import { SOLAR_SYSTEM } from '@/lib/astronomy/catalog'
 import { bodyAltAz, moonInfo, nightWindow } from '@/lib/astronomy/ephemeris'
 import { solarView } from '@/lib/astronomy/framing'
@@ -52,7 +53,7 @@ export function liveNoon(now: Date, tz: string, obs: Observer): Date {
   return (sunrise ?? darkEnd).getTime() + 3600000 > now.getTime() ? last : today
 }
 
-export function TelescopeSheet({ target, obs, viewingTime, tz, hardware, list, bodies, onShow, onClose }: { target: { id: string; name: string; ra?: number; dec?: number } | null; obs: Observer; viewingTime: Date; tz: string; hardware: Hardware; /** My list, fitted to the present gear */ list: NightPlanDoc; /** orbits, when the list holds a comet or asteroid */ bodies: readonly SmallBody[] | undefined; onShow: (ra: number, dec: number) => void; onClose: () => void }) {
+export function TelescopeSheet({ target, obs, horizon, viewingTime, tz, hardware, list, bodies, onShow, onClose }: { target: { id: string; name: string; ra?: number; dec?: number } | null; obs: Observer; /** the visitor's own horizon */ horizon?: Horizon | null; viewingTime: Date; tz: string; hardware: Hardware; /** My list, fitted to the present gear */ list: NightPlanDoc; /** orbits, when the list holds a comet or asteroid */ bodies: readonly SmallBody[] | undefined; onShow: (ra: number, dec: number) => void; onClose: () => void }) {
   const tabs = useVisibleTabs(TELESCOPE_TABS)
   const [picked, setTab] = useState<TelescopeTab>('night')
   const tab = (tabs.find((t) => t.key === picked) ?? tabs[0])?.key
@@ -84,13 +85,13 @@ export function TelescopeSheet({ target, obs, viewingTime, tz, hardware, list, b
   const slots = useMemo<PlannedSlot[]>(() => {
     if (!listOn || !list.targets.length) return []
     const night = nightWindow(new Date(nightKey), obs)
-    const plan = planNight(placeForNight(list.targets, bodies, night, obs, '').map((t) => ({ uid: t.uid, id: t.id, ra: t.ra, dec: t.dec, wantHours: wantHours(t, list.settings) })), night, obs, list.settings)
+    const plan = planNight(placeForNight(list.targets, bodies, night, obs, '').map((t) => ({ uid: t.uid, id: t.id, ra: t.ra, dec: t.dec, wantHours: wantHours(t, list.settings) })), night, obs, { ...list.settings, horizon })
     return plan.order.flatMap((uid) => {
       const row = plan.rows.find((r) => r.uid === uid)
       const t = list.targets.find((x) => x.uid === uid)
       return row?.start && row.end && t ? [{ name: t.name, start: row.start, end: row.end, flip: row.flip ? row.transit : null }] : []
     })
-  }, [list, bodies, listOn, nightKey, obs])
+  }, [list, bodies, listOn, nightKey, obs, horizon])
   if (!tab) return null
   return (
     <FeatureSheet title="At the telescope" subtitle={target ? `For ${place?.name ?? target.name} and your place` : 'For your place'} tabs={tabs} tab={tab} onTab={setTab} onClose={onClose}>
@@ -105,7 +106,7 @@ export function TelescopeSheet({ target, obs, viewingTime, tz, hardware, list, b
       {(tab === 'focus' || tab === 'find') && sunUp && <p className="mb-4 text-[13px] text-pretty text-[var(--sp-text-2)]">The Sun is up or barely down at this time, so the stars don’t show yet.</p>}
       {tab === 'night' && <NightCompanion now={now} {...tonight} slots={slots} obs={obs} imaging={hardware.mode === 'imaging'} tz={tz} hasPlan={slots.length > 0} listOn={listOn} />}
       {tab === 'polar' && <PolarScope time={time} obs={obs} />}
-      {tab === 'focus' && <FocusStars place={place} time={time} obs={obs} hardware={hardware} onShow={onShow} />}
+      {tab === 'focus' && <FocusStars horizon={horizon} place={place} time={time} obs={obs} hardware={hardware} onShow={onShow} />}
       {tab === 'find' && <FindByHand place={place} time={time} live={live} obs={obs} />}
     </FeatureSheet>
   )

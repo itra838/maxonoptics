@@ -103,6 +103,10 @@ export interface PlannerLocation {
   /** Bortle class 1–9, either estimated or chosen by the user */
   bortle: number
   bortleSource: 'estimate' | 'user'
+  /** estimated zenith brightness from the light pollution map, mag per square arcsecond; dropped when the user picks a class */
+  sqm?: number
+  /** the visitor's own horizon: [azimuth, altitude] in degrees */
+  horizon?: [number, number][]
 }
 
 export interface PlannerProfile {

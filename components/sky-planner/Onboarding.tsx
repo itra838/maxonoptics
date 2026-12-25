@@ -1,11 +1,13 @@
 'use client'
-import { useMemo, useState, type ReactNode } from 'react'
-import { Camera, Crosshair, Eye, Loader2, LocateFixed, MapPin, Search } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Camera, Crosshair, Eye, Loader2, LocateFixed, MapPin, Mountain, Search } from 'lucide-react'
 import { CAMERAS, EYEPIECES, TELESCOPES } from '@/lib/astronomy/catalog'
 import { defaultViewingTime, makeObserver } from '@/lib/astronomy/ephemeris'
 import { tonightNoon, formatDate, formatTime, fromLocalInputValue, isValidTimeZone, toLocalInputValue } from '@/lib/astronomy/time'
 import type { PlannerLocation, PlannerProfile } from '@/lib/astronomy/types'
+import { skyDarknessAt } from '@/lib/sky-planner/sky-glow'
 import { BrandLockup } from './BrandLockup'
+import { HorizonEditor } from './HorizonEditor'
 import { CUSTOM, DEFAULT_DRAFT, draftFromHardware, hardwareFromDraft, type HardwareDraft } from '@/lib/sky-planner/hardware'
 
 interface GeoResult {
@@ -140,6 +142,19 @@ function LocationStep({ value, onChange }: { value: PlannerLocation | null; onCh
   const [results, setResults] = useState<GeoResult[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const [drawing, setDrawing] = useState(false)
+  // How dark the sky is here, from the light pollution map, once a place is chosen.
+  useEffect(() => {
+    if (!value || value.bortleSource !== 'estimate' || value.sqm != null) return
+    let stale = false
+    void skyDarknessAt(value.lat, value.lon).then((d) => {
+      if (d && !stale) onChange({ ...value, ...d })
+    })
+    return () => {
+      stale = true
+    }
+  }, [value, onChange])
 
   const choose = (r: GeoResult) => {
     const tz = r.timezone && isValidTimeZone(r.timezone) ? r.timezone : Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -288,7 +303,7 @@ function LocationStep({ value, onChange }: { value: PlannerLocation | null; onCh
             <select
               className="sp-select mt-1.5"
               value={value.bortle}
-              onChange={(e) => onChange({ ...value, bortle: Number(e.target.value), bortleSource: 'user' })}
+              onChange={(e) => onChange({ ...value, bortle: Number(e.target.value), bortleSource: 'user', sqm: undefined })}
             >
               {Object.entries(BORTLE).map(([b, label]) => (
                 <option key={b} value={b}>
@@ -297,8 +312,24 @@ function LocationStep({ value, onChange }: { value: PlannerLocation | null; onCh
               ))}
             </select>
           </label>
+          <p className="mt-1.5 text-[12px] text-[var(--sp-text-3)]">
+            {value.bortleSource === 'user' ? (
+              <button type="button" className="underline underline-offset-2" onClick={() => onChange({ ...value, bortleSource: 'estimate', sqm: undefined })}>
+                Use the light pollution map’s estimate instead
+              </button>
+            ) : value.sqm != null ? (
+              <>From a world map of light pollution: about <span className="sp-num">{value.sqm.toFixed(1)}</span> magnitudes per square arcsecond overhead. It is usually within one class.</>
+            ) : (
+              'A rough guess until the light pollution map loads.'
+            )}
+          </p>
+          <button type="button" className="sp-btn sp-btn-sm mt-3" onClick={() => setDrawing(true)}>
+            <Mountain className="size-3.5" aria-hidden />
+            {value.horizon ? 'Change my horizon' : 'Draw my horizon: trees and roofs'}
+          </button>
         </div>
       )}
+      {drawing && value && <HorizonEditor value={value.horizon ?? null} place={value.label} onSave={(h) => onChange({ ...value, horizon: h ?? undefined })} onClose={() => setDrawing(false)} />}
     </div>
   )
 }

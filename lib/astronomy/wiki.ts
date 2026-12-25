@@ -20,6 +20,8 @@ export function wikiTitlesFor(id: string): string[] {
   if (kind === 'ngc') {
     // OpenNGC designations; the pattern keeps this from proxying arbitrary titles.
     const m = /^(NGC|IC|B|C|Mel|Cr|UGC|ESO|PGC) (\d{1,6}(?:-\d{1,4})?[A-Z]?)$/.exec(key)
+    const sh = /^Sh2-(\d{1,3})$/.exec(key)
+    if (sh) return [`Sh 2-${sh[1]}`, `Sharpless ${sh[1]}`]
     if (!m) return []
     const full: Record<string, string> = { B: 'Barnard', C: 'Caldwell', Mel: 'Melotte', Cr: 'Collinder' }
     return [`${full[m[1]] ?? m[1]} ${m[2]}`]

@@ -2,6 +2,8 @@
 // Factors: altitude through the dark window, time near the viewing instant, Moon separation × phase,
 // light-pollution feasibility per object type, and hardware fit (resolving power / framing).
 import type { Observer } from 'astronomy-engine'
+import { Constellation } from 'astronomy-engine'
+import { horizonAltitude, horizonTable, type Horizon } from './horizon'
 import { bodyAltAz, eqjToHorMatrix, eqjVector, fixedAltAz, separationDeg } from './ephemeris'
 import type { NightWindow } from './ephemeris'
 import { solarView } from './framing'
@@ -28,6 +30,8 @@ export interface ScoredTarget {
   upFrom: Date | null
   upUntil: Date | null
   reasons: string[]
+  /** up, but behind the visitor's own horizon at the viewing time */
+  hidden?: boolean
   ra?: number
   dec?: number
   /** finer catalogue label, e.g. "Galaxy pair" */
@@ -52,6 +56,8 @@ export interface ScoringContext {
   variables: SkyVariables
   hardware: Hardware
   optics: OpticsReadout
+  /** the visitor's own horizon */
+  horizon?: Horizon | null
 }
 
 const SAMPLE_MIN = 20
@@ -88,15 +94,19 @@ export function scoreTargets(
 ): ScoredTarget[] {
   const times = sampleTimes(ctx.window, ctx.viewingTime)
   const mats = times.map((t) => eqjToHorMatrix(t, ctx.obs))
+  const ground = horizonTable(ctx.horizon)
   const nowMat = eqjToHorMatrix(ctx.viewingTime, ctx.obs)
   const results: ScoredTarget[] = []
 
   for (const o of deepSky) {
-    // Only the altitude is needed along the track: z of the rotated vector (see rotate()).
+    // Only the altitude is needed along the track, and the direction where the visitor has a horizon: z of the rotated vector (see rotate()).
     const v = eqjVector(o.ra, o.dec)
     const track = mats.map((m) => {
       const r = m.rot
-      return Math.asin(Math.max(-1, Math.min(1, r[0][2] * v[0] + r[1][2] * v[1] + r[2][2] * v[2]))) / (Math.PI / 180)
+      const alt = Math.asin(Math.max(-1, Math.min(1, r[0][2] * v[0] + r[1][2] * v[1] + r[2][2] * v[2]))) / (Math.PI / 180)
+      if (!ground || alt <= 0) return alt
+      const az = Math.atan2(-(r[0][1] * v[0] + r[1][1] * v[1] + r[2][1] * v[2]), r[0][0] * v[0] + r[1][0] * v[1] + r[2][0] * v[2]) / (Math.PI / 180)
+      return alt < ground[Math.floor((az + 360) * 10) % 3600] ? -1 : alt
     })
     const now = fixedAltAz(o.ra, o.dec, nowMat)
     results.push(
@@ -111,16 +121,21 @@ export function scoreTargets(
   }
 
   for (const s of solar) {
-    const track = times.map((t) => bodyAltAz(s.body, t, ctx.obs).alt)
+    const track = times.map((t) => behind(bodyAltAz(s.body, t, ctx.obs), ctx.horizon))
     const now = bodyAltAz(s.body, ctx.viewingTime, ctx.obs)
     const view = solarView(s.body, ctx.viewingTime, ctx.obs)
     const size = view.diameterArcsec / 60
     results.push(
-      finish({ id: s.id, name: s.name, type: s.type, mag: view.mag, sizeArcmin: [size, size], constellation: null }, track, times, now, ctx),
+      finish({ id: s.id, name: s.name, type: s.type, mag: view.mag, sizeArcmin: [size, size], constellation: Constellation(view.ra, view.dec).symbol }, track, times, now, ctx),
     )
   }
 
   return results.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+}
+
+/** Altitude, or a little below zero while the visitor's own horizon hides it. */
+function behind(p: { alt: number; az: number }, h: Horizon | null | undefined): number {
+  return h?.length && p.alt > 0 && p.alt < horizonAltitude(h, p.az) ? -1 : p.alt
 }
 
 type Base = Pick<ScoredTarget, 'id' | 'name' | 'type' | 'mag' | 'sizeArcmin' | 'constellation' | 'ra' | 'dec' | 'label' | 'source' | 'magKnown' | 'sizeKnown' | 'showpiece' | 'pa'>
@@ -156,7 +171,9 @@ function finish(base: Base, track: number[], times: Date[], now: { alt: number; 
   const altNowScore = clamp((now.alt - 10) / 50, 0, 1)
   const altPeakScore = clamp((maxAlt - 15) / 50, 0, 1)
   let score = 20 * altNowScore + 15 * altPeakScore
+  const hidden = now.alt >= 0 && behind(now, ctx.horizon) < 0
   if (now.alt < 0) reasons.push('Below the horizon at your viewing time')
+  else if (hidden) reasons.push('Behind your horizon at your viewing time')
   else if (now.alt >= 50) reasons.push(`High in the sky (${Math.round(now.alt)}°)`)
   else if (now.alt < 20) reasons.push(`Low (${Math.round(now.alt)}°): thick air near the horizon`)
 
@@ -192,9 +209,9 @@ function finish(base: Base, track: number[], times: Date[], now: { alt: number; 
   // Clouds scale everything a bit (the whole sky suffers, but ranking stays meaningful).
   const cloud = (ctx.variables.cloudinessLevel - 1) / 9
   score *= 1 - cloud * 0.35
-  if (now.alt < 0) score *= 0.35
+  if (now.alt < 0 || hidden) score *= 0.35
 
-  return { ...base, score: Math.round(clamp(score, 0, 100)), altNow: now.alt, azNow: now.az, maxAlt, bestTime: best, hoursUp, moonSepDeg: moonSep, upFrom, upUntil, reasons: reasons.slice(0, 3) }
+  return { ...base, score: Math.round(clamp(score, 0, 100)), altNow: now.alt, azNow: now.az, maxAlt, bestTime: best, hoursUp, moonSepDeg: moonSep, upFrom, upUntil, reasons: reasons.slice(0, 3), ...(hidden ? { hidden } : {}) }
 }
 
 function hardwareFit(base: Base, ctx: ScoringContext, reasons: string[]): number {

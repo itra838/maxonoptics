@@ -1,5 +1,8 @@
-// The full OpenNGC deep-sky database (about 12,400 NGC, IC and addendum objects), loaded on demand
-// from /data/openngc.json so it stays out of the page bundle. Mattia Verga, CC BY-SA 4.0.
+// The deep-sky catalogue, loaded on demand so it stays out of the page bundle:
+//  · /data/openngc.json: OpenNGC (about 12,400 NGC, IC and addendum objects), Mattia Verga, CC BY-SA 4.0.
+//  · /data/nebulae.json: about 2,500 more nebulae from Sharpless (1959), Barnard (1927), Lynds (1962,
+//    dark nebulae) and van den Bergh (1966), via VizieR, plus their numbers and the Caldwell numbers
+//    for objects OpenNGC already has. Built by scripts/astronomy/build-nebulae.mjs.
 import type { DeepSkyObject, DsoType } from './types'
 
 export type NgcKind =
@@ -17,6 +20,7 @@ export type NgcKind =
   | 'snr'
   | 'association'
   | 'double-star'
+  | 'asterism'
   | 'dark'
 
 export const NGC_LABEL: Record<NgcKind, string> = {
@@ -34,6 +38,7 @@ export const NGC_LABEL: Record<NgcKind, string> = {
   snr: 'Supernova remnant',
   association: 'Stellar association',
   'double-star': 'Double star',
+  asterism: 'Small star group',
   dark: 'Dark nebula',
 }
 
@@ -53,6 +58,7 @@ export const NGC_TARGET_TYPE: Record<NgcKind, DsoType | null> = {
   snr: 'snr',
   association: 'open-cluster',
   'double-star': 'double-star',
+  asterism: 'open-cluster',
   dark: 'dark-nebula',
 }
 
@@ -73,11 +79,30 @@ export interface NgcObject {
   /** mean surface brightness, mag per square arcsecond (galaxies) */
   surfBr: number | null
   common: string[]
-  /** Messier number and NGC/IC cross identifications */
+  /** Messier number and NGC/IC cross identifications; Sharpless, Barnard, Lynds, van den Bergh and Caldwell numbers */
   other: string[]
+  /** Sharpless's own brightness scale: 1 faint to 3 bright */
+  glow?: 1 | 2 | 3
 }
 
-type Row = [string, NgcKind, number, number, number | null, number | null, number | null, number | null, string, number | null, string, string]
+type Row = [string, NgcKind, number, number, number | null, number | null, number | null, number | null, string, number | null, string, string, (1 | 2 | 3 | null)?]
+export interface Nebulae {
+  rows: Row[]
+  /** more numbers for objects already listed: OpenNGC name → e.g. ["Sh2-281", "C 20"] */
+  also: Record<string, string[]>
+}
+
+/** The nebula lists added to OpenNGC's rows. */
+export function withNebulae(rows: readonly Row[], extra: Nebulae | null): readonly Row[] {
+  if (!extra?.also) return rows
+  return [...rows, ...extra.rows].map((r) => {
+    const more = extra.also[r[0]]?.filter((x) => x !== r[0])
+    if (!more?.length) return r
+    const out: Row = [...r]
+    out[11] = [...(r[11] ? r[11].split('|') : []), ...more].join('|')
+    return out
+  })
+}
 
 let cache: NgcObject[] | null = null
 let byId: Map<string, NgcObject> | null = null
@@ -87,13 +112,18 @@ export const ngcId = (o: Pick<NgcObject, 'name'>) => `ngc:${o.name}`
 
 export function loadOpenNgc(): Promise<NgcObject[]> {
   if (cache) return Promise.resolve(cache)
-  loading ??= fetch('/data/openngc.json')
-    .then((r) => {
+  loading ??= Promise.all([
+    fetch('/data/openngc.json').then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
       return r.json() as Promise<{ rows: Row[] }>
-    })
-    .then((j) => {
-      cache = j.rows.map(([name, kind, ra, dec, mag, maj, min, pa, con, surfBr, common, other]) => ({
+    }),
+    // The extra nebulae are welcome but not needed: without them the rest still works.
+    fetch('/data/nebulae.json')
+      .then((r) => (r.ok ? (r.json() as Promise<Nebulae>) : null))
+      .catch(() => null),
+  ])
+    .then(([j, extra]) => {
+      cache = withNebulae(j.rows, extra).map(([name, kind, ra, dec, mag, maj, min, pa, con, surfBr, common, other, glow]) => ({
         name,
         kind,
         ra,
@@ -102,10 +132,12 @@ export function loadOpenNgc(): Promise<NgcObject[]> {
         maj,
         min,
         pa,
-        con,
+        // Serpens comes in two parts, which the catalogue names apart.
+        con: con.startsWith('Se') && con !== 'Sex' ? 'Ser' : con,
         surfBr,
         common: common ? common.split('|') : [],
         other: other ? other.split('|') : [],
+        ...(glow ? { glow } : {}),
       }))
       byId = new Map(cache.map((o) => [ngcId(o), o]))
       return cache
@@ -137,6 +169,7 @@ const LABEL_DIFFERS: Partial<Record<NgcKind, true>> = {
   'galaxy-group': true,
   'cluster-nebula': true,
   association: true,
+  asterism: true,
 }
 
 /**
@@ -146,6 +179,31 @@ const LABEL_DIFFERS: Partial<Record<NgcKind, true>> = {
 const ASSUMED: Partial<Record<DsoType, number>> = { 'open-cluster': 6, emission: 4, nebula: 4, snr: 15, 'double-star': 0.1 }
 
 const squash = (x: string) => x.replace(/\s+/g, '')
+
+/** Magnitude to rank a Sharpless nebula by, from its brightness class; never shown. */
+const GLOW_MAG = { 1: 12, 2: 10, 3: 8 } as const
+
+/** The lists a visitor can pick from, and how their numbers start. */
+export const CATALOGUES = [
+  { id: 'M', label: 'Messier', test: /^M ?\d/ },
+  { id: 'C', label: 'Caldwell', test: /^C ?\d/ },
+  { id: 'NGC', label: 'NGC', test: /^NGC/ },
+  { id: 'IC', label: 'IC', test: /^IC/ },
+  { id: 'Sh2', label: 'Sharpless (glowing gas)', test: /^Sh2-/ },
+  { id: 'B', label: 'Barnard (dark)', test: /^B ?\d/ },
+  { id: 'LDN', label: 'Lynds LDN (dark)', test: /^LDN/ },
+  { id: 'vdB', label: 'van den Bergh (reflection)', test: /^vdB/ },
+] as const
+export type CatalogueId = (typeof CATALOGUES)[number]['id']
+
+let numbers: Map<string, string[]> | null = null
+/** Every catalogue number of a target, curated ones included, once the catalogue is loaded: "NGC 1976", "M 42", "Sh2-281". */
+export const numbersOf = (id: string): readonly string[] => numbers?.get(id) ?? [id.replace(/^ngc:/, '')]
+/** A target's number in one catalogue ("Sh2-281"), or null. */
+export function numberIn(id: string, cat: CatalogueId): string | null {
+  const test = CATALOGUES.find((c) => c.id === cat)!.test
+  return numbersOf(id).find((n) => test.test(n)) ?? null
+}
 
 /**
  * OpenNGC objects as planner targets, minus those already in the curated list (matched by
@@ -165,7 +223,7 @@ export function ngcTargets(list: readonly NgcObject[], curatedIds: readonly stri
       type,
       ra: o.ra,
       dec: o.dec,
-      mag: o.mag ?? (type === 'double-star' ? 9 : 14),
+      mag: o.mag ?? (o.glow ? GLOW_MAG[o.glow] : type === 'double-star' ? 9 : 14),
       magKnown: o.mag != null,
       size: [maj, o.min ?? maj],
       ...(o.maj == null ? { sizeKnown: false } : {}),
@@ -184,7 +242,17 @@ let targetsCache: DeepSkyObject[] | null = null
 export async function loadNgcTargets(curatedIds: readonly string[]): Promise<DeepSkyObject[]> {
   if (targetsCache) return targetsCache
   const list = await loadOpenNgc()
-  targetsCache ??= ngcTargets(list, curatedIds)
+  if (!targetsCache) {
+    const curated = new Map(curatedIds.map((id) => [squash(id), id]))
+    numbers = new Map()
+    for (const o of list) {
+      const all = [o.name, ...o.other]
+      const known = all.map((x) => curated.get(squash(x))).find(Boolean)
+      const id = known ?? ngcId(o)
+      numbers.set(id, [...new Set([...(numbers.get(id) ?? (known ? [known] : [])), ...all])])
+    }
+    targetsCache = ngcTargets(list, curatedIds)
+  }
   return targetsCache
 }
 

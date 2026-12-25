@@ -101,12 +101,17 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
     {
       anchor: 'search',
       title: 'Find anything, A to Z',
-      body: 'Search every star, constellation, star pattern and planet, and over 12,000 galaxies, nebulae and clusters, by name or designation (“Vega”, “alpha Lyr”, “M31”, “NGC 7331”), or browse the lists. Type coordinates (“05h35m -05°23′”) to frame a comet or anything else.' + (touch ? '' : ' Press / to open it.'),
+      body: 'Search every star, constellation, star pattern and planet, and about 15,000 galaxies, nebulae and clusters, by name or designation (“Vega”, “alpha Lyr”, “M31”, “Sharpless 101”), or browse the lists. Type coordinates (“05h35m -05°23′”) to frame a comet or anything else.' + (touch ? '' : ' Press / to open it.'),
     },
     {
       anchor: 'plan',
       title: 'Frame it with your gear',
-      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic with as many panels and as much overlap as you choose; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices, a video plan and a check for color blur. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Below: tonight’s window, the meridian flip time and the best Moon-free nights this month.',
+      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic with as many panels and as much overlap as you choose; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices, a video plan and a check for color blur. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Below: tonight’s window, the meridian flip time, a chart of the best time with the Moon and your light pollution counted in, and the best Moon-free nights this month.',
+    },
+    {
+      anchor: 'layers', parts: ['layers'],
+      title: 'Lines, names and your own horizon',
+      body: 'Choose what the map draws: constellations, their official borders, a star chart grid or a compass grid. Draw my horizon takes the trees and roofs around you, or a horizon file from N.I.N.A., and every list, time and chart then counts only what clears them.',
     },
     {
       anchor: 'list',
@@ -140,7 +145,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
     {
       anchor: 'targets',
       title: 'What to look at',
-      body: '“Tonight’s best” ranks the showpieces for your sky and gear. “All targets” lists all 12,000+ objects, filtered by type and by how faint your gear reaches, with why each isn’t visible now and when it will be.' + (oneColumn ? ' Tap one to open its card.' : ''),
+      body: '“Tonight’s best” ranks the showpieces for your sky and gear. “All targets” lists about 15,000 objects, with why each isn’t visible now and when it will be. Pick a constellation, a sort order, or more filters: catalogue, size, hours up, distance from the Moon, and what fits your frame.' + (oneColumn ? ' Tap one to open its card.' : ''),
     },
     { anchor: 'simulator', title: 'Try a different sky', body: 'See what a darker site, a full Moon or a clear night would change.' },
     { anchor: 'gear', title: 'What would help tonight', body: 'If something would improve this target with your setup, it shows here with the reason and what to try first for free. When nothing would, it says so. Hide any you don’t need.' },

@@ -21,6 +21,9 @@ export interface SavedFrame {
   w: number
   h: number
   circular: boolean
+  /** Moon and planets: the Barlow and the part of the sensor used (index in CROPS), when not the plain setup */
+  barlow?: number
+  crop?: number
 }
 
 /** One line of photos: `count` exposures of `sec` seconds through `filter`, for every panel. */
@@ -120,7 +123,7 @@ export function cleanTarget(raw: unknown): SavedTarget | null {
     mag: num(r.mag, -30, 40),
     size: size && size[0] != null && size[1] != null ? [size[0], size[1]] : null,
     pa: (num(r.pa, 0, 360) ?? 0) % 360,
-    frame: f && fw && fh ? { id: text(f.id, 20), label: text(f.label, 60), w: fw, h: fh, circular: f.circular === true } : null,
+    frame: f && fw && fh ? { id: text(f.id, 20), label: text(f.label, 60), w: fw, h: fh, circular: f.circular === true, ...(num(f.barlow, 1, 10) && f.barlow !== 1 ? { barlow: f.barlow } : {}), ...(num(f.crop, 0, 20) != null ? { crop: Math.round(f.crop!) } : {}) } : null,
     mosaic: cols && rows && cols * rows > 1 ? { cols: Math.round(cols), rows: Math.round(rows), overlap: num(m?.overlap, 0.05, 0.5) ?? 0.15 } : null,
     shots: (Array.isArray(r.shots) ? r.shots : []).slice(0, MAX_SHOTS).flatMap((s: Partial<Shots> | null) => {
       const sec = num(s?.sec, 0.001, 7200)

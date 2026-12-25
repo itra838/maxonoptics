@@ -2,6 +2,7 @@
 // localStorage-backed planner profile, read with useSyncExternalStore so
 // SSR renders a neutral shell and the client hydrates straight into onboarding or the dashboard.
 import { useSyncExternalStore } from 'react'
+import { cleanHorizon } from '@/lib/astronomy/horizon'
 import { isValidTimeZone } from '@/lib/astronomy/time'
 import type { Hardware, PlannerProfile } from '@/lib/astronomy/types'
 
@@ -71,6 +72,12 @@ export function parseProfile(raw: string | null): PlannerProfile | null {
     }
     if (p.viewingTime !== null && (typeof p.viewingTime !== 'string' || Number.isNaN(Date.parse(p.viewingTime)))) {
       p.viewingTime = null
+    }
+    if (l.sqm !== undefined && !(isNum(l.sqm) && l.sqm > 10 && l.sqm < 25)) delete l.sqm
+    if (l.horizon !== undefined) {
+      const h = cleanHorizon(l.horizon)
+      if (h) l.horizon = h
+      else delete l.horizon
     }
     return p
   } catch {

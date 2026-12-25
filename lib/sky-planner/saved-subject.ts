@@ -11,13 +11,14 @@ export const frameRecord = (f: FrameOption): SavedFrame => ({ id: f.id, label: f
  * same patch of sky with as many panels as that takes. `refit` says what changed, so the list can ask
  * for a look at the framing. A frame the present setup doesn't have stays as saved, and says so.
  */
-export function refit(t: SavedTarget, options: readonly FrameOption[]): SavedTarget {
+export function refit(t: SavedTarget, optionsWith: (barlow?: number, crop?: number) => readonly FrameOption[]): SavedTarget {
   if (!t.frame) return t
-  const now = options.find((o) => o.id === t.frame!.id)
+  const { barlow, crop } = t.frame
+  const now = optionsWith(barlow, crop).find((o) => o.id === t.frame!.id)
   if (!now) return { ...t, refit: 'other-gear' }
   const same = (a: number, b: number) => Math.abs(a - b) <= 0.002 * b
   if (now.circular === t.frame.circular && same(t.frame.w, now.w) && same(t.frame.h, now.h)) return t
-  const frame = frameRecord(now)
+  const frame = { ...frameRecord(now), ...(barlow ? { barlow } : {}), ...(crop != null ? { crop } : {}) }
   if (!t.mosaic || now.circular) return { ...t, frame, mosaic: null, refit: t.mosaic ? 'mosaic' : 'frame' }
   const { cols, rows, overlap } = t.mosaic
   const span = (n: number, f: number) => f * (1 + (n - 1) * (1 - overlap))

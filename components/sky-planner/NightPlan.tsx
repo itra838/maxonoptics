@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, BatteryCharging, CalendarPlus, ClipboardCopy, Download, Frame, Link2, Plus, Printer, Trash2, X } from 'lucide-react'
 import type { Observer } from 'astronomy-engine'
 import { bodyAltAz, type NightWindow } from '@/lib/astronomy/ephemeris'
+import type { Horizon } from '@/lib/astronomy/horizon'
 import { DARK_ENOUGH, planNight } from '@/lib/astronomy/night-plan'
 import { dateKeyIn, formatDate, formatTime } from '@/lib/astronomy/time'
 import type { Hardware } from '@/lib/astronomy/types'
@@ -95,6 +96,7 @@ export function NightPlan({
   hardware,
   moonIllum,
   lowC,
+  horizon,
   suggestions,
   onAddSuggestions,
   onOpen,
@@ -112,6 +114,8 @@ export function NightPlan({
   moonIllum: number
   /** coldest forecast hour of the night, °C */
   lowC: number | null
+  /** the visitor's own horizon */
+  horizon?: Horizon | null
   /** names of tonight's best, offered while the list is empty */
   suggestions: string[]
   onAddSuggestions: () => void
@@ -125,8 +129,8 @@ export function NightPlan({
   }, [])
   const { targets, settings } = doc
   const plan = useMemo(
-    () => planNight(targets.map((t) => ({ uid: t.uid, id: t.id, ra: t.ra, dec: t.dec, wantHours: wantHours(t, settings) })), win, obs, settings),
-    [targets, settings, win, obs],
+    () => planNight(targets.map((t) => ({ uid: t.uid, id: t.id, ra: t.ra, dec: t.dec, wantHours: wantHours(t, settings) })), win, obs, { ...settings, horizon }),
+    [targets, settings, win, obs, horizon],
   )
   const noDark = Math.min(...plan.sunAlt) > DARK_ENOUGH
   const moon = useMemo(() => ({ alt: plan.times.map((t) => bodyAltAz('Moon', t, obs).alt), illum: moonIllum }), [plan.times, obs, moonIllum])

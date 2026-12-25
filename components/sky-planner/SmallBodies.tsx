@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Crosshair, Frame } from 'lucide-react'
 import type { Observer } from 'astronomy-engine'
+import type { Horizon } from '@/lib/astronomy/horizon'
 import type { NightWindow } from '@/lib/astronomy/ephemeris'
 import { formatCoords } from '@/lib/astronomy/coords'
 import type { OpticsReadout } from '@/lib/astronomy/optics'
@@ -17,11 +18,11 @@ import { BrightNight, Choice, Note } from './FeatureSheet'
 /** Faintest worth listing for this gear. */
 const reachOf = (o: OpticsReadout) => (o.kind === 'imaging' ? 15 : o.limitingMag)
 
-export function SmallBodies({ data, window: w, obs, optics, tz, onFrame, onShow }: { data: SmallBodiesPayload | null | undefined; window: NightWindow; obs: Observer; optics: OpticsReadout; tz: string; /** open it in the planner, by id */ onFrame: (id: string) => void; onShow: (ra: number, dec: number) => void }) {
+export function SmallBodies({ data, window: w, obs, horizon, optics, tz, onFrame, onShow }: { data: SmallBodiesPayload | null | undefined; window: NightWindow; obs: Observer; horizon?: Horizon | null; optics: OpticsReadout; tz: string; /** open it in the planner, by id */ onFrame: (id: string) => void; onShow: (ra: number, dec: number) => void }) {
   const [kind, setKind] = useState<'comet' | 'asteroid'>('comet')
   const [all, setAll] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
-  const list = useMemo(() => (data ? bodiesTonight(data.bodies, w, obs) : []), [data, w, obs])
+  const list = useMemo(() => (data ? bodiesTonight(data.bodies, w, obs, horizon) : []), [data, w, obs, horizon])
   if (data === undefined) return <div className="sp-skeleton h-40 w-full" aria-busy="true" aria-label="Loading comets and asteroids" />
   if (data === null) return <p className="text-[13.5px] text-[var(--sp-text-2)]">The list of comets and asteroids can’t be loaded right now. Close this and try again in a minute.</p>
   const reach = reachOf(optics)
@@ -53,7 +54,7 @@ export function SmallBodies({ data, window: w, obs, optics, tz, onFrame, onShow 
                 <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : b.body.name)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-[var(--sp-panel-2)]">
                   <span className="min-w-0">
                     <span className="block text-[14px] font-medium">{b.body.name}</span>
-                    <span className="sp-num block text-[12.5px] text-[var(--sp-text-2)]">{b.maxAlt < 0 ? 'Not up in the dark' : `Highest ${Math.round(b.maxAlt)}° in the ${compassText(b.az)} at ${formatTime(b.bestTime, tz)}`}</span>
+                    <span className="sp-num block text-[12.5px] text-[var(--sp-text-2)]">{b.maxAlt < 0 ? horizon ? 'Never clears your horizon in the dark' : 'Not up in the dark' : `Highest ${Math.round(b.maxAlt)}° in the ${compassText(b.az)} at ${formatTime(b.bestTime, tz)}`}</span>
                   </span>
                   <span className="sp-num shrink-0 text-right text-[13px]">
                     mag {b.mag.toFixed(1)}

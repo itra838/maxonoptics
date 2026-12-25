@@ -1,5 +1,5 @@
-// The list behind Sky Explorer's search: planets, the Moon, every curated target plus the 12,000+
-// OpenNGC objects, named and Bayer stars, constellations and star patterns, and how they are ranked.
+// The list behind Sky Explorer's search: planets, the Moon, every curated target plus about 15,000
+// catalogue objects, named and Bayer stars, constellations and star patterns, and how they are ranked.
 import { DEEP_SKY, TYPE_LABEL } from './catalog'
 import { NGC_LABEL, ngcDisplay, ngcId, type NgcObject } from './openngc'
 import { ASTERISMS, CONSTELLATION_FACTS, bayerSpelled, figureSpan, starFacts } from './sky-index'
@@ -81,6 +81,15 @@ export function buildStatic(): Entry[] {
 /** "NGC 1952", "ngc1952" and "NGC-1952" all mean the same object. */
 const squash = (s: string) => normalise(s).replace(/ /g, '')
 
+/** The spelled-out forms of catalogue numbers: "Sh2-101" is also "Sharpless 101" and "Sharpless 2-101". */
+function spelled(name: string): string[] {
+  const m = /^(Sh2-|C |B |M |LDN |vdB )(\d+\w*)$/.exec(name)
+  if (!m) return [name]
+  const [, cat, n] = m
+  const full: Record<string, string[]> = { 'Sh2-': [`Sharpless ${n}`, `Sharpless 2-${n}`, `Sh2 ${n}`], 'C ': [`Caldwell ${n}`], 'B ': [`Barnard ${n}`], 'M ': [`Messier ${n}`], 'LDN ': [`Lynds ${n}`], 'vdB ': [`van den Bergh ${n}`] }
+  return [name, ...full[cat]]
+}
+
 /**
  * OpenNGC objects that aren't already curated targets (matched by designation or Messier number), and
  * for those that are, the other names they go by, so "NGC 1952" finds the Crab Nebula.
@@ -91,7 +100,7 @@ export function buildNgc(list: readonly NgcObject[]): { entries: Entry[]; also: 
   const entries: Entry[] = []
   const also = new Map<string, string[]>()
   for (const o of list) {
-    const names = [o.name, ...o.other, ...o.common]
+    const names = [o.name, ...o.other, ...o.common].flatMap(spelled)
     const known = [o.name, ...o.other].map((x) => curated.get(key(x))).find(Boolean)
     if (known) {
       also.set(known, [...(also.get(known) ?? []), ...names])
@@ -107,7 +116,7 @@ export function buildNgc(list: readonly NgcObject[]): { entries: Entry[]; also: 
       ra: o.ra,
       dec: o.dec,
       mag: o.mag ?? 99,
-      text: normalise(`${o.name} ${key(o.name)} ${o.common.join(' ')} ${o.other.join(' ')} ${o.other.map(key).join(' ')} ${NGC_LABEL[o.kind]} ${con}`),
+      text: normalise(`${names.join(' ')} ${[o.name, ...o.other].map(key).join(' ')} ${NGC_LABEL[o.kind]} ${con}`),
       keys: names.map(squash),
     })
   }

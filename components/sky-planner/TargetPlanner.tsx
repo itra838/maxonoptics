@@ -47,6 +47,7 @@ import type { Hardware } from "@/lib/astronomy/types";
 import {
   altitudeFnFor,
   bestMonths,
+  clearFnFor,
   nightCurve,
 } from "@/lib/astronomy/visibility";
 import {
@@ -64,7 +65,11 @@ import { FramingView, type FramingHandle, type Orientation } from "./FramingView
 import { DISK_SPAN } from "@/lib/astronomy/disk-mosaic";
 import { DiskMosaicPanel } from "./DiskMosaicPanel";
 import { PlanetVideo } from "./PlanetVideo";
-import { AltitudeChart, BestMonthsChart, MONTH_NAMES } from "./PlannerCharts";
+import { bestStretch, nightPace } from "@/lib/astronomy/best-time";
+import { eqjToHorMatrix, fixedAltAz } from "@/lib/astronomy/ephemeris";
+import type { Horizon } from "@/lib/astronomy/horizon";
+import { useFeature } from "@/lib/sky-planner/features";
+import { AltitudeChart, BestMonthsChart, MONTH_NAMES, PaceChart } from "./PlannerCharts";
 
 /** Split a value into whole units, minutes and seconds, rounding the seconds first so 59.6″ carries over. */
 function sexagesimal(v: number): [number, number, number] {
@@ -107,6 +112,8 @@ export function TargetPlanner({
   viewingTime,
   tz,
   bortle,
+  sqm,
+  horizon,
   saved,
   onClose,
   onFrame,
@@ -119,6 +126,10 @@ export function TargetPlanner({
   viewingTime: Date;
   tz: string;
   bortle: number;
+  /** how dark the sky overhead is here, mag per square arcsecond */
+  sqm: number;
+  /** the visitor's own horizon */
+  horizon?: Horizon | null;
   /** the same target on the visitor's list: open with its framing */
   saved?: SavedTarget | null;
   onClose: () => void;
@@ -149,8 +160,8 @@ export function TargetPlanner({
   const big = Math.max(...extent);
 
   // Everything below works with the telescope as set up here: with a Barlow or a cropped sensor.
-  const [barlow, setBarlow] = useState(1);
-  const [crop, setCrop] = useState(-1);
+  const [barlow, setBarlow] = useState(saved?.frame?.barlow ?? 1);
+  const [crop, setCrop] = useState(saved?.frame?.crop ?? -1);
   const { hardware, optics } = useMemo(
     () => withBarlow(plainHardware, plainOptics, barlow, CROPS[crop] ?? null),
     [plainHardware, plainOptics, barlow, crop],
@@ -239,14 +250,29 @@ export function TargetPlanner({
       ),
     [subject.id, subject.ra, subject.dec, obs],
   );
-  const curve = useMemo(
-    () => (altFn ? nightCurve(altFn, window, obs, minAlt) : null),
-    [altFn, window, obs, minAlt],
+  const clear = useMemo(
+    () => clearFnFor({ id: subject.id, ra: subject.ra, dec: subject.dec }, obs, horizon),
+    [subject.id, subject.ra, subject.dec, obs, horizon],
   );
+  const curve = useMemo(
+    () => (altFn ? nightCurve(altFn, window, obs, minAlt, 10, clear) : null),
+    [altFn, window, obs, minAlt, clear],
+  );
+  // How well each part of the night suits it, with the Moon and this sky counted in.
+  const showPace = useFeature("best-time");
+  const night = useMemo(() => {
+    if (!curve || subject.kind === "solar" || subject.ra == null || subject.dec == null) return null;
+    const { ra: r, dec: d } = subject;
+    const points = nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), clear, from: curve.start, to: curve.end, obs, sqm });
+    const best = bestStretch(points);
+    // With nothing left, say whether it is the sky or the visitor's own trees and roofs.
+    const hidden = !best && !!horizon && !!bestStretch(nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), from: curve.start, to: curve.end, obs, sqm }));
+    return { points, best, hidden };
+  }, [curve, subject, obs, clear, horizon, sqm]);
   const year = wallTimeIn(viewingTime, tz).year;
   const months = useMemo(
-    () => (altFn && fixed && !subject.placedFor ? bestMonths(altFn, obs, tz, year, minAlt) : null),
-    [altFn, fixed, subject.placedFor, obs, tz, year, minAlt],
+    () => (altFn && fixed && !subject.placedFor ? bestMonths(altFn, obs, tz, year, minAlt, clear) : null),
+    [altFn, fixed, subject.placedFor, obs, tz, year, minAlt, clear],
   );
   const curMonth = wallTimeIn(viewingTime, tz).month - 1;
   const best = months
@@ -283,7 +309,7 @@ export function TargetPlanner({
   // crossing happens in the dark, when a flip matters.
   const darkPeak = useMemo(() => {
     if (!curve) return null;
-    const dark = curve.points.filter((p) => p.sunAlt <= -18);
+    const dark = curve.points.filter((p) => p.sunAlt <= -18 && !p.hidden);
     if (!dark.length || dark.every((p) => p.alt < 0)) return null;
     const top = dark.reduce((a, b) => (b.alt > a.alt ? b : a));
     return top.t.getTime() === curve.peak.t.getTime() ? null : top;
@@ -304,9 +330,9 @@ export function TargetPlanner({
   const nights = useMemo(
     () =>
       altFn && subject.body !== "Moon" && !subject.placedFor
-        ? upcomingNights(altFn, obs, new Date(firstNoon), 30, minAlt)
+        ? upcomingNights(altFn, obs, new Date(firstNoon), 30, minAlt, clear)
         : null,
-    [altFn, subject.body, subject.placedFor, obs, firstNoon, minAlt],
+    [altFn, subject.body, subject.placedFor, obs, firstNoon, minAlt, clear],
   );
   const imaging = frame.kind !== "binoculars" && optics.kind === "imaging";
   const moonBright = !!moonNear && moonNear.illum > 0.4 && moonNear.alt > 0;
@@ -342,7 +368,7 @@ export function TargetPlanner({
     mag: subject.mag,
     size: body || big <= 0 ? null : [(subject.shape?.maj ?? big) * 60, (subject.shape?.min ?? Math.min(...extent)) * 60],
     pa: frame.circular ? 0 : pa,
-    frame: frameRecord(frame),
+    frame: { ...frameRecord(frame), ...(frame.kind === "scope" && barlow !== 1 ? { barlow } : {}), ...(frame.kind === "scope" && crop >= 0 ? { crop } : {}) },
     mosaic: showMosaic ? { cols, rows, overlap } : null,
     shots: saved?.shots ?? [],
     note: saved?.note ?? "",
@@ -888,6 +914,35 @@ export function TargetPlanner({
         <PlanetVideo name={subject.name} body={body} alt={altFn} curve={curve} viewingTime={viewingTime} hardware={hardware} optics={optics} tz={tz} />
       )}
 
+      {night && showPace && (
+        <section aria-labelledby="sp-plan-pace" className="border-t border-[var(--sp-border)] p-4 sm:p-5">
+          <h3 id="sp-plan-pace" className="text-[14px] font-semibold">
+            Best time tonight
+          </h3>
+          <p className="mt-0.5 mb-2 max-w-[70ch] text-[13px] text-pretty text-[var(--sp-text-2)]">
+            {night.best ? (
+              <>
+                Best 2 hours: <span className="sp-num font-medium text-[var(--sp-text)]">{formatTime(night.best.from, tz)} to {formatTime(night.best.to, tz)}</span>
+                {night.best.pace >= 0.9
+                  ? ", about as good as your sky gets."
+                  : optics.kind === "imaging"
+                    ? `. ${Math.round(night.best.pace * 60)} minutes in a dark, Moonless sky straight overhead would gather as much as an hour then.`
+                    : `, at ${Math.round(night.best.pace * 100)}% of the best your sky can offer.`}
+                {night.best.moonUp ? " The Moon is up during it." : ""}
+              </>
+            ) : (
+              night.hidden
+                ? `Your horizon hides ${subject.name} for all the time it would be well placed tonight.`
+                : `${subject.name} never stands high enough in a dark enough sky tonight.`
+            )}
+          </p>
+          <PaceChart points={night.points} best={night.best} now={viewingTime} tz={tz} />
+          <p className="mt-1 max-w-[80ch] text-[11px] text-pretty text-[var(--sp-text-3)]">
+            100% is a target straight overhead in full darkness without the Moon, under your own light pollution ({sqm.toFixed(1)} magnitudes per square arcsecond). Height, twilight and moonlight bring it down. Worked out for clear air and unfiltered light; clouds are not in it, and narrowband filters lose far less to the Moon.
+          </p>
+        </section>
+      )}
+
       {nights && (
         <section
           aria-labelledby="sp-plan-nights"
@@ -937,7 +992,7 @@ export function TargetPlanner({
             />
             <p className="mt-1 text-[11px] text-[var(--sp-text-3)]">
               Shading shows daylight and twilight; green marks dark time above
-              your minimum altitude.
+              your minimum altitude{horizon?.length ? " and clear of your horizon. The dotted part of the line is behind your trees or roofs" : ""}.
             </p>
           </section>
           {months && (

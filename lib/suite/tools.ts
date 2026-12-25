@@ -20,10 +20,10 @@ export const SUITE_TOOLS: SuiteTool[] = [
     href: '/tools/sky-planner',
     name: 'Sky Explorer',
     tagline: 'Tonight’s sky, planned for your gear',
-    description: 'Live seeing, cloud and Moon conditions for your location, a true-to-life interactive sky with over 12,000 galaxies, nebulae and clusters, tonight’s best targets ranked for your gear, and framing for any of them with your telescope, binoculars or camera lens: zoom in on the sky photo, look around the whole sky, see planets close up through a Barlow, and plan mosaics. Save targets to a list to get a timeline for the whole night, count photos, time and disk space, and send the plan to N.I.N.A., ASIAIR or SharpCap. Outside, it helps with polar alignment, a focus star, star hopping and a live countdown, and it covers comets, asteroids, the Sun by day, planet videos and satellite trails.',
+    description: 'Live seeing, cloud and Moon conditions for your location, a true-to-life interactive sky with nearly 15,000 galaxies, nebulae and clusters, tonight’s best targets ranked for your gear, and framing for any of them with your telescope, binoculars or camera lens: zoom in on the sky photo, look around the whole sky, see planets close up through a Barlow, and plan mosaics. Draw the trees and roofs around you and every time takes them into account. Save targets to a list to get a timeline for the whole night, count photos, time and disk space, and send the plan to N.I.N.A., ASIAIR or SharpCap. Outside, it helps with polar alignment, a focus star, star hopping and a live countdown, and it covers comets, asteroids, the Sun by day, planet videos and satellite trails.',
     seo: {
       title: 'Sky Explorer: Tonight’s Sky Map and Planner',
-      description: 'See what is up tonight from where you are: live seeing and cloud, an interactive sky map with 12,000+ deep-sky objects, and framing for your own gear.',
+      description: 'See what is up tonight from where you are: live seeing and cloud, an interactive sky map with nearly 15,000 deep-sky objects, and framing for your own gear.',
       short: 'a sky map and night planner',
     },
     status: 'live',

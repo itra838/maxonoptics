@@ -2,6 +2,7 @@
 // telescope goes next.
 import type { Observer } from 'astronomy-engine'
 import { eqjToHorMatrix, eqjVector, horToAltAz, rotate, separationDeg } from './ephemeris'
+import { horizonAltitude, type Horizon } from './horizon'
 import { localSidereal } from './polar-align'
 import { starFacts } from './sky-index'
 import { STARS } from './star-catalog'
@@ -40,8 +41,8 @@ const MIN_ALT = 35
 /** Closer than this a star belongs to the target, degrees. */
 const OWN = 0.35
 
-/** Up to `n` stars, best first. `ra` in hours, both J2000. */
-export function focusStars(ra: number, dec: number, date: Date, obs: Observer, n = 3): FocusStar[] {
+/** Up to `n` stars, best first, none behind the visitor's own horizon. `ra` in hours, both J2000. */
+export function focusStars(ra: number, dec: number, date: Date, obs: Observer, n = 3, horizon?: Horizon | null): FocusStar[] {
   const m = eqjToHorMatrix(date, obs)
   const t = horToAltAz(rotate(m, eqjVector(ra, dec)))
   const lst = localSidereal(date, obs)
@@ -51,7 +52,7 @@ export function focusStars(ra: number, dec: number, date: Date, obs: Observer, n
     if (s.mag > 4) break
     if (!s.hip || isCloseDouble(s.hip)) continue
     const h = horToAltAz(rotate(m, eqjVector(s.ra, s.dec)))
-    if (h.alt < MIN_ALT || h.alt > 88) continue
+    if (h.alt < MIN_ALT || h.alt > 88 || h.alt <= horizonAltitude(horizon, h.az)) continue
     const sep = separationDeg(h.alt, h.az, t.alt, t.az)
     // Not the target itself or its close companion, like Alcor beside Mizar.
     if (sep > 60 || sep < OWN) continue

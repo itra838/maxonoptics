@@ -37,7 +37,8 @@ import {
 import { STARS } from '@/lib/astronomy/star-catalog'
 import { formatTime } from '@/lib/astronomy/time'
 import type { Hardware } from '@/lib/astronomy/types'
-import { nightCurve } from '@/lib/astronomy/visibility'
+import type { Horizon } from '@/lib/astronomy/horizon'
+import { clearFnFor, nightCurve } from '@/lib/astronomy/visibility'
 import { MiniSkyChart } from './MiniSkyChart'
 
 export interface SkyInfoContext {
@@ -48,6 +49,7 @@ export interface SkyInfoContext {
   viewingTime: Date
   hardware: Hardware
   optics: OpticsReadout
+  horizon?: Horizon | null
 }
 
 type Load = { state: 'idle' } | { state: 'loading' } | { state: 'ok'; info: ObjectInfo } | { state: 'error'; message: string }
@@ -82,9 +84,9 @@ function visibilityOf(ra: number, dec: number, ctx: SkyInfoContext, noun: string
   const circumpolar = lat >= 0 ? dec >= 90 - lat : dec <= -90 - lat
   const month = bestEveningMonth(ra)
   if (maxAlt <= 0) return { up: false, headline: `Never rises from your latitude`, detail: `${noun} stays below the horizon all year at ${fmt(Math.abs(lat), 1)}°${lat >= 0 ? 'N' : 'S'}; it needs a trip ${dec < 0 ? 'south' : 'north'}.` }
-  const curve = nightCurve((d) => horToAltAz(rotate(eqjToHorMatrix(d, ctx.obs), eqjVector(ra, dec))).alt, ctx.window, ctx.obs, 30, 20)
+  const curve = nightCurve((d) => horToAltAz(rotate(eqjToHorMatrix(d, ctx.obs), eqjVector(ra, dec))).alt, ctx.window, ctx.obs, 30, 20, clearFnFor({ id: '', ra, dec }, ctx.obs, ctx.horizon))
   // Only the dark hours count: an object can be highest in daylight, which is no use to anyone.
-  const dark = curve.points.filter((p) => p.sunAlt <= -12)
+  const dark = curve.points.filter((p) => p.sunAlt <= -12 && !p.hidden)
   const peak = dark.reduce((a, p) => (p.alt > a.alt ? p : a), dark[0] ?? curve.peak)
   const first = dark[0]
   const last = dark.at(-1)

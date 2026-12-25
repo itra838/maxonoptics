@@ -22,6 +22,8 @@ import { faintStars, patchesFor } from '@/lib/sky-planner/faint-stars'
 import { BODY_PHOTO, RING_PHOTO } from './body-photos'
 import { cutoutField, ObjectPhotos } from './object-photo'
 import { SATURN_RING_RATIO, type SolarView } from './framing'
+import type { BorderLines } from './borders'
+import { horizonAltitude, type Horizon } from './horizon'
 import { altAzToHor, eqjVector, horToAltAz, rotate, type Vec3 } from './ephemeris'
 import { CONSTELLATIONS, STARS } from './star-catalog'
 import { clamp, limitingMagnitude } from './sky-variables'
@@ -74,6 +76,12 @@ export interface SkyScene {
   frame: { w: number; h: number; circular: boolean } | null
   variables: SkyVariables
   showFigures: boolean
+  /** optional lines over the sky; only the target rings when absent */
+  layers?: { equatorial?: boolean; altaz?: boolean; objects?: boolean }
+  /** constellation borders, when that layer is on */
+  borders?: BorderLines | null
+  /** the visitor's own horizon, drawn in place of the open meadow */
+  horizon?: Horizon | null
   /** The full OpenNGC list: faint objects appear as the view zooms in, and can be tapped */
   catalog?: readonly DeepSkyObject[]
   /** A constellation, star pattern or star picked by the user, drawn emphasised */
@@ -217,7 +225,6 @@ const HORIZON = (() => {
   for (let i = 0; i < 3600; i++) t[i] = horizonProfile(i / 10)
   return t
 })()
-const horizonAt = (az: number) => HORIZON[((Math.floor(az * 10) % 3600) + 3600) % 3600]
 
 // 4×4 ordered dither (±0.5 level): removes 8-bit banding in dark gradients without visible grain.
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16 - 0.47)
@@ -283,6 +290,11 @@ export class SkyRenderer {
   private segHits: SegHit[] = []
   private starSprites: HTMLCanvasElement[] = []
   private dsoSprites = new Map<string, HTMLCanvasElement>()
+  /** Height of the ground every 0.1° of azimuth: the meadow, or the visitor's own horizon over it. */
+  private ground: Float32Array = HORIZON
+  private groundSrc: Horizon | null = null
+  private borderSrc: BorderLines | null = null
+  private borderV: Vec3[][] = []
   private photos = new Map<string, HTMLCanvasElement[]>()
   private objectPhotos = new ObjectPhotos(() => this.onPhoto?.())
   /** Called when a photo or a patch of faint stars has loaded, so a still view can be drawn again. */
@@ -338,8 +350,26 @@ export class SkyRenderer {
     this.atmoKey = ''
   }
 
+  private groundAt(az: number) {
+    return this.ground[((Math.floor(az * 10) % 3600) + 3600) % 3600]
+  }
+
   setScene(scene: SkyScene) {
     this.scene = scene
+    const own = scene.horizon?.length ? scene.horizon : null
+    if (own !== this.groundSrc) {
+      this.groundSrc = own
+      this.ground = own ? HORIZON.map((_, i) => horizonAltitude(own, i / 10)) : HORIZON
+    }
+    const borders = scene.borders ?? null
+    if (borders !== this.borderSrc) {
+      this.borderSrc = borders
+      this.borderV = (borders ?? []).map((l) => {
+        const out: Vec3[] = []
+        for (let i = 0; i + 1 < l.length; i += 2) out.push(eqjVector(l[i], l[i + 1]))
+        return out
+      })
+    }
     this.sceneVersion++
     for (const s of this.stars) s.hor = rotate(scene.eqjToHor, s.v)
     for (const g of this.segs) {
@@ -446,13 +476,15 @@ export class SkyRenderer {
     this.hits = []
     this.segHits = []
     this.drawDeepSky(s, b)
+    if (s.layers?.equatorial) this.drawEquatorial(s, b)
+    if (this.borderV.length) this.drawBorders(s, b)
     if (s.showFigures) this.drawFigures(s, b)
     if (s.highlight) this.drawHighlight(s.highlight, s, b)
     this.drawStars(s, b, timeSec, motion)
     this.drawSolar(s, b)
     this.drawGround(s, b, cam)
-    this.drawGrid(b)
-    this.drawCatalog(s, b)
+    this.drawGrid(b, !!s.layers?.altaz)
+    if (s.layers?.objects !== false) this.drawCatalog(s, b)
     this.drawTargets(s, b)
     return wantsMore
   }
@@ -521,7 +553,7 @@ export class SkyRenderer {
         let R: number, Gc: number, B: number
         cl[ci] = 0
 
-        const ground = horizonAt(az)
+        const ground = this.groundAt(az)
         if (alt < ground - 1.2) {
           // Terrain body (the vector ground pass draws the actual horizon edge and grass): near-black, faintly lit by skyglow and Moon at the top edge.
           const edge = Math.exp(-(ground - alt) / 1.2)
@@ -887,7 +919,7 @@ export class SkyRenderer {
       const alt = Math.asin(d[2]) / DEG
       let az = Math.atan2(-d[1], d[0]) / DEG
       if (az < 0) az += 360
-      if (alt < horizonAt(az)) continue
+      if (alt < this.groundAt(az)) continue
       const airmass = 1 / Math.max(0.06, Math.sin((alt + 244 / (165 + 47 * Math.pow(Math.max(alt, 0.1), 1.1))) * DEG))
       const mEff = st.mag + k * (airmass - 1)
       const over = limit - mEff
@@ -1016,7 +1048,7 @@ export class SkyRenderer {
   // Pass 4 ── Moon and planets
   private drawSolar(s: SkyScene, b: Basis) {
     const ctx = this.ctx
-    if (s.moon.alt > horizonAt(s.moon.az) - 0.3) {
+    if (s.moon.alt > this.groundAt(s.moon.az) - 0.3) {
       const p = this.project(altAzToHor(s.moon.alt, s.moon.az), b)
       if (p) {
         // True size once it is more than a few pixels across.
@@ -1043,7 +1075,7 @@ export class SkyRenderer {
     const fov = this.fovDeg(b)
     const plLimit = limitingMagnitude(s.variables) - smooth(-18, -8, s.sun.alt) * 4 + clamp(Math.log2(70 / Math.max(2, fov)), 0, 5) * 0.55
     for (const pl of s.planets) {
-      if (pl.alt < horizonAt(pl.az)) continue
+      if (pl.alt < this.groundAt(pl.az)) continue
       const p = this.project(altAzToHor(pl.alt, pl.az), b)
       if (!p || p[0] < -40 || p[0] > this.w + 40 || p[1] < -40 || p[1] > this.h + 40) continue
       const occl = 1 - this.cloudAt(p[0], p[1]) * 0.95
@@ -1196,10 +1228,14 @@ export class SkyRenderer {
     const fov = this.fovDeg(b)
     const half = Math.min(180, (fov * (this.w / this.h)) / 2 + 12)
     const step = clamp(fov / 260, 0.04, 0.5)
+    if (this.groundSrc) {
+      this.drawOwnGround(b, cam, amb)
+      return
+    }
     // Horizon contour across the visible azimuths.
     const pts: [number, number][] = []
     for (let az = cam.az - half; az <= cam.az + half; az += step) {
-      const p = this.project(altAzToHor(horizonAt(az), az), b)
+      const p = this.project(altAzToHor(this.groundAt(az), az), b)
       if (p) pts.push(p)
     }
     if (pts.length < 2) return
@@ -1243,7 +1279,7 @@ export class SkyRenderer {
       const clump = 0.55 + 0.45 * valueNoise(i * 0.045, 2.3)
       const tall = r3 > 0.985
       const hgt = (0.25 + Math.pow(r2, 1.6) * 1.9 * clump) * (tall ? 2.4 : 1)
-      const base = horizonAt(az) - 0.35
+      const base = this.groundAt(az) - 0.35
       const lean = (r1 - 0.5) * 0.9 * hgt + Math.sin(i * 0.013) * 0.15
       const pb = this.project(altAzToHor(base - 0.4, az), b)
       const pt = this.project(altAzToHor(base + hgt, az + lean), b)
@@ -1266,13 +1302,175 @@ export class SkyRenderer {
     }
   }
 
-  // Pass 5 ── horizon grid & cardinal ring
-  private drawGrid(b: Basis) {
+  /** The visitor's own horizon: a plain dark shape with a lit edge, at any view height. */
+  private drawOwnGround(b: Basis, cam: SkyCamera, amb: number) {
     const ctx = this.ctx
+    const fov = this.fovDeg(b)
+    const wide = Math.min(180, ((fov * (this.w / this.h)) / 2 + 12) / Math.max(0.12, Math.cos(Math.min(89, Math.abs(cam.alt) + fov / 2) * DEG)))
+    const step = clamp(fov / 160, 0.1, 1)
+    ctx.fillStyle = `rgb(${(4 + amb * 0.5) | 0},${(6 + amb * 0.62) | 0},${(7 + amb * 0.6) | 0})`
+    const edge = new Path2D()
+    let last: { top: [number, number]; low: [number, number] } | null = null
+    ctx.beginPath()
+    const n = Math.ceil((2 * wide) / step)
+    for (let i = 0; i <= n; i++) {
+      const az = cam.az - wide + i * step
+      const top = this.project(altAzToHor(this.groundAt(az), az), b)
+      const low = this.project(altAzToHor(-12, az), b)
+      const cur = top && low ? { top, low } : null
+      if (cur && last) {
+        ctx.moveTo(last.top[0], last.top[1])
+        ctx.lineTo(cur.top[0], cur.top[1])
+        ctx.lineTo(cur.low[0], cur.low[1])
+        ctx.lineTo(last.low[0], last.low[1])
+        ctx.closePath()
+        edge.moveTo(last.top[0], last.top[1])
+        edge.lineTo(cur.top[0], cur.top[1])
+      }
+      last = cur
+    }
+    ctx.fill()
+    ctx.strokeStyle = `rgba(${(120 + amb * 2) | 0},${(140 + amb) | 0},170,0.4)`
+    ctx.lineWidth = 1
+    ctx.stroke(edge)
+  }
+
+  /** Adds one line over the sky to the current path, broken where it leaves the view. */
+  private trace(points: Iterable<Vec3>, b: Basis) {
+    const ctx = this.ctx
+    let pen = false
+    for (const v of points) {
+      const p = v[2] < -0.2 ? null : this.project(v, b)
+      if (!p || Math.abs(p[0]) > this.w * 4 || Math.abs(p[1]) > this.h * 4) {
+        pen = false
+        continue
+      }
+      if (pen) ctx.lineTo(p[0], p[1])
+      else ctx.moveTo(p[0], p[1])
+      pen = true
+    }
+  }
+
+  private drawBorders(s: SkyScene, b: Basis) {
+    const ctx = this.ctx
+    ctx.strokeStyle = 'rgba(198,160,92,0.42)'
+    ctx.lineWidth = 1
+    ctx.setLineDash([5, 4])
+    ctx.beginPath()
+    for (const line of this.borderV) this.trace(line.map((v) => rotate(s.eqjToHor, v)), b)
+    ctx.stroke()
+    ctx.setLineDash([])
+  }
+
+  /** Grid spacing in degrees: the widest step that still gives about three lines across the view. */
+  private spacing(b: Basis, steps: readonly number[]) {
+    const fov = this.fovDeg(b)
+    return steps.find((x) => fov / x >= 3) ?? steps[steps.length - 1]
+  }
+
+  /** The part of the view where a grid name stays clear of the buttons and the time slider. */
+  private gridName(text: string, v: Vec3, b: Basis, ink: RGB) {
+    const p = v[2] < 0.02 ? null : this.project(v, b)
+    if (p && p[0] > 26 && p[0] < this.w - 26 && p[1] > 52 && p[1] < this.h - 90) this.label(text, p[0], p[1], 0.75, 'center', false, ink, 10)
+  }
+
+  /** Right ascension and declination, J2000. */
+  private drawEquatorial(s: SkyScene, b: Basis) {
+    const ctx = this.ctx
+    const fov = this.fovDeg(b)
+    const dDec = this.spacing(b, [30, 20, 10, 5, 2, 1, 0.5])
+    const dRa = this.spacing(b, [30, 15, 7.5, 3.75]) / 15
+    const at = (ra: number, dec: number) => rotate(s.eqjToHor, eqjVector(ra, dec))
+    // Only the patch of sky in view, with room to spare; every hour near a pole.
+    const mid = this.skyOf(b.f, s)
+    const reach = (fov * Math.max(1, this.w / this.h)) / 2 + 2 * dDec
+    const near = Math.min(89, Math.abs(mid.dec) + reach)
+    const raHalf = Math.min(12, reach / 15 / Math.max(0.05, Math.cos(near * DEG)))
+    const ra0 = Math.floor((mid.ra - raHalf) / dRa) * dRa
+    const ra1 = raHalf >= 12 ? ra0 + 24 : mid.ra + raHalf + dRa
+    const dec0 = Math.max(-90, Math.floor((mid.dec - reach) / dDec) * dDec)
+    const dec1 = Math.min(90, mid.dec + reach)
+    const fine = clamp(fov / 40, 0.05, 2)
+    ctx.strokeStyle = 'rgba(96,186,190,0.26)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    for (let ra = ra0; ra < ra1 - 1e-6; ra += dRa) {
+      const pts: Vec3[] = []
+      for (let d = Math.max(-88, dec0); d <= Math.min(88, dec1) + 1e-6; d += fine) pts.push(at(ra, d))
+      this.trace(pts, b)
+    }
+    for (let d = dec0; d <= dec1 + 1e-6; d += dDec) {
+      if (Math.abs(d) > 89.9) continue
+      const pts: Vec3[] = []
+      const step = Math.min(0.25, fine / 15 / Math.max(0.05, Math.cos(d * DEG)))
+      for (let ra = ra0; ra <= ra1 + step; ra += step) pts.push(at(ra, d))
+      this.trace(pts, b)
+    }
+    ctx.stroke()
+    // Each line is named once, along the middle of the view.
+    const ink: RGB = [128, 208, 210]
+    const midDec = Math.round(mid.dec / dDec) * dDec
+    const midRa = Math.round(mid.ra / dRa) * dRa
+    for (let ra = ra0; ra < ra1 - 1e-6; ra += dRa) {
+      const min = Math.round((((ra % 24) + 24) % 24) * 60) % 1440
+      this.gridName(`${Math.floor(min / 60)}h${min % 60 ? ` ${min % 60}m` : ''}`, at(ra, clamp(midDec - dDec / 2, -80, 80)), b, ink)
+    }
+    for (let d = dec0; d <= dec1 + 1e-6; d += dDec) if (Math.abs(d) < 89.9) this.gridName(`${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(Math.round(d * 10) / 10)}°`, at(midRa + dRa / 2, d), b, ink)
+  }
+
+  /** J2000 position of a direction in the horizon frame (the matrix is a rotation, so its transpose undoes it). */
+  private skyOf(h: Vec3, s: SkyScene): { ra: number; dec: number } {
+    const r = s.eqjToHor.rot
+    const [x, y, z] = r.map((c) => c[0] * h[0] + c[1] * h[1] + c[2] * h[2])
+    return { ra: (Math.atan2(y, x) / DEG / 15 + 24) % 24, dec: Math.asin(clamp(z, -1, 1)) / DEG }
+  }
+
+  /** Height above the horizon and compass direction. */
+  private drawAltAz(b: Basis) {
+    const ctx = this.ctx
+    const dAlt = this.spacing(b, [30, 15, 10, 5, 2, 1])
+    const dAz = this.spacing(b, [45, 30, 15, 10, 5, 2, 1])
+    const f = horToAltAz(b.f)
+    const fov = this.fovDeg(b)
+    const reach = (fov * Math.max(1, this.w / this.h)) / 2 + dAlt
+    const lo = Math.max(0, Math.floor((f.alt - reach) / dAlt) * dAlt)
+    const hi = Math.min(90, f.alt + reach)
+    const half = Math.min(180, reach / Math.max(0.05, Math.cos(Math.min(89, Math.abs(f.alt) + fov / 2) * DEG)))
+    const az0 = Math.floor((f.az - half) / dAz) * dAz
+    const az1 = half >= 180 ? az0 + 360 : f.az + half + dAz
+    const fine = clamp(fov / 40, 0.05, 2)
+    ctx.strokeStyle = 'rgba(150,176,232,0.24)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    for (let az = az0; az < az1 - 1e-6; az += dAz) {
+      const pts: Vec3[] = []
+      for (let a = Math.max(lo, this.groundAt(az)); a <= Math.min(88, hi); a += fine) pts.push(altAzToHor(a, az))
+      this.trace(pts, b)
+    }
+    for (let a = lo; a <= hi + 1e-6; a += dAlt) {
+      if (a > 89) continue
+      const pts: Vec3[] = []
+      const step = Math.min(3, fine / Math.max(0.05, Math.cos(a * DEG)))
+      for (let az = az0; az <= az1 + step; az += step) pts.push(a >= this.groundAt(az) ? altAzToHor(a, az) : [0, 0, -1])
+      this.trace(pts, b)
+    }
+    ctx.stroke()
+    const ink: RGB = [170, 192, 240]
+    const name = (text: string, alt: number, az: number) => alt >= this.groundAt(az) && this.gridName(text, altAzToHor(alt, az), b, ink)
+    const midAz = Math.round(f.az / dAz) * dAz
+    const midAlt = clamp(Math.round(f.alt / dAlt) * dAlt, dAlt, 75)
+    for (let a = Math.max(dAlt, lo); a <= hi + 1e-6; a += dAlt) if (a < 89) name(`${a}° up`, a, midAz + dAz / 2)
+    for (let az = az0; az < az1 - 1e-6; az += dAz) name(`${((az % 360) + 360) % 360}°`, midAlt + dAlt / 2, az)
+  }
+
+  // Pass 5 ── horizon grid & cardinal ring
+  private drawGrid(b: Basis, full: boolean) {
+    const ctx = this.ctx
+    if (full) this.drawAltAz(b)
     ctx.setLineDash([2, 6])
     ctx.strokeStyle = 'rgba(120,150,210,0.14)'
     ctx.lineWidth = 1
-    for (const ring of [30, 60]) {
+    for (const ring of full ? [] : [30, 60]) {
       ctx.beginPath()
       let pen = false
       for (let az = 0; az <= 360; az += 2) {
@@ -1291,7 +1489,7 @@ export class SkyRenderer {
     const names = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
     for (let i = 0; i < 8; i++) {
       const az = i * 45
-      const p = this.project(altAzToHor(horizonAt(az) + 1.2, az), b)
+      const p = this.project(altAzToHor(this.groundAt(az) + 1.2, az), b)
       if (!p || p[0] < 0 || p[0] > this.w) continue
       const major = i % 2 === 0
       ctx.font = `${major ? 600 : 500} ${major ? 13 : 11}px var(--font-geist-mono), ui-monospace, monospace`
@@ -1303,7 +1501,7 @@ export class SkyRenderer {
     ctx.beginPath()
     for (let az = 0; az < 360; az += 15) {
       if (az % 45 === 0) continue
-      const p = this.project(altAzToHor(horizonAt(az) + 0.6, az), b)
+      const p = this.project(altAzToHor(this.groundAt(az) + 0.6, az), b)
       if (!p) continue
       ctx.moveTo(p[0], p[1] - 4)
       ctx.lineTo(p[0], p[1] + 2)
@@ -1359,6 +1557,7 @@ export class SkyRenderer {
     const ctx = this.ctx
     for (const tg of s.targets) {
       if (tg.alt < 0 || tg.type === 'planet' || tg.type === 'moon') continue
+      if (s.layers?.objects === false && tg.id !== s.selectedId) continue
       const p = this.project(altAzToHor(tg.alt, tg.az), b)
       if (!p || p[0] < -40 || p[0] > this.w + 40 || p[1] < -40 || p[1] > this.h + 40) continue
       const selected = tg.id === s.selectedId

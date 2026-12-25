@@ -1,5 +1,5 @@
 'use client'
-// Find anything in the sky, A to Z: planets, the Moon, every curated target plus the 12,000+ OpenNGC objects, named and Bayer stars,
+// Find anything in the sky, A to Z: planets, the Moon, every curated target plus about 15,000 catalogue objects, named and Bayer stars,
 // all 88 constellations and the well-known star patterns. Typing searches names and designations
 // ("Betelgeuse", "alpha ori", "58 Ori", "HIP 27989", "M42"); with an empty box it browses by kind.
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -168,7 +168,7 @@ export function SkySearch({
           ))}
         {query && <span className="text-[12px] text-[var(--sp-text-3)]">{results.length === 60 ? '60+' : results.length} found</span>}
         {!query && tab === 'deep' && ngc && <span className="text-[12px] text-[var(--sp-text-3)]">Listing objects to mag 9. Type a name or number to search all {ngc.length.toLocaleString('en-US')}.</span>}
-        {!ngc && !ngcFailed && <span className="text-[12px] text-[var(--sp-text-3)]">Loading 12,000+ NGC and IC objects…</span>}
+        {!ngc && !ngcFailed && <span className="text-[12px] text-[var(--sp-text-3)]">Loading about 15,000 galaxies, nebulae and clusters…</span>}
         {ngcFailed && <span className="text-[12px] text-[var(--sp-text-3)]">The full NGC/IC list didn’t load; the main targets are still here.</span>}
         <label className="ml-auto flex cursor-pointer items-center pointer-coarse:min-h-9 gap-1.5 text-[12px] text-[var(--sp-text-2)]">
           <input type="checkbox" checked={upOnly} onChange={(e) => (setUpOnly(e.target.checked), setActive(0))} className="accent-[var(--sp-accent)]" />

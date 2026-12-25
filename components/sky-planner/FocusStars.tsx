@@ -2,6 +2,7 @@
 import { useMemo } from 'react'
 import { Crosshair } from 'lucide-react'
 import type { Observer } from 'astronomy-engine'
+import type { Horizon } from '@/lib/astronomy/horizon'
 import { focusStars } from '@/lib/astronomy/focus-star'
 import type { Hardware } from '@/lib/astronomy/types'
 import { useCatalogue } from '@/components/store/client'
@@ -11,11 +12,11 @@ import { compassText } from '@/lib/astronomy/star-hop'
 import type { SkyPlace } from './TelescopeSheet'
 import { Note } from './FeatureSheet'
 
-export function FocusStars({ place, time, obs, hardware, onShow }: { place: SkyPlace | null; time: Date; obs: Observer; hardware: Hardware; onShow: (ra: number, dec: number) => void }) {
+export function FocusStars({ place, time, obs, horizon, hardware, onShow }: { place: SkyPlace | null; time: Date; obs: Observer; horizon?: Horizon | null; hardware: Hardware; onShow: (ra: number, dec: number) => void }) {
   const imaging = hardware.mode === 'imaging'
   const items = useCatalogue(true)
   const help = useMemo(() => suggestFocus(hardware, items ?? []), [hardware, items])
-  const stars = useMemo(() => (place ? focusStars(place.ra, place.dec, time, obs, 4) : []), [place, time, obs])
+  const stars = useMemo(() => (place ? focusStars(place.ra, place.dec, time, obs, 4, horizon) : []), [place, time, obs, horizon])
   if (!place) return <p className="text-[13px] text-[var(--sp-text-2)]">Pick a target in the sky or the list first, then come back for a star near it.</p>
   return (
     <div className="space-y-4">

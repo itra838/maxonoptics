@@ -4,6 +4,7 @@
 // already has a planned length: those get their time first, and the rest share what is left. Pure and deterministic.
 import { Rotation_EQJ_EQD, SiderealTime, SphereFromVector, RotateVector, Vector, type Observer } from 'astronomy-engine'
 import { SOLAR_SYSTEM } from './catalog'
+import { horizonAltitude, type Horizon } from './horizon'
 import { bodyAltAz, eqjToHorMatrix, eqjVector, fixedAltAz, sunAltitude, type NightWindow } from './ephemeris'
 
 export interface NightTarget {
@@ -73,7 +74,7 @@ export function planNight(
   targets: readonly NightTarget[],
   window: NightWindow,
   obs: Observer,
-  opts: { minAlt: number; order: 'best' | 'mine'; changeoverMin: number },
+  opts: { minAlt: number; order: 'best' | 'mine'; changeoverMin: number; horizon?: Horizon | null },
 ): NightTimeline {
   const d0 = window.darkStart.getTime()
   const d1 = window.darkEnd.getTime()
@@ -90,17 +91,19 @@ export function planNight(
   const darkFor = targets.map((t) => inWindow.map((w, i) => w && sunAlt[i] <= (t.ra == null ? -0.8 : DARK_ENOUGH)))
   const mid = new Date((d0 + d1) / 2)
 
-  const alts = targets.map((t) => {
+  const paths = targets.map((t) => {
     const body = SOLAR_SYSTEM.find((s) => s.id === t.id)?.body
-    if (body) return times.map((d) => bodyAltAz(body, d, obs).alt)
-    if (t.ra == null || t.dec == null) return times.map(() => -90)
-    return mats.map((m) => fixedAltAz(t.ra!, t.dec!, m).alt)
+    if (body) return times.map((d) => bodyAltAz(body, d, obs))
+    if (t.ra == null || t.dec == null) return times.map(() => ({ alt: -90, az: 0 }))
+    return mats.map((m) => fixedAltAz(t.ra!, t.dec!, m))
   })
+  const alts = paths.map((p) => p.map((x) => x.alt))
+  const clear = paths.map((p) => (opts.horizon?.length ? p.map((x) => x.alt >= horizonAltitude(opts.horizon, x.az)) : null))
 
   // Best unbroken stretch of each target inside every [i, j): its worth and where it starts and ends.
   const gap = Math.round(opts.changeoverMin / STEP_MIN)
   const tables = targets.map((t, k) => {
-    const ok = alts[k].map((a, i) => darkFor[k][i] && a >= opts.minAlt)
+    const ok = alts[k].map((a, i) => darkFor[k][i] && a >= opts.minAlt && (clear[k]?.[i] ?? true))
     const sum = new Float64Array(n + 1)
     for (let i = 0; i < n; i++) sum[i + 1] = sum[i] + (ok[i] ? Math.sin((Math.max(1, alts[k][i]) * Math.PI) / 180) : 0)
     const cap = t.wantHours ? Math.max(MIN_SLOTS, Math.ceil((t.wantHours * 60) / STEP_MIN)) : n
@@ -213,7 +216,7 @@ export function planNight(
     const start = p ? new Date(Math.max(d0, times[p.a].getTime())) : null
     const end = p ? new Date(Math.min(d1, times[p.b - 1].getTime() + STEP)) : null
     let peak: NightRow['peak'] = null
-    for (let i = 0; i < n; i++) if (darkFor[k][i] && alts[k][i] > 0 && (!peak || alts[k][i] > peak.alt)) peak = { t: times[i], alt: alts[k][i] }
+    for (let i = 0; i < n; i++) if (darkFor[k][i] && alts[k][i] > 0 && (clear[k]?.[i] ?? true) && (!peak || alts[k][i] > peak.alt)) peak = { t: times[i], alt: alts[k][i] }
     let transit: Date | null = null
     if (t.ra != null && t.dec != null) transit = transitNear(t.ra, t.dec, mid, obs)
     else {

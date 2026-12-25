@@ -120,6 +120,7 @@ export function visibilityNow(t: ScoredTarget, ctx: VisibilityContext): Visibili
   if (t.altNow < 10) {
     return { visible: false, headline: t.altNow < 1.5 ? 'Just rising above the horizon' : `Too low: only ${Math.round(t.altNow)}° above the horizon`, details: ['Thick, hazy air and trees near the horizon hide it'], when: tonight ?? (t.maxAlt > 15 ? `Best at ${fmt(t.bestTime)} (${Math.round(t.maxAlt)}° up)` : seasonal) }
   }
+  if (t.hidden) return { visible: false, headline: 'Behind your own horizon right now', details: [`${Math.round(t.altNow)}° up, but lower than what stands in that direction`], when: tonight ?? (t.maxAlt > 15 ? `Clear of it at ${fmt(t.bestTime)}` : 'Not above your horizon tonight') }
   const cloudLevel = ctx.variables.cloudinessLevel
   if (cloudLevel >= 8) {
     const clear = ctx.hours.find((h) => h.t.getTime() > ctx.viewingTime.getTime() && h.cloud != null && h.cloud < 50 && h.t.getTime() <= ctx.window.darkEnd.getTime())

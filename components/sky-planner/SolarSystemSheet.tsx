@@ -2,6 +2,7 @@
 // The Sun by day, comets and bright asteroids, and satellites, for this place and gear.
 import { useMemo, useState } from 'react'
 import type { Observer } from 'astronomy-engine'
+import type { Horizon } from '@/lib/astronomy/horizon'
 import { SOLAR_SYSTEM } from '@/lib/astronomy/catalog'
 import type { NightWindow } from '@/lib/astronomy/ephemeris'
 import { solarView } from '@/lib/astronomy/framing'
@@ -22,7 +23,7 @@ export const SOLAR_TABS = [
   { key: 'satellites', feature: 'satellites', label: 'Satellite trails' },
 ] as const
 
-export function SolarSystemSheet({ target, obs, window: w, viewingTime, optics, hardware, tz, initialTab = 'comets', onFrame, onShow, onClose }: { target: { id: string; name: string; ra?: number; dec?: number } | null; obs: Observer; window: NightWindow; viewingTime: Date; optics: OpticsReadout; hardware: Hardware; tz: string; initialTab?: SolarTab; onFrame: (id: string) => void; onShow: (ra: number, dec: number) => void; onClose: () => void }) {
+export function SolarSystemSheet({ target, obs, horizon, window: w, viewingTime, optics, hardware, tz, initialTab = 'comets', onFrame, onShow, onClose }: { target: { id: string; name: string; ra?: number; dec?: number } | null; obs: Observer; horizon?: Horizon | null; window: NightWindow; viewingTime: Date; optics: OpticsReadout; hardware: Hardware; tz: string; initialTab?: SolarTab; onFrame: (id: string) => void; onShow: (ra: number, dec: number) => void; onClose: () => void }) {
   const tabs = useVisibleTabs(SOLAR_TABS)
   const [picked, setTab] = useState<SolarTab>(initialTab)
   const tab = (tabs.find((t) => t.key === picked) ?? tabs[0])?.key
@@ -40,7 +41,7 @@ export function SolarSystemSheet({ target, obs, window: w, viewingTime, optics, 
   if (!tab) return null
   return (
     <FeatureSheet title="Sun, comets and satellites" subtitle="What moves through your sky" tabs={tabs} tab={tab} onTab={setTab} onClose={onClose}>
-      {tab === 'comets' && <SmallBodies data={data} window={w} obs={obs} optics={optics} tz={tz} onFrame={onFrame} onShow={onShow} />}
+      {tab === 'comets' && <SmallBodies horizon={horizon} data={data} window={w} obs={obs} optics={optics} tz={tz} onFrame={onFrame} onShow={onShow} />}
       {tab === 'sun' && <SunDay now={now} obs={obs} optics={optics} hardware={hardware} tz={tz} />}
       {tab === 'satellites' && <SatelliteTrails place={place} window={w} obs={obs} optics={optics} tz={tz} />}
     </FeatureSheet>

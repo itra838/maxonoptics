@@ -21,16 +21,22 @@ describe('refit', () => {
   const opt = (w: number, h: number, circular = false): FrameOption => ({ id: 'scope', label: 'Your telescope', w, h, circular, kind: 'scope', focalMm: 2000, assumed: false })
   const mosaic = { ...base, frame: { ...base.frame!, w: 1.92, h: 1.29 }, mosaic: { cols: 2, rows: 1, overlap: 0.2 } }
   it('follows the gear set up now and covers the same sky', () => {
-    expect(refit(mosaic, [opt(1.92, 1.29)])).toBe(mosaic)
-    const r = refit(mosaic, [opt(0.672, 0.4515)])
+    expect(refit(mosaic, () => [opt(1.92, 1.29)])).toBe(mosaic)
+    const r = refit(mosaic, () => [opt(0.672, 0.4515)])
     expect(r).toMatchObject({ refit: 'mosaic', frame: { w: 0.672 } })
     const span = (n: number, f: number) => f * (1 + (n - 1) * 0.8)
     expect(span(r.mosaic!.cols, 0.672)).toBeGreaterThanOrEqual(span(2, 1.92) - 1e-6)
     expect(span(r.mosaic!.rows, 0.4515)).toBeGreaterThanOrEqual(1.29 - 1e-6)
     expect(asiairText(r)).toContain(', 40.32, 27.09, ')
-    expect(refit(base, [opt(1, 0.7)])).toMatchObject({ refit: 'frame', mosaic: null })
-    expect(refit(base, [])).toMatchObject({ refit: 'other-gear', frame: base.frame })
-    expect(refit(mosaic, [opt(1, 1, true)])).toMatchObject({ refit: 'mosaic', mosaic: null })
+    expect(refit(base, () => [opt(1, 0.7)])).toMatchObject({ refit: 'frame', mosaic: null })
+    expect(refit(base, () => [])).toMatchObject({ refit: 'other-gear', frame: base.frame })
+    expect(refit(mosaic, () => [opt(1, 1, true)])).toMatchObject({ refit: 'mosaic', mosaic: null })
+  })
+  it('keeps the Barlow and the crop with the frame', () => {
+    const j = cleanTarget({ ...base, id: 'jupiter', ra: null, dec: null, frame: { ...base.frame!, w: 0.91, h: 0.62, barlow: 2, crop: 1 } })!
+    expect(j.frame).toMatchObject({ barlow: 2, crop: 1 })
+    expect(refit(j, (b, c) => [opt(b === 2 && c === 1 ? 0.91 : 1.82, b === 2 ? 0.62 : 1.24)])).toBe(j)
+    expect(cleanTarget({ ...base, frame: { ...base.frame!, barlow: 'x', crop: -4 } })!.frame).toEqual(base.frame)
   })
   it('never prints 360°', () => {
     expect(angleText(359.998, 2)).toBe('0.00')

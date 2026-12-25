@@ -17,6 +17,10 @@ export interface FeatureInfo {
 
 export const FEATURES: readonly FeatureInfo[] = [
   { id: 'my-list', group: 'Planning', label: 'My list', hint: 'Save targets and plan the whole night' },
+  { id: 'target-filters', group: 'Planning', label: 'More filters and sorting', hint: 'By catalogue, size, hours up, Moon distance and your frame' },
+  { id: 'best-time', group: 'Planning', label: 'Best time tonight', hint: 'A chart with the Moon and your light pollution counted in' },
+  { id: 'my-horizon', group: 'Planning', label: 'My horizon', hint: 'Draw your trees and roofs, or load a horizon file' },
+  { id: 'layers', group: 'Sky map', label: 'Map layers', hint: 'Constellation borders, grids and names on the sky' },
   { id: 'mosaic', group: 'Framing', label: 'Mosaics', hint: 'Several panels for targets bigger than the frame' },
   { id: 'moon-sun-mosaic', group: 'Framing', label: 'Moon and Sun mosaics', hint: 'How many pictures cover the whole disk, and in what order' },
   { id: 'color-blur', group: 'Framing', label: 'Planet color blur', hint: 'How much the air smears a planet, and when a corrector pays off' },

@@ -168,3 +168,11 @@ it('never suggests focusing on a companion of the target itself', () => {
   const mizar = STARS.find((s) => s.hip === 65378)!
   expect(focusStars(mizar.ra, mizar.dec, t, BOULDER, 20).map((s) => s.hip)).not.toContain(65477)
 })
+
+it('suggests no focus star behind the visitor\'s own horizon', () => {
+  const t = at('2026-04-15T04:00:00Z')
+  const stars = focusStars(13.4, 55, t, BOULDER, 20)
+  const wall = [[0, 60], [359, 60]] as [number, number][]
+  expect(stars.some((s) => s.alt < 60)).toBe(true)
+  expect(focusStars(13.4, 55, t, BOULDER, 20, wall).every((s) => s.alt > 60)).toBe(true)
+})
