@@ -111,7 +111,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
     {
       anchor: 'layers', parts: ['layers'],
       title: 'Lines, names and your own horizon',
-      body: 'Choose what the map draws: constellations, their official borders, a star chart grid or a compass grid. Draw my horizon takes the trees and roofs around you, or a horizon file from N.I.N.A., and every list, time and chart then counts only what clears them.',
+      body: 'Choose what the map draws: constellations, their official borders, grids, comets or satellites. Draw my horizon takes the trees and roofs around you, or a horizon file from N.I.N.A., and every list, time and chart then counts only what clears them.',
     },
     {
       anchor: 'list',
@@ -140,7 +140,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
       anchor: 'solar',
       parts: SOLAR_TABS.map((t) => t.feature),
       title: 'What moves through the sky',
-      body: 'Comets and asteroids your gear can reach, updated daily from NASA; the Sun’s best hours, with filter safety first; and how likely a satellite trail is, hour by hour.',
+      body: 'Comets and asteroids your gear can reach, updated daily from NASA; the Sun’s best hours, with filter safety first; and how likely a satellite trail is, hour by hour. Comets, asteroids and satellites are on the sky map too, and the Sun while it is up: tap one to read about it.',
     },
     {
       anchor: 'targets',

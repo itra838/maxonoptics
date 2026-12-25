@@ -17,6 +17,7 @@
 //   4. Moon and planets: spacecraft photos at true size, tilt and phase; planets are points until
 //      they are big enough to resolve into disks
 //   5. Overlays: constellation figures and names, star names, horizon grid, targets, camera frame.
+import type { Visitor } from './visitors'
 import type { RotationMatrix } from 'astronomy-engine'
 import { faintStars, patchesFor } from '@/lib/sky-planner/faint-stars'
 import { BODY_PHOTO, RING_PHOTO } from './body-photos'
@@ -70,6 +71,10 @@ export interface SkyScene {
   sun: { alt: number; az: number }
   moon: { alt: number; az: number; view: SolarView }
   planets: SceneBody[]
+  /** the Sun, comets, asteroids and satellites */
+  visitors?: readonly Visitor[]
+  /** id of the visitor picked last, ringed */
+  marked?: string | null
   targets: SceneTarget[]
   selectedId: string | null
   /** Instrument field in degrees, drawn around the selected target */
@@ -482,6 +487,7 @@ export class SkyRenderer {
     if (s.highlight) this.drawHighlight(s.highlight, s, b)
     this.drawStars(s, b, timeSec, motion)
     this.drawSolar(s, b)
+    if (s.visitors) this.drawVisitors(s, s.visitors, b)
     this.drawGround(s, b, cam)
     this.drawGrid(b, !!s.layers?.altaz)
     if (s.layers?.objects !== false) this.drawCatalog(s, b)
@@ -1110,6 +1116,113 @@ export class SkyRenderer {
       ctx.globalCompositeOperation = 'source-over'
       this.hits.push({ id: pl.id, x: p[0], y: p[1], r: Math.max(12, diskR * 1.2) })
       this.label(pl.name, p[0] + Math.max(9, diskR * 1.3 + 6), p[1] - Math.max(8, diskR * 0.6), 0.82, 'left')
+    }
+  }
+
+  // Pass 4a ── the Sun, comets, asteroids and satellites
+  private drawVisitors(s: SkyScene, list: readonly Visitor[], b: Basis) {
+    const ctx = this.ctx
+    const fov = this.fovDeg(b)
+    const night = s.sun.alt < -4
+    const taken: [number, number][] = []
+    /** a name only where it doesn't run into another one */
+    const name = (text: string, x: number, y: number, alpha: number, color: RGB) => {
+      if (taken.some(([tx, ty]) => Math.abs(tx - x) < 90 && Math.abs(ty - y) < 14)) return
+      taken.push([x, y])
+      this.label(text, x, y, alpha, 'left', false, color)
+    }
+    for (const v of list) {
+      if (v.alt < this.groundAt(v.az) - (v.kind === 'sun' ? 0.3 : 0) || (v.kind !== 'sun' && !night)) continue
+      const p = this.project(altAzToHor(v.alt, v.az), b)
+      if (!p || p[0] < -60 || p[0] > this.w + 60 || p[1] < -60 || p[1] > this.h + 60) continue
+      const occl = 1 - this.cloudAt(p[0], p[1]) * 0.8
+      if (v.kind === 'sun') {
+        const r = Math.max(6, b.F * Math.tan(((v.diameterArcsec ?? 1919) / 7200) * DEG))
+        ctx.save()
+        ctx.globalCompositeOperation = 'lighter'
+        const g = ctx.createRadialGradient(p[0], p[1], r * 0.8, p[0], p[1], r * 5)
+        g.addColorStop(0, `rgba(255,226,160,${0.7 * occl})`)
+        g.addColorStop(1, 'rgba(255,190,90,0)')
+        ctx.fillStyle = g
+        ctx.fillRect(p[0] - r * 5, p[1] - r * 5, r * 10, r * 10)
+        ctx.restore()
+        ctx.fillStyle = `rgba(255,244,214,${occl})`
+        ctx.beginPath()
+        ctx.arc(p[0], p[1], r, 0, 2 * Math.PI)
+        ctx.fill()
+        this.hits.push({ id: v.id, x: p[0], y: p[1], r: r + 4 })
+        this.label(v.name, p[0], p[1] + r + 14, 0.85)
+        continue
+      }
+      if (v.kind === 'satellite') {
+        // A thin line towards where it will be in a minute, and a dot where it is now.
+        ctx.strokeStyle = `rgba(214,228,255,${0.5 * occl})`
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(p[0], p[1])
+        for (const q of (v.path ?? []).slice(1)) {
+          const n = this.project(altAzToHor(q.alt, q.az), b)
+          if (!n) break
+          ctx.lineTo(n[0], n[1])
+        }
+        ctx.stroke()
+        ctx.fillStyle = `rgba(236,243,255,${0.95 * occl})`
+        ctx.beginPath()
+        ctx.arc(p[0], p[1], 1.7, 0, 2 * Math.PI)
+        ctx.fill()
+        this.hits.push({ id: v.id, x: p[0], y: p[1], r: 8, p: 1 })
+        if (fov < 100) name(v.name, p[0] + 7, p[1] - 7, 0.6, [178, 196, 232])
+        continue
+      }
+      const marked = v.id === s.marked
+      // Dozens of faint asteroids would bury the wide view: they join in as it zooms.
+      if (v.kind === 'asteroid' && !marked && (v.mag ?? 20) > 8 + Math.max(0, Math.log2(70 / Math.max(2, fov))) * 1.5) continue
+      const strong = (v.mag ?? 20) < 9 || marked
+      if (v.kind === 'comet') {
+        // A soft head with its tail blown away from the Sun, in a size that says "here", not a true picture.
+        const sun = this.project(altAzToHor(s.sun.alt, s.sun.az), b)
+        const away = sun ? Math.atan2(p[1] - sun[1], p[0] - sun[0]) : -Math.PI / 2
+        const L = 22
+        ctx.save()
+        ctx.translate(p[0], p[1])
+        ctx.rotate(away)
+        ctx.globalCompositeOperation = 'lighter'
+        const tail = ctx.createLinearGradient(0, 0, L, 0)
+        tail.addColorStop(0, `rgba(150,232,214,${0.6 * occl})`)
+        tail.addColorStop(1, 'rgba(150,232,214,0)')
+        ctx.fillStyle = tail
+        ctx.beginPath()
+        ctx.moveTo(0, -1.8)
+        ctx.lineTo(L, -6)
+        ctx.lineTo(L, 6)
+        ctx.lineTo(0, 1.8)
+        ctx.fill()
+        ctx.fillStyle = `rgba(214,255,244,${0.95 * occl})`
+        ctx.beginPath()
+        ctx.arc(0, 0, 2.4, 0, 2 * Math.PI)
+        ctx.fill()
+        ctx.restore()
+      } else {
+        // A small diamond: asteroids look like stars, so the shape tells them apart.
+        ctx.strokeStyle = `rgba(240,214,160,${0.85 * occl})`
+        ctx.lineWidth = 1.2
+        ctx.beginPath()
+        ctx.moveTo(p[0], p[1] - 4)
+        ctx.lineTo(p[0] + 4, p[1])
+        ctx.lineTo(p[0], p[1] + 4)
+        ctx.lineTo(p[0] - 4, p[1])
+        ctx.closePath()
+        ctx.stroke()
+      }
+      if (marked) {
+        ctx.strokeStyle = 'rgba(122,165,255,0.95)'
+        ctx.lineWidth = 1.4
+        ctx.beginPath()
+        ctx.arc(p[0], p[1], 14, 0, 2 * Math.PI)
+        ctx.stroke()
+      }
+      this.hits.push({ id: v.id, x: p[0], y: p[1], r: 9, p: strong ? 2 : 1 })
+      if (strong || fov < 45) name(v.name, p[0] + (marked ? 18 : 10), p[1] + (marked ? 12 : 11), strong ? 0.85 : 0.6, v.kind === 'comet' ? [160, 226, 212] : [226, 206, 166])
     }
   }
 

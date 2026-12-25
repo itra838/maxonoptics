@@ -1,14 +1,14 @@
 'use client'
 // One photo: how sharp, how round, how even, and what the file says about itself.
 import Link from 'next/link'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CopyButton, Drawer } from '@/components/backfocus/fields'
 import { Suggestions } from '@/components/suite/Suggestions'
 import { useCatalogue } from '@/components/store/client'
 import { gapOf, readPhoto, roundness } from '@/lib/photo-check/advice'
 import { ask } from '@/lib/photo-check/client'
 import { MIN_IN_ZONE } from '@/lib/photo-check/corners'
-import { decText, frameLink, raText } from '@/lib/photo-check/position'
+import { decText, frameLink, raText, rememberPhoto } from '@/lib/photo-check/position'
 import type { Report } from '@/lib/photo-check/report'
 import { SKY_FRAME_READY } from '@/lib/photo-check/links'
 import type { StarView } from '@/lib/photo-check/worker'
@@ -56,8 +56,11 @@ function Corners({ r }: { r: Report }) {
   )
 }
 
-function Position({ r }: { r: Report }) {
+function Position({ r, example }: { r: Report; example: boolean }) {
   const p = r.position
+  useEffect(() => {
+    if (p && !example) rememberPhoto(p, r.facts.target ?? r.name)
+  }, [p, example, r])
   if (!p) return null
   const link = SKY_FRAME_READY ? frameLink(p, r.facts.target) : null
   const ra = raText(p.raDeg), dec = decText(p.decDeg)
@@ -72,7 +75,7 @@ function Position({ r }: { r: Report }) {
           {p.paDeg !== null && <div><dt>Camera angle, north through east</dt><dd>{nx(p.paDeg, 1)}°</dd></div>}
         </dl>
         <div>
-          <p className="ph-lead">{p.source === 'solved' ? 'The file holds a full position, so you can return to the same framing another night. Use these numbers in your planning program.' : `The file only holds where the telescope said it pointed, which can be off by a good part of the field.${p.paDeg === null ? ' The camera angle is not in it.' : ''}`}</p>
+          <p className="ph-lead">{p.source === 'solved' ? 'The file holds a full position, so you can return to the same framing another night. When you plan your next target in Sky Explorer, it tells you how far to turn the camera from here.' : `The file only holds where the telescope said it pointed, which can be off by a good part of the field.${p.paDeg === null ? ' The camera angle is not in it.' : ''}`}</p>
           <div className="bf-actions ws-lead">
             {link && <Link href={link} className="bf-btn">Frame it again in Sky Explorer</Link>}
             <CopyButton text={`${r.facts.target ? `${r.facts.target}: ` : ''}RA ${ra}, Dec ${dec}${p.paDeg !== null ? `, angle ${nx(p.paDeg, 1)}°` : ''} (J2000)`}>Copy position</CopyButton>
@@ -132,7 +135,7 @@ function Result({ open, busy, onBrighten }: { open: Open; busy: boolean; onBrigh
       {gap && items && <Suggestions list={suggestPhoto(gap, items)} />}
       {s.fwhm !== null && <Corners r={r} />}
       <SkySection key={r.name} report={r} />
-      <Position r={r} />
+      <Position example={open.example} r={r} />
       <section className="pc-section" aria-labelledby="light-h">
         <div className="bf-section-head"><h2 id="light-h">Light and numbers</h2></div>
         <div className="ph-two">

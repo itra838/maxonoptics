@@ -14,6 +14,8 @@ import { formatTime } from "@/lib/astronomy/time";
 import { CONSTELLATION_FACTS } from "@/lib/astronomy/sky-index";
 import type { TargetType } from "@/lib/astronomy/types";
 import { useFeature } from "@/lib/sky-planner/features";
+import type { Observer } from "astronomy-engine";
+import { CometRows } from "./CometRows";
 import {
   CATALOGUES,
   constellationsOf,
@@ -98,6 +100,9 @@ export function TargetsPanel({
   selectedId,
   tz,
   ctx,
+  obs,
+  reach,
+  onVisitor,
   onSelect,
   onOpen,
 }: {
@@ -105,6 +110,11 @@ export function TargetsPanel({
   selectedId: string | null;
   tz: string;
   ctx: VisibilityContext;
+  obs: Observer;
+  /** faintest comet or asteroid worth listing */
+  reach: number;
+  /** open a comet or asteroid by id */
+  onVisitor: (id: string) => void;
   /** Click or tap: select it (on phones this also opens the pop-up) */
   onSelect: (t: ScoredTarget) => void;
   /** Double-click: open the object pop-up */
@@ -121,6 +131,7 @@ export function TargetsPanel({
   // Hiding the extra filters also lifts them, so nothing narrows the list out of sight.
   const extra = useFeature("target-filters");
   const by: TargetFilter = useMemo(() => (extra ? narrow : { ...NO_FILTER, con: narrow.con }), [extra, narrow]);
+  const showComets = useFeature("comets");
   const limit: Limit = picked ?? (by.cat ? "any" : "gear");
   const order = extra ? sort : "score";
   const set = (p: Partial<TargetFilter>) => {
@@ -506,6 +517,7 @@ export function TargetsPanel({
             </button>
           </li>
         )}
+        {filter === "sol" && showComets && !active && <CometRows time={ctx.viewingTime} obs={obs} reach={reach} onOpen={onVisitor} />}
         {!list.length && (
           <li className="px-3 py-6 text-center text-[13px] text-[var(--sp-text-3)]">
             {active > 0 ? left > 0 ? "Nothing here in the brightness range chosen." : "Nothing matches these filters. Clear one to see more." : "Nothing in this group is up tonight. Try another filter."}

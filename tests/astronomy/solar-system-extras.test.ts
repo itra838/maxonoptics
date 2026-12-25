@@ -11,8 +11,10 @@ import { diskMosaic } from '@/lib/astronomy/disk-mosaic'
 import { eqjToHorMatrix, makeObserver, nightWindow } from '@/lib/astronomy/ephemeris'
 import { clearAbove, colorBlur, fmtBytes, videoPlan } from '@/lib/astronomy/planet-video'
 import { ofDate } from '@/lib/astronomy/polar-align'
-import { brightCrossings, crossingsPerHour, lookAt, meanWidth, parseOrbits, satelliteName, trailChance, type Shell } from '@/lib/astronomy/satellites'
+import { brightCrossings, crossingsPerHour, lookAt, meanWidth, parseOrbits, satelliteName, satelliteNow, satelliteStory, heightText, trailChance, type Shell } from '@/lib/astronomy/satellites'
 import { inPlane, parseAsteroids, parseComets, smallBodyAt, type SmallBody } from '@/lib/astronomy/small-bodies'
+import { loadSatellites } from '@/lib/astronomy/satellites'
+import { smallVisitors, sunVisitor } from '@/lib/astronomy/visitors'
 import { nextSolarEclipse, sunDay, sunDiameterArcsec } from '@/lib/astronomy/sun-day'
 
 const OBS = makeObserver(40, -105)
@@ -114,6 +116,34 @@ describe('satellites', () => {
     expect(meanWidth({ w: 1, h: 1, circular: true })).toBe(1)
     expect(meanWidth({ w: 1, h: 1, circular: false })).toBeCloseTo(4 / Math.PI, 6)
   })
+  it('tells a tapped satellite’s position and when it sets or fades', async () => {
+    const ends = new Set<string>()
+    for (const o of orbits) {
+      const rec = lib.json2satrec(o as never)
+      for (let m = 0; m < 24 * 60; m += 4) {
+        const t = new Date(Date.UTC(2026, 11, 25, 0, m))
+        const p = lookAt(lib, rec, t, OBS)
+        if (!p) continue
+        const s = (await satelliteNow(o, t, OBS))!
+        expect(s.state).toBe(p.alt <= 0 ? 'down' : p.lit ? 'visible' : 'shadow')
+        if (s.state !== 'visible' || !s.ends) continue
+        ends.add(s.ends.how)
+        const before = lookAt(lib, rec, new Date(s.ends.t.getTime() - 1500), OBS)!
+        const after = lookAt(lib, rec, new Date(s.ends.t.getTime() + 1500), OBS)!
+        expect(before.lit && before.alt > 0).toBe(true)
+        expect(s.ends.how === 'sets' ? after.alt < 0 : !after.lit).toBe(true)
+        // A wall 80° high all around ends the view sooner, or hides it.
+        const walled = (await satelliteNow(o, t, OBS, [[0, 80], [180, 80]]))!
+        expect(walled.state === 'down' ? s.alt <= 80 : walled.ends!.t <= s.ends.t).toBe(true)
+      }
+    }
+    expect(ends).toEqual(new Set(['sets', 'shadow']))
+    // One number for a nearly round orbit, two for a stretched one.
+    const height = async (norad: string) => heightText((await satelliteNow(orbits.find((o) => o.NORAD_CAT_ID === norad)!, new Date('2026-12-25T01:18Z'), OBS))!)
+    expect(await height('20262')).toMatch(/^Between 5[01]0 and 2,4[234]0 km up$/)
+    expect(await height('19650')).toMatch(/^About 8[45]0 km up$/)
+    expect(satelliteStory({ OBJECT_NAME: 'SL-14 R/B', OBJECT_ID: '1982-055B' })).toBe('The empty upper stage of a rocket launched in 1982, left in orbit.')
+  })
   it('names them in plain words and refuses an error page', () => {
     expect(satelliteName('SL-16 R/B')).toBe('Rocket stage (SL-16)')
     expect(satelliteName('ISS (ZARYA)')).toBe('International Space Station')
@@ -179,5 +209,32 @@ describe('planet colors and video', () => {
     expect(p).toMatchObject({ clipSec: 95, limit: 'spin', frames: 9500, clipBytes: 640 * 480 * 9500, maxExposureMs: 10 })
     expect(videoPlan({ body: 'Venus', spinLimitSec: null, width: 640, height: 480, fps: 30, bytesPerPixel: 2 })).toMatchObject({ clipSec: 180, limit: 'habit', clipBytes: 640 * 480 * 2 * 5400 })
     expect(fmtBytes(2.918e9)).toBe('2.9 GB')
+  })
+})
+
+describe('visitors on the sky map', () => {
+  const t = new Date('2026-12-25T01:30:00Z')
+  it('are only those up and within reach, brightest first', () => {
+    const bodies = saved.bodies as SmallBody[]
+    const v = smallVisitors(bodies, t, OBS, 11)
+    expect(v.length).toBeGreaterThan(0)
+    expect(v.every((x) => x.alt > -1 && x.mag! <= 11)).toBe(true)
+    expect(v.map((x) => x.mag)).toEqual([...v.map((x) => x.mag)].sort((a, b) => a! - b!))
+    expect(smallVisitors(bodies, t, OBS, -5)).toHaveLength(0)
+  })
+  it('place the Sun below the horizon at night', () => expect(sunVisitor(t, OBS).alt).toBeLessThan(-18))
+  it('show satellites only while the Sun lights them', async () => {
+    const csv = readFileSync(new URL('./fixtures/celestrak-sample.csv', import.meta.url), 'utf8')
+    const orbits = parseOrbits(csv)
+    const find = await loadSatellites(orbits)
+    const epoch = Date.parse(orbits[0].EPOCH + 'Z')
+    let seen = 0
+    for (let m = 0; m < 1440; m += 4)
+      for (const s of find(new Date(epoch + m * 60000), OBS)) {
+        seen++
+        expect(s.alt).toBeGreaterThanOrEqual(5)
+        expect(s.path!.length).toBeGreaterThan(0)
+      }
+    expect(seen).toBeGreaterThan(0)
   })
 })

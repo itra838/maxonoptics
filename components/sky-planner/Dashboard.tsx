@@ -34,10 +34,12 @@ import { loadNgcTargets, ngcById } from '@/lib/astronomy/openngc'
 import type { DeepSkyObject } from '@/lib/astronomy/types'
 import { Tour, useTourSeen, type TourFocus, type TourFocuses, type TourSky } from './Tour'
 import { SkyView, type SkyViewHandle } from './SkyView'
-import { SOLAR_TABS, SolarSystemSheet } from './SolarSystemSheet'
+import { SOLAR_TABS, SolarSystemSheet, type SolarTab } from './SolarSystemSheet'
 import { TargetDetail } from './TargetDetail'
 import { TELESCOPE_TABS, TelescopeSheet } from './TelescopeSheet'
 import { TargetsPanel } from './TargetsPanel'
+import { reachOf } from './SmallBodies'
+import { useVisitors } from './use-visitors'
 import { VariablesDrawer } from './VariablesDrawer'
 import { LayersMenu } from './LayersMenu'
 import { HorizonEditor } from './HorizonEditor'
@@ -106,6 +108,11 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
   const telescopeTabs = useVisibleTabs(TELESCOPE_TABS)
   const solarTabs = useVisibleTabs(SOLAR_TABS)
   const [sheet, setSheet] = useState<'telescope' | 'solar' | null>(null)
+  const [solarAt, setSolarAt] = useState<{ tab?: SolarTab; body?: string }>({})
+  const openSolar = (tab?: SolarTab, body?: string) => {
+    setSolarAt({ tab, body })
+    setSheet('solar')
+  }
   // What stays emphasised in the sky: the last star, constellation or pattern opened, until the user
   // taps empty sky or opens something else (so "Center in sky" leaves it marked).
   const [markId, setMarkId] = useState<string | null>(null)
@@ -162,9 +169,11 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
     const f = kind === 'star' ? starFacts(Number(key)) : null
     return f ? { lines: [], point: [f.star.ra, f.star.dec] as const, name: f.display } : null
   }, [markId])
+  const obs = useMemo(() => makeObserver(location.lat, location.lon), [location.lat, location.lon])
+  const visitors = useVisitors(viewingTime, obs, reachOf(model.optics), layers)
   const scene = useMemo(
-    () => ({ ...model.scene, selectedId: selectedId ? model.scene.selectedId : effectiveId, highlight, layers, borders: layers.borders ? borders : null, horizon: layers.horizon ? location.horizon : null }),
-    [model.scene, selectedId, effectiveId, highlight, layers, borders, location.horizon],
+    () => ({ ...model.scene, selectedId: selectedId ? model.scene.selectedId : effectiveId, highlight, layers, borders: layers.borders ? borders : null, horizon: layers.horizon ? location.horizon : null, visitors, marked: markId }),
+    [model.scene, selectedId, effectiveId, highlight, layers, borders, location.horizon, visitors, markId],
   )
 
   const visCtx = useMemo<VisibilityContext>(
@@ -188,7 +197,6 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
   const stored = useNightPlan()
   // Shown and sent out with the gear set up now, not the gear a target was saved with.
   const bodies = useSmallBodies((planId != null && isBodyId(planId)) || stored.targets.some((t) => isBodyId(t.id)))
-  const obs = useMemo(() => makeObserver(location.lat, location.lon), [location.lat, location.lon])
   const list = useMemo(() => {
     const plain = frameOptions(hardware, model.optics)
     const options = (barlow = 1, crop = -1) => {
@@ -295,6 +303,11 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
   )
   /** Open the right card for any id: catalogue targets get the object card, the rest the sky card. */
   const openAny = (id: string) => {
+    if (id === 'sun' || /^(sat|comet|asteroid):/.test(id)) {
+      setMarkId(id)
+      openSolar(id === 'sun' ? 'sun' : id.startsWith('sat:') ? 'satellites' : 'comets', id)
+      return
+    }
     if (id.startsWith('ngc:') && model.targets.some((t) => t.id === id)) {
       setMarkId(null)
       setSelectedId(id)
@@ -344,6 +357,8 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
       openAny(id)
       return
     }
+    const v = visitors.find((x) => x.id === id)
+    if (v) skyRef.current?.lookAt(v.alt, v.az, 30)
     const [kind, key] = id.split(':', 2)
     let pos: { ra: number; dec: number; fov: number } | null = null
     if (kind === 'star') {
@@ -440,7 +455,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
             </button>
           )}
           {solarTabs.length > 0 && (
-            <button type="button" className="sp-btn max-sm:order-1" onClick={() => setSheet('solar')} data-tour="solar">
+            <button type="button" className="sp-btn max-sm:order-1" onClick={() => openSolar()} data-tour="solar">
               <Orbit className="size-3.5" aria-hidden />
               {solarTabs.length > 1 ? <span>Sun, comets<span className="max-sm:sr-only">, satellites</span></span> : solarTabs[0].label}
             </button>
@@ -489,7 +504,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
                   <Search className="size-3.5" aria-hidden />
                   <span className="hidden sm:inline">Search</span>
                 </button>
-                {shows('layers') && <LayersMenu hasHorizon={!!location.horizon} onHorizon={shows('my-horizon') ? () => setHorizonOpen(true) : null} />}
+                {shows('layers') && <LayersMenu hidden={[...(shows('sun') || shows('comets') ? [] : ['wanderers' as const]), ...(shows('satellites') ? [] : ['satellites' as const])]} hasHorizon={!!location.horizon} onHorizon={shows('my-horizon') ? () => setHorizonOpen(true) : null} />}
                 {shows('simulator') && <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" aria-label="Sky simulator" aria-expanded={drawer} aria-controls="sp-variables" data-tour="simulator" onClick={() => setDrawer((d) => !d)} style={Object.keys(overrides).length ? { borderColor: 'var(--sp-accent)' } : undefined}>
                   <SlidersHorizontal className="size-3.5" aria-hidden />
                   <span className="hidden sm:inline">Sky simulator</span>
@@ -538,7 +553,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           {!desktop && shows('help') && <GearPanel input={gear} />}
           {/* With its filters open the panel grows, so the results stay in view below them. */}
           <div className="flex max-h-[520px] min-h-0 flex-1 flex-col has-[#sp-more-filters]:max-h-none has-[#sp-more-filters]:flex-none lg:max-h-none">
-            <TargetsPanel targets={model.targets} selectedId={effectiveId} tz={tz} ctx={visCtx} onSelect={pick} onOpen={(t) => setSheetId(t.id)} />
+            <TargetsPanel targets={model.targets} selectedId={effectiveId} tz={tz} ctx={visCtx} obs={obs} reach={reachOf(model.optics)} onVisitor={openAny} onSelect={pick} onOpen={(t) => setSheetId(t.id)} />
           </div>
         </div>
       </div>
@@ -629,6 +644,8 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
       {sheet === 'telescope' && <TelescopeSheet target={selected} obs={obs} horizon={location.horizon} viewingTime={viewingTime} tz={tz} hardware={hardware} list={list} bodies={bodies?.bodies} onShow={showPoint} onClose={() => setSheet(null)} />}
       {sheet === 'solar' && (
         <SolarSystemSheet
+          initialTab={solarAt.tab}
+          initialBody={solarAt.body}
           target={selected}
           obs={obs}
           horizon={location.horizon}
@@ -643,7 +660,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
         />
       )}
       {featuresOpen && <FeatureMenu onClose={() => setFeaturesOpen(false)} />}
-      {searchOpen && <SkySearch targets={model.targets} eqjToHor={model.scene.eqjToHor} onGo={goTo} onClose={() => setSearchOpen(false)} />}
+      {searchOpen && <SkySearch time={viewingTime} obs={obs} targets={model.targets} eqjToHor={model.scene.eqjToHor} onGo={goTo} onClose={() => setSearchOpen(false)} />}
       {(tourOpen || tourSeen === false) && <Tour focus={tourFocus} sky={tourSky} onDone={() => setTourOpen(false)} />}
       <p className="text-center text-[11px] text-[var(--sp-text-3)]">
         Maxon Sky Explorer · Forecasts: Open-Meteo and 7Timer! · Stars, constellations and borders: d3-celestial (BSD) · NGC/IC objects and shapes: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">OpenNGC</a> by Mattia Verga (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-SA 4.0</a>) · More nebulae: Sharpless 1959, Barnard 1927, Lynds 1962 and van den Bergh 1966, via <a href="https://vizier.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">VizieR</a> (CDS) · Moon and planet photos: <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA</a>, credited on each card · Object photos when zoomed in, brighter than the eye sees them: Digitized Sky Survey (STScI/NASA, from Palomar and UK Schmidt Telescope plates, colored by CDS, <a href="https://archive.stsci.edu/dss/copyright.html" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY-NC-SA 4.0</a>) and Pan-STARRS1 (STScI/MAST), via <a href="https://aladin.cds.unistra.fr/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CDS, Strasbourg</a> · Faint stars: Tycho-2 (ESA), compiled by Big Sky · Comets and asteroids: <a href="https://ssd.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">NASA/JPL Small-Body Database</a> · Satellite orbits: <a href="https://celestrak.org/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CelesTrak</a>, computed with satellite.js (MIT) · Ephemeris computed in your browser · Light pollution, an estimate you can adjust: <a href="https://doi.org/10.5281/zenodo.23757708" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">Hotham 2026</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">CC BY 4.0</a>), rescaled to match Globe at Night readings · Place map: Natural Earth and US Census Bureau (public domain)

@@ -12,11 +12,14 @@ export interface MapLayers {
   altaz: boolean
   /** rings and names of tonight's targets and catalogue objects */
   objects: boolean
+  /** the Sun, comets and bright asteroids */
+  wanderers: boolean
+  satellites: boolean
   /** the visitor's own horizon instead of the open meadow */
   horizon: boolean
 }
 
-export const DEFAULT_LAYERS: MapLayers = { figures: true, borders: false, equatorial: false, altaz: false, objects: true, horizon: true }
+export const DEFAULT_LAYERS: MapLayers = { figures: true, borders: false, equatorial: false, altaz: false, objects: true, wanderers: true, satellites: true, horizon: true }
 
 export const LAYER_INFO: readonly { id: keyof MapLayers; label: string; hint: string }[] = [
   { id: 'figures', label: 'Constellations', hint: 'Lines and names' },
@@ -24,6 +27,8 @@ export const LAYER_INFO: readonly { id: keyof MapLayers; label: string; hint: st
   { id: 'objects', label: 'Target rings', hint: 'Rings and names' },
   { id: 'equatorial', label: 'Star chart grid', hint: 'Right ascension, declination' },
   { id: 'altaz', label: 'Compass grid', hint: 'Height and direction' },
+  { id: 'wanderers', label: 'Sun, comets, asteroids', hint: 'The Sun shows only while it is up' },
+  { id: 'satellites', label: 'Satellites', hint: 'Bright ones, with their path' },
   { id: 'horizon', label: 'My horizon', hint: 'Your trees and roofs' },
 ]
 

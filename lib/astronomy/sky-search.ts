@@ -5,7 +5,7 @@ import { NGC_LABEL, ngcDisplay, ngcId, type NgcObject } from './openngc'
 import { ASTERISMS, CONSTELLATION_FACTS, bayerSpelled, figureSpan, starFacts } from './sky-index'
 import { STARS } from './star-catalog'
 
-export type Kind = 'solar' | 'deep' | 'star' | 'con' | 'ast' | 'coord'
+export type Kind = 'solar' | 'visitor' | 'deep' | 'star' | 'con' | 'ast' | 'coord'
 export interface Entry {
   id: string
   name: string

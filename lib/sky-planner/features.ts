@@ -36,6 +36,7 @@ export const FEATURES: readonly FeatureInfo[] = [
   { id: 'polar-align', group: 'At the telescope', label: 'Polar alignment', hint: 'Where Polaris or Sigma Octantis sits in your polar scope' },
   { id: 'focus-star', group: 'At the telescope', label: 'Focus star', hint: 'A bright, well placed star near your target' },
   { id: 'find-by-hand', group: 'At the telescope', label: 'Find by hand', hint: 'Live height and direction, and a hop from star to star' },
+  { id: 'camera-angle', group: 'At the telescope', label: 'Turn the camera', hint: 'How far to turn it to match the planned angle' },
   { id: 'comets', group: 'Sun, planets and visitors', label: 'Comets and asteroids', hint: 'What is bright enough for your gear tonight' },
   { id: 'sun', group: 'Sun, planets and visitors', label: 'The Sun by day', hint: 'Size, height, best hours and filter safety' },
   { id: 'satellites', group: 'Sun, planets and visitors', label: 'Satellite trails', hint: 'How likely a trail is, hour by hour' },

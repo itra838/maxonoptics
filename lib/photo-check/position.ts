@@ -1,4 +1,5 @@
 // Where in the sky a photo points, from the position its program wrote into the file.
+import { LAST_PHOTO_KEY, type SolvedPhoto } from '@/lib/astronomy/camera-angle'
 import { num, text, type Header } from './photo'
 
 export interface SkyPosition {
@@ -9,6 +10,8 @@ export interface SkyPosition {
   paDeg: number | null
   widthDeg: number | null
   heightDeg: number | null
+  /** The photo shows the sky mirrored, as through a star diagonal. Null when the file doesn't say which row comes first. */
+  mirrored: boolean | null
   /** solved: a full position with scale and angle. mount: only where the telescope said it pointed. */
   source: 'solved' | 'mount'
 }
@@ -34,6 +37,13 @@ function matrix(h: Header): [number, number, number, number] | null {
   return [dx * Math.cos(r), -dy * Math.sin(r), dx * Math.sin(r), dy * Math.cos(r)]
 }
 
+/** With the first row at the bottom, a normal photo has east to the left of north; with it on top the matrix comes out the other way round. */
+function mirroredIn(h: Header, m: readonly number[]): boolean | null {
+  const rows = String(h.ROWORDER ?? '')
+  const topDown = /TOP/i.test(rows) ? true : /BOTTOM/i.test(rows) ? false : null
+  return topDown === null ? null : m[0] * m[3] - m[1] * m[2] > 0 !== topDown
+}
+
 export function positionOf(h: Header, width: number, height: number, pixelUm: number | null, focalMm: number | null): SkyPosition | null {
   const m = matrix(h), ra0 = num(h, 'CRVAL1'), dec0 = num(h, 'CRVAL2')
   if (m && ra0 !== null && dec0 !== null && /RA/i.test(text(h, 'CTYPE1') ?? 'RA') && m[0] * m[3] - m[1] * m[2] !== 0) {
@@ -47,7 +57,7 @@ export function positionOf(h: Header, width: number, height: number, pixelUm: nu
     const north = Math.atan2(Math.sin(turn) * Math.sin(d), Math.cos(turn)) / RAD
     if (Math.abs(dec0) <= 90) return {
       raDeg: wrap(ra0 + turn / RAD, 360), decDeg: dec / RAD, paDeg: wrap(Math.atan2(m[1], m[3]) / RAD + north, 180),
-      widthDeg: Math.hypot(m[0], m[2]) * width, heightDeg: Math.hypot(m[1], m[3]) * height, source: 'solved',
+      widthDeg: Math.hypot(m[0], m[2]) * width, heightDeg: Math.hypot(m[1], m[3]) * height, mirrored: mirroredIn(h, m), source: 'solved',
     }
   }
   const raText = text(h, 'OBJCTRA', 'RA'), decText = text(h, 'OBJCTDEC', 'DEC')
@@ -57,7 +67,7 @@ export function positionOf(h: Header, width: number, height: number, pixelUm: nu
   if (ra === null || dec === null || ra < 0 || ra >= 360 || Math.abs(dec) > 90 || (ra === 0 && dec === 0)) return null
   const scale = pixelUm && focalMm ? (0.206265 * pixelUm) / focalMm / 3.6 : null
   const pa = num(h, 'POSANGLE', 'ROTSKYPA', 'OBJCTROT')
-  return { raDeg: ra, decDeg: dec, paDeg: pa === null ? null : wrap(pa, 180), widthDeg: scale && scale * width, heightDeg: scale && scale * height, source: 'mount' }
+  return { raDeg: ra, decDeg: dec, paDeg: pa === null ? null : wrap(pa, 180), widthDeg: scale && scale * width, heightDeg: scale && scale * height, mirrored: null, source: 'mount' }
 }
 
 /** Opens Sky Explorer's framing view at the same place and angle. Only a photo with a full position can do that. */
@@ -66,6 +76,15 @@ export function frameLink(p: SkyPosition, name: string | null): string | null {
   const q = new URLSearchParams({ frame: '1', ra: p.raDeg.toFixed(5), dec: p.decDeg.toFixed(5), pa: p.paDeg.toFixed(2), w: p.widthDeg.toFixed(4), h: p.heightDeg.toFixed(4) })
   if (name) q.set('name', name.slice(0, 60))
   return `/tools/sky-planner?${q}`
+}
+
+/** Remembered on this device, so Sky Explorer can say how far to turn the camera (lib/astronomy/camera-angle.ts). */
+export function rememberPhoto(p: SkyPosition, name: string): void {
+  if (p.source !== 'solved' || p.paDeg === null || !p.widthDeg || !p.heightDeg) return
+  const last: SolvedPhoto = { ra: p.raDeg, dec: p.decDeg, pa: p.paDeg, w: p.widthDeg, h: p.heightDeg, mirrored: p.mirrored === true, name: name.slice(0, 80), at: new Date().toISOString() }
+  try {
+    window.localStorage.setItem(LAST_PHOTO_KEY, JSON.stringify(last))
+  } catch {}
 }
 
 export function raText(deg: number): string {

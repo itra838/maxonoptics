@@ -27,6 +27,12 @@ export interface SunDay {
 
 export const sunDiameterArcsec = (t: Date, obs: Observer) => ((2 * Math.atan(SUN_KM / (Equator(Body.Sun, t, obs, true, true).dist * AU_KM))) / D) * 3600
 
+/** Where it stands among the stars, J2000 hours and degrees. */
+export function sunPlace(t: Date, obs: Observer): { ra: number; dec: number } {
+  const e = Equator(Body.Sun, t, obs, false, true)
+  return { ra: e.ra, dec: e.dec }
+}
+
 /** The daylight that is on now, or the next one after `from`. */
 export function sunDay(from: Date, obs: Observer): SunDay | null {
   const up = bodyAltAz('Sun', from, obs).alt > -0.8

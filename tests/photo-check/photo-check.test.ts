@@ -228,6 +228,14 @@ describe('position', () => {
     expect(new URLSearchParams(frameLink(p, 'M 37 & more')!.split('?')[1]).get('name')).toBe('M 37 & more')
     expect([raText(88.08913), decText(-5.39)]).toEqual([expect.stringMatching(/^5h 52m/), expect.stringMatching(/^[−-]5° 23/)])
   })
+  it('tells a mirrored photo from a normal one only when the file says which row is first', () => {
+    const is = (over: object) => positionOf({ ...h, ...over }, 1000, 800, null, null)!.mirrored
+    expect(is({})).toBeNull()
+    expect(is({ ROWORDER: 'BOTTOM-UP' })).toBe(false)
+    expect(is({ ROWORDER: 'BOTTOM-UP', CD1_1: 0.001 })).toBe(true)
+    expect(is({ ROWORDER: 'TOP-DOWN' })).toBe(true)
+    expect(is({ ROWORDER: 'TOP-DOWN', CD2_2: -0.001 })).toBe(false)
+  })
   it('makes no link from a pointing without an angle', () => {
     const p = positionOf({ OBJCTRA: '05 52 18', OBJCTDEC: '+32 33 00' }, 1000, 800, 3.76, 480)
     expect(p && frameLink(p, null)).toBeNull()

@@ -16,19 +16,20 @@ import { MiniSkyChart } from './MiniSkyChart'
 import { BrightNight, Choice, Note } from './FeatureSheet'
 
 /** Faintest worth listing for this gear. */
-const reachOf = (o: OpticsReadout) => (o.kind === 'imaging' ? 15 : o.limitingMag)
+export const reachOf = (o: OpticsReadout) => (o.kind === 'imaging' ? 15 : o.limitingMag)
 
-export function SmallBodies({ data, window: w, obs, horizon, optics, tz, onFrame, onShow }: { data: SmallBodiesPayload | null | undefined; window: NightWindow; obs: Observer; horizon?: Horizon | null; optics: OpticsReadout; tz: string; /** open it in the planner, by id */ onFrame: (id: string) => void; onShow: (ra: number, dec: number) => void }) {
-  const [kind, setKind] = useState<'comet' | 'asteroid'>('comet')
+export function SmallBodies({ initial, data, window: w, obs, horizon, optics, tz, onFrame, onShow }: { initial?: string | null; data: SmallBodiesPayload | null | undefined; window: NightWindow; obs: Observer; horizon?: Horizon | null; optics: OpticsReadout; tz: string; /** open it in the planner, by id */ onFrame: (id: string) => void; onShow: (ra: number, dec: number) => void }) {
+  const [kind, setKind] = useState<'comet' | 'asteroid'>(initial?.startsWith('asteroid:') ? 'asteroid' : 'comet')
   const [all, setAll] = useState(false)
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(initial ? initial.slice(initial.indexOf(':') + 1) : null)
   const list = useMemo(() => (data ? bodiesTonight(data.bodies, w, obs, horizon) : []), [data, w, obs, horizon])
   if (data === undefined) return <div className="sp-skeleton h-40 w-full" aria-busy="true" aria-label="Loading comets and asteroids" />
   if (data === null) return <p className="text-[13.5px] text-[var(--sp-text-2)]">The list of comets and asteroids can’t be loaded right now. Close this and try again in a minute.</p>
   const reach = reachOf(optics)
   const mine = list.filter((b) => b.body.kind === kind).sort((a, b) => a.mag - b.mag)
   const good = mine.filter((b) => b.maxAlt >= 15 && b.mag <= reach)
-  const shown = all ? mine : good
+  // One opened from the sky or search is listed even when it is out of reach tonight.
+  const shown = all ? mine : mine.filter((b) => good.includes(b) || b.body.name === open)
   return (
     <div className="space-y-4">
       <BrightNight kind={brightNight(w, obs)} night={formatDate(w.darkStart, tz)} />

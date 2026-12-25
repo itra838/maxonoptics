@@ -64,6 +64,7 @@ import { newUid, saveTarget, type SavedTarget } from "@/lib/sky-planner/target-l
 import { cutoutField } from "@/lib/astronomy/object-photo";
 import { FramingView, type FramingHandle, type Orientation } from "./FramingView";
 import { DISK_SPAN } from "@/lib/astronomy/disk-mosaic";
+import { CameraTurn } from "./CameraTurn";
 import { DiskMosaicPanel } from "./DiskMosaicPanel";
 import { PlanetVideo } from "./PlanetVideo";
 import { bestStretch, nightPace } from "@/lib/astronomy/best-time";
@@ -802,6 +803,7 @@ export function TargetPlanner({
               />
             </label>
           )}
+          {!frame.circular && optics.kind === "imaging" && <CameraTurn planned={pa} />}
 
           {view === "photo" && availableSurveys.length > 1 && (
             <div className="mt-3">

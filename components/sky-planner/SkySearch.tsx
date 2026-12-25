@@ -3,11 +3,15 @@
 // all 88 constellations and the well-known star patterns. Typing searches names and designations
 // ("Betelgeuse", "alpha ori", "58 Ori", "HIP 27989", "M42"); with an empty box it browses by kind.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { RotationMatrix } from 'astronomy-engine'
+import type { Observer, RotationMatrix } from 'astronomy-engine'
 import { Search, X } from 'lucide-react'
 import { eqjVector, horToAltAz, rotate } from '@/lib/astronomy/ephemeris'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
 import { coordId, formatCoords, parseCoords } from '@/lib/astronomy/coords'
+import { smallBodyAt } from '@/lib/astronomy/small-bodies'
+import { useFeature } from '@/lib/sky-planner/features'
+import { sunPlace } from '@/lib/astronomy/sun-day'
+import { useSmallBodies } from './use-small-bodies'
 import { loadOpenNgc } from '@/lib/astronomy/openngc'
 import { buildNgc, buildStatic, normalise, searchSky, withNames, type Entry, type Kind } from '@/lib/astronomy/sky-search'
 
@@ -20,15 +24,21 @@ const TABS: { key: Kind | 'all'; label: string }[] = [
   { key: 'ast', label: 'Star patterns' },
   { key: 'deep', label: 'Deep sky' },
   { key: 'solar', label: 'Planets' },
+  { key: 'visitor', label: 'Sun and comets' },
 ]
 
 export function SkySearch({
   targets,
+  time,
+  obs,
   eqjToHor,
   onGo,
   onClose,
 }: {
   targets: readonly ScoredTarget[]
+  /** the viewing time and place, for comets and asteroids */
+  time: Date
+  obs: Observer
   eqjToHor: RotationMatrix
   onGo: (id: string) => void
   onClose: () => void
@@ -77,13 +87,29 @@ export function SkySearch({
     }
   }, [])
 
+  const showComets = useFeature('comets')
+  const showSun = useFeature('sun')
+  const small = useSmallBodies(showComets)
+  const visitors = useMemo<Entry[]>(() => {
+    const out: Entry[] = []
+    if (showSun) {
+      const s = sunPlace(time, obs)
+      out.push({ id: 'sun', name: 'Sun', detail: 'Opens its best hours by day; certified filter only', kind: 'visitor', ...s, mag: -26.7, text: 'sun solar', keys: ['sun'] })
+    }
+    if (showComets)
+      for (const b of small?.bodies ?? []) {
+        const p = smallBodyAt(b, time, obs)
+        out.push({ id: `${b.kind}:${b.name}`, name: b.name, detail: `${b.kind === 'comet' ? 'Comet' : 'Asteroid'} · about mag ${p.mag.toFixed(1)}`, kind: 'visitor', ra: p.ra, dec: p.dec, mag: p.mag, text: normalise(`${b.name} ${b.kind}`) })
+      }
+    return out
+  }, [showComets, showSun, small, time, obs])
   const all = useMemo(() => {
     STATIC ??= buildStatic()
     const solar: Entry[] = targets
       .filter((t) => t.type === 'planet' || t.type === 'moon')
       .map((t) => ({ id: t.id, name: t.name, detail: t.type === 'moon' ? 'Moon' : 'Planet', kind: 'solar' as const, ra: t.ra ?? 0, dec: t.dec ?? 0, mag: t.mag, text: normalise(`${t.name} ${t.type}`) }))
-    return [...solar, ...STATIC, ...(ngc ?? [])]
-  }, [targets, ngc])
+    return [...solar, ...visitors, ...STATIC, ...(ngc ?? [])]
+  }, [targets, ngc, visitors])
 
   const altOf = useMemo(() => {
     const solar = new Map(targets.filter((t) => t.type === 'planet' || t.type === 'moon').map((t) => [t.id, t.altNow]))
@@ -99,7 +125,7 @@ export function SkySearch({
       // Browsing deep sky lists the curated targets and NGC/IC objects to mag 9; typing searches all.
       list = all.filter((e) => e.kind === tab && (tab !== 'star' || e.name.charCodeAt(0) > 64) && (tab !== 'deep' || !e.id.startsWith('ngc:') || e.mag <= 9))
       if (tab === 'star') list = list.filter((e) => !/^\d|^HIP /.test(e.name) && !/^[α-ω]/.test(e.name))
-      list.sort((a, b) => (tab === 'solar' ? a.mag - b.mag : a.name.localeCompare(b.name)))
+      list.sort((a, b) => (tab === 'solar' || tab === 'visitor' ? a.mag - b.mag : a.name.localeCompare(b.name)))
     }
     // Typed coordinates come first, so anything without a catalogue entry can still be framed.
     const c = query ? parseCoords(query) : null
@@ -161,7 +187,7 @@ export function SkySearch({
       </div>
       <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--sp-border)] px-3 py-2">
         {!query &&
-          TABS.map((t) => (
+          TABS.filter((t) => t.key !== 'visitor' || showSun || showComets).map((t) => (
             <button key={t.key} type="button" className="sp-chip-link" aria-pressed={tab === t.key} onClick={() => (setTab(t.key as Kind), setActive(0))} style={tab === t.key ? { borderColor: 'var(--sp-accent)', background: 'color-mix(in srgb, var(--sp-accent) 16%, var(--sp-panel-2))' } : undefined}>
               {t.label}
             </button>

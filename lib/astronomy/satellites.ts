@@ -4,8 +4,10 @@
 //     average can be worked out exactly without following each one.
 //  2. Which bright ones really cross: today's orbits of the brightest satellites from CelesTrak,
 //     followed with SGP4 (satellite.js).
+import type { Visitor } from './visitors'
 import type { SatRec } from 'satellite.js'
 import type { Observer } from 'astronomy-engine'
+import { horizonAltitude, type Horizon } from './horizon'
 import { altAzToHor, bodyAltAz, eqjToHorMatrix, fixedAltAz, separationDeg, type Vec3 } from './ephemeris'
 
 const D = Math.PI / 180
@@ -149,13 +151,107 @@ export function lookAt(lib: Sgp4, rec: SatRec, t: Date, obs: Observer): { alt: n
   return { alt, az, lit: along > 0 || Math.sqrt(Math.max(0, dot(q, q) - along * along)) > EARTH }
 }
 
+async function sgp4(): Promise<Sgp4> {
+  const mod = await import('satellite.js')
+  return 'json2satrec' in mod ? mod : (mod as unknown as { default: Sgp4 }).default
+}
+
+/** Bright satellites in sunlight at a moment, each with its path over the next minute. */
+export type SatelliteFinder = (t: Date, obs: Observer) => Visitor[]
+export async function loadSatellites(orbits: readonly Orbit[]): Promise<SatelliteFinder> {
+  const lib = await sgp4()
+  const recs = orbits.map((o) => ({ o, rec: lib.json2satrec(o as unknown as Parameters<Sgp4['json2satrec']>[0]) })).filter((r) => !r.rec.error)
+  return (t, obs) =>
+    recs.flatMap(({ o, rec }) => {
+      const now = lookAt(lib, rec, t, obs)
+      if (!now || !now.lit || now.alt < 5) return []
+      const path = [now]
+      for (const s of [20, 40, 60]) {
+        const p = lookAt(lib, rec, new Date(t.getTime() + s * 1000), obs)
+        if (!p || !p.lit) break
+        path.push(p)
+      }
+      return [{ id: `sat:${o.NORAD_CAT_ID}`, kind: 'satellite' as const, name: satelliteName(o.OBJECT_NAME.trim()), alt: now.alt, az: now.az, mag: null, path }]
+    })
+}
+
+/** What it is, in a sentence, from its catalogue name and launch number ("1982-055B"). */
+export function satelliteStory(o: Orbit): string {
+  const raw = o.OBJECT_NAME.trim()
+  const year = /^(\d{4})-/.exec(o.OBJECT_ID)?.[1]
+  if (raw === 'ISS (ZARYA)') return 'Home and laboratory of a crew in orbit, and the brightest satellite of all.'
+  if (raw === 'CSS (TIANHE)') return 'China’s space station, with a crew on board.'
+  if (raw === 'HST') return `A space telescope of NASA and ESA${year ? `, launched in ${year}` : ''}.`
+  if (/R\/B/.test(raw)) return `The empty upper stage of a rocket${year ? ` launched in ${year}` : ''}, left in orbit.`
+  if (/^SPACEMOBILE/.test(raw)) return `A phone satellite with a very large antenna, which makes it bright${year ? `; launched in ${year}` : ''}.`
+  return `A satellite${year ? ` launched in ${year}` : ''}.`
+}
+
+/** "About 840 km up", or its lowest and highest when they are far apart. */
+export function heightText(s: { low: number; high: number }): string {
+  const km = (v: number) => (Math.round(v / 10) * 10).toLocaleString('en-US')
+  return s.high - s.low > 100 ? `Between ${km(s.low)} and ${km(s.high)} km up` : `About ${km((s.low + s.high) / 2)} km up`
+}
+
+export interface SatelliteNow {
+  name: string
+  story: string
+  /** lowest and highest above the ground, km */
+  low: number
+  high: number
+  /** minutes for one trip around the Earth */
+  period: number
+  alt: number
+  az: number
+  /** up and in sunlight, or why it can't be seen */
+  state: 'visible' | 'down' | 'shadow'
+  /** what ends this view of it, or null when nothing does within six hours */
+  ends: { how: 'sets' | 'shadow'; t: Date; alt: number; az: number } | null
+}
+
+/** One satellite at a moment, and when it sets or runs into the Earth's shadow. */
+export async function satelliteNow(o: Orbit, t: Date, obs: Observer, horizon?: Horizon | null): Promise<SatelliteNow | null> {
+  const lib = await sgp4()
+  const rec = lib.json2satrec(o as unknown as Parameters<Sgp4['json2satrec']>[0])
+  const at = (ms: number) => {
+    const p = rec.error ? null : lookAt(lib, rec, new Date(ms), obs)
+    return p && { ...p, state: p.alt <= horizonAltitude(horizon, p.az) ? ('down' as const) : p.lit ? ('visible' as const) : ('shadow' as const) }
+  }
+  const t0 = t.getTime()
+  const now = at(t0)
+  if (!now) return null
+  const period = 1440 / Number(o.MEAN_MOTION)
+  // Half the length of its orbit, km, and how far that stretches either way.
+  const half = Math.cbrt(MU * ((period * 60) / (2 * Math.PI)) ** 2)
+  const stretch = half * Number(o.ECCENTRICITY)
+  let ends: SatelliteNow['ends'] = null
+  if (now.state === 'visible') {
+    const STEP = 10000
+    for (let ms = t0 + STEP; ms <= t0 + 6 * 3600000; ms += STEP) {
+      const p = at(ms)
+      if (!p) break
+      if (p.state === 'visible') continue
+      let lo = ms - STEP
+      let hi = ms
+      while (hi - lo > 200) {
+        const mid = (lo + hi) / 2
+        if (at(mid)?.state === 'visible') lo = mid
+        else hi = mid
+      }
+      const last = at(hi) ?? p
+      ends = { how: last.state === 'shadow' ? 'shadow' : 'sets', t: new Date(hi), alt: last.alt, az: last.az }
+      break
+    }
+  }
+  return { name: satelliteName(o.OBJECT_NAME.trim()), story: satelliteStory(o), low: half - stretch - EARTH, high: half + stretch - EARTH, period, alt: now.alt, az: now.az, state: now.state, ends }
+}
+
 /**
  * Bright satellites passing within `near` degrees of the target while it is dark. Works through the
  * list in slices so the page stays responsive; `stop` ends it early.
  */
 export async function brightCrossings(orbits: readonly Orbit[], target: { ra: number; dec: number }, from: Date, to: Date, obs: Observer, frameRadius: number, near = 3, stop: () => boolean = () => false): Promise<Crossing[]> {
-  const mod = await import('satellite.js')
-  const lib: Sgp4 = 'json2satrec' in mod ? mod : (mod as unknown as { default: Sgp4 }).default
+  const lib = await sgp4()
   const at = (t: number) => fixedAltAz(target.ra, target.dec, eqjToHorMatrix(new Date(t), obs))
   const STEP = 30000
   const n = Math.max(1, Math.ceil((to.getTime() - from.getTime()) / STEP))
