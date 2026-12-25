@@ -112,7 +112,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
     {
       anchor: 'plan',
       title: 'Frame it with your gear',
-      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic with as many panels and as much overlap as you choose; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices, a video plan and a check for color blur. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Then come tonight’s window, the meridian flip time, a chart of the best time with the Moon and your light pollution counted in, and the best Moon-free nights this month.',
+      body: 'Plan frames anything, from a planet to a whole constellation, with your telescope, binoculars or a camera lens. Big targets get a mosaic with as many panels and as much overlap as you choose; the Moon and planets open close up, as NASA photos at their real tilt and phase, with Barlow and crop choices, a video plan and a check for color blur. ' + (touch ? 'Pinch to zoom and drag to look around' : 'Scroll to zoom and drag to look around') + ' the whole sky; one button brings you back. Then come tonight’s window, the meridian flip time, a chart of the best time with the Moon, the forecast and your light pollution counted in, and the best nights this month: tap one to plan it.',
     },
     {
       anchor: 'layers', parts: ['layers'],
@@ -123,12 +123,12 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
       anchor: hidden.has('plan-path') ? 'list' : 'step-list',
       parts: ['my-list'],
       title: 'Plan the whole night',
-      body: 'Add targets to My list and it works out when to shoot each one, in the best order, with the meridian flip and room for your photos, darks and flats. Then send it to N.I.N.A., ASIAIR or SharpCap, print it, put it in your calendar or share a link. Projects count your hours per filter over several nights.',
+      body: 'Add targets to My list and it works out when each one gets its turn, in the best order, around bad weather in the forecast and away from the meridian flip where it can. With a camera it makes room for your photos, darks and flats. Then send it to N.I.N.A., ASIAIR or SharpCap, print it, put it in your calendar or share a link. Projects count your hours per filter over several nights.',
     },
     {
       anchor: 'time',
       title: 'Move through the night',
-      body: 'Slide to any time from dusk to dawn. The sky, the rankings and the advice all follow.',
+      body: 'Slide to any time from dusk to dawn. The sky, the rankings and the advice all follow. For another night, use the date at the top of the map: your target stays.',
       try: { hint: 'Try it: drag the slider.', event: 'input' },
     },
     {
@@ -140,7 +140,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
       anchor: hidden.has('plan-path') ? 'telescope' : 'step-telescope',
       parts: TELESCOPE_TABS.map((t) => t.feature),
       title: 'Outside, beside the mount',
-      body: 'A live countdown to your next target, meridian flip and dawn; where the pole star belongs in your polar scope, north or south; a good star to focus on; and star hops for finding things by hand.',
+      body: 'A live countdown to your next target, meridian flip and dawn; where the pole star belongs in your polar scope, north or south; a good star to focus on; and star hops for finding things by hand. It opens at the time your target has on My list.',
     },
     {
       anchor: 'solar',

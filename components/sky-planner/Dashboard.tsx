@@ -1,7 +1,7 @@
 'use client'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown, LayoutGrid, ListChecks, MapPin, Orbit, Pencil, RotateCcw, Search, SlidersHorizontal, Telescope } from 'lucide-react'
-import { defaultViewingTime, eqjVector, horToAltAz, makeObserver, rotate } from '@/lib/astronomy/ephemeris'
+import { defaultViewingTime, eqjVector, horToAltAz, makeObserver, rotate, type NightWindow } from '@/lib/astronomy/ephemeris'
 import { ASTERISMS, CONSTELLATION_FACTS, starFacts } from '@/lib/astronomy/sky-index'
 import { STARS } from '@/lib/astronomy/star-catalog'
 import { DEEP_SKY, TYPE_LABEL } from '@/lib/astronomy/catalog'
@@ -40,7 +40,9 @@ import { Tour, useTourSeen, type TourFocus, type TourFocuses, type TourSky } fro
 import { SkyView, type SkyViewHandle } from './SkyView'
 import { SOLAR_TABS, SolarSystemSheet, type SolarTab } from './SolarSystemSheet'
 import { TargetDetail } from './TargetDetail'
-import { TELESCOPE_TABS, TelescopeSheet } from './TelescopeSheet'
+import { TelescopeSheet, useTelescopeTabs } from './TelescopeSheet'
+import { NightPicker } from './NightPicker'
+import { cloudyFrom } from '@/lib/sky-planner/plan-list'
 import { TargetsPanel } from './TargetsPanel'
 import { reachOf } from './SmallBodies'
 import { useVisitors } from './use-visitors'
@@ -56,6 +58,9 @@ import { useMedia } from './use-media'
 
 const STEP = 10 * 60000
 
+/** The target last worked on in this visit. */
+let lastTarget: string | null = null
+
 export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfile; onEdit: () => void; onSwitch: () => void }) {
   const { location, hardware } = profile
   const tz = location.timezone
@@ -65,6 +70,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
     return defaultViewingTime(tonightNoon(new Date(now), tz), makeObserver(location.lat, location.lon))
   }, [profile.viewingTime, now, tz, location.lat, location.lon])
 
+  const tonight = useMemo(() => tonightNoon(new Date(now), tz), [now, tz])
   const [scrub, setScrub] = useState<{ base: number; t: number } | null>(null)
   const viewingTime = useMemo(() => (scrub && scrub.base === baseTime.getTime() ? new Date(scrub.t) : baseTime), [scrub, baseTime])
 
@@ -81,10 +87,17 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
     return () => ctrl.abort()
   }, [condKey, location.lat, location.lon])
   const conditions = cond?.key === condKey ? cond.data : null
+  // Only a live forecast may rule hours out: the stand-in values are always fair weather.
+  const hourly = conditions?.sources.openMeteo === 'live' ? conditions.hourly : null
+  const cloudyIn = useCallback((w: NightWindow) => (hourly ? cloudyFrom(hourly, w) : null), [hourly])
   const loading = cond?.key !== condKey
 
   const [overrides, setOverrides] = useState<Partial<SkyVariables>>({})
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Changing the gear or the place takes the visitor away from here and back: the target stays.
+  const [selectedId, setSelectedId] = useState<string | null>(() => lastTarget)
+  useEffect(() => {
+    lastTarget = selectedId
+  }, [selectedId])
   const layers = mapLayers.use()
   const figures = layers.figures
   const [borders, setBorders] = useState<BorderLines | null>(null)
@@ -111,7 +124,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
   /** the Sun, a comet, an asteroid or a satellite whose card is open */
   const [bodyCard, setBodyCard] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
-  const telescopeTabs = useVisibleTabs(TELESCOPE_TABS)
+  const telescopeTabs = useTelescopeTabs(hardware)
   const solarTabs = useVisibleTabs(SOLAR_TABS)
   const [sheet, setSheet] = useState<'telescope' | 'solar' | null>(null)
   const [solarAt, setSolarAt] = useState<{ tab?: SolarTab; body?: string }>({})
@@ -182,6 +195,9 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
     [model.scene, selectedId, effectiveId, highlight, layers, borders, location.horizon, visitors, markId],
   )
 
+  // The map's reading, unless the visitor set the sky themselves or tries another one.
+  const sqm = overrides.lightPollutionLevel == null && location.sqm != null ? location.sqm : bortleToSqm(model.effectiveBortle)
+  const cloudy = useMemo(() => cloudyIn(model.window), [cloudyIn, model.window])
   const visCtx = useMemo<VisibilityContext>(
     () => ({
       sunAlt: model.sunAlt,
@@ -195,8 +211,11 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
       hours: model.hours,
       viewingTime,
       tz,
+      forecast: model.forecastCovered && !!hourly,
+      sqm,
+      setup: { hardware, optics: model.optics, sqm },
     }),
-    [model, hardware.mode, hardware.apertureMm, location.lat, viewingTime, tz],
+    [model, hardware, location.lat, viewingTime, tz, hourly, sqm],
   )
   const [planId, setPlanId] = useState<string | null>(null)
   const [planStep, setPlanStep] = useState<PlannerStep>('frame')
@@ -272,6 +291,12 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
   const choose = (id: string) => {
     setSelectedId(id)
     setPlanned((p) => (p?.id === id ? p : null))
+  }
+  /** Plan another night; the target being worked on stays. */
+  const onNight = (noon: Date) => {
+    if (selectedId === null && effectiveId) setSelectedId(effectiveId)
+    const same = noon.getTime() === tonight.getTime()
+    saveProfile({ ...profile, viewingTime: same ? null : defaultViewingTime(noon, obs).toISOString() })
   }
   const isListed = (id: string) => list.targets.some((t) => t.id === id)
   /** Add with the usual framing, or open the list when it is already there (or full). */
@@ -562,6 +587,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
         sources={conditions?.sources ?? null}
         loading={loading}
         forecastCovered={model.forecastCovered}
+        simulated={overrides.cloudinessLevel != null}
         viewingTime={viewingTime}
         onPickHour={(t) => setTime(t.getTime())}
         showHours={shows('conditions')}
@@ -572,9 +598,8 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           <section ref={skySection} aria-label="Sky view" data-tour="sky" className={`sp-panel relative h-[62svh] min-h-[min(360px,78svh)] overflow-clip p-0 ${path ? 'lg:h-[calc(100dvh-424px)]' : 'lg:h-[calc(100dvh-366px)]'} lg:min-h-[480px]`}>
             <SkyView ref={skyRef} scene={scene} onPick={(id) => (id ? openAny(id) : setMarkId(null))} />
             <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
-              <div className="sp-num pointer-events-auto rounded-lg bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] px-2.5 py-1.5 text-[12px] whitespace-nowrap backdrop-blur-sm">
-                <span className="font-medium text-[var(--sp-text)]">{formatDate(viewingTime, tz)}</span>
-                <span className="text-[var(--sp-text-2)]"> · {formatTime(viewingTime, tz)}</span>
+              <div data-tour="night" className="pointer-events-auto rounded-lg bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm">
+                <NightPicker viewingTime={viewingTime} tz={tz} tonight={tonight} onNight={onNight} />
               </div>
               <div className="pointer-events-auto flex gap-1.5">
                 <button type="button" className="sp-btn sp-btn-sm bg-[color-mix(in_srgb,var(--sp-bg)_72%,transparent)] backdrop-blur-sm" onClick={() => setSearchOpen(true)} aria-label="Search the sky" aria-keyshortcuts="/ Control+K" data-tour="search">
@@ -622,7 +647,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:not-has-[#sp-more-filters]:max-h-[calc(100dvh-170px)]">
-          <TargetDetail target={selected} optics={model.optics} hardware={hardware} tz={tz} onCenter={() => {
+          <TargetDetail variables={model.variables} target={selected} optics={model.optics} hardware={hardware} tz={tz} onCenter={() => {
               if (!selected) return
               skyRef.current?.lookAt(selected.altNow, selected.azNow, fovFor(selected))
               showSky()
@@ -661,6 +686,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           moonIllum={model.moon.illumination}
           lowC={lowC}
           horizon={location.horizon}
+          cloudy={cloudy}
           suggestions={starters.map((t) => t.name)}
           pending={work && !onList ? { name: work.name, onAdd: () => (kept ? saveTarget({ ...kept, uid: newUid() }) && setDraft(null) : toList(work.id)) } : null}
           onAddSuggestions={() => starters.forEach((t) => !isListed(t.id) && toList(t.id))}
@@ -685,8 +711,10 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           viewingTime={viewingTime}
           tz={tz}
           bortle={model.effectiveBortle}
-          // The map's reading, unless the visitor set the sky themselves or tries another one.
-          sqm={overrides.lightPollutionLevel == null && location.sqm != null ? location.sqm : bortleToSqm(model.effectiveBortle)}
+          sqm={sqm}
+          cloudy={cloudy}
+          list={list}
+          night={{ tonight, onNight }}
           horizon={location.horizon}
           onClose={closePlanner}
           onFrame={frame}
@@ -749,7 +777,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           onClose={() => setInfoId((cur) => (cur === infoId ? null : cur))}
         />
       )}
-      {sheet === 'telescope' && <TelescopeSheet target={work ? { id: work.id, name: work.name, ra: work.ra ?? undefined, dec: work.dec ?? undefined } : selected} obs={obs} horizon={location.horizon} viewingTime={viewingTime} tz={tz} hardware={hardware} list={list} bodies={bodies?.bodies} onShow={showPoint} onClose={() => setSheet(null)} />}
+      {sheet === 'telescope' && <TelescopeSheet target={work ? { id: work.id, name: work.name, ra: work.ra ?? undefined, dec: work.dec ?? undefined } : selected} obs={obs} horizon={location.horizon} viewingTime={viewingTime} window={model.window} cloudyIn={cloudyIn} tz={tz} hardware={hardware} list={list} bodies={bodies?.bodies} onShow={showPoint} onClose={() => setSheet(null)} />}
       {sheet === 'solar' && (
         <SolarSystemSheet
           initialTab={solarAt.tab}

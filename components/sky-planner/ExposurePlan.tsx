@@ -1,17 +1,19 @@
 'use client'
 // "How long to expose": the length of each photo, the camera setting, and the hours and nights the
 // target needs, from the visitor's telescope, camera, sky and tonight's Moon.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useCatalogue } from '@/components/store/client'
 import { Suggestions } from '@/components/suite/Suggestions'
-import { glows, hoursNeeded, isLine, neatHours, nightsFor, PRACTICAL_HOURS, photoAdvice, skyRate, targetGlow, typicalCamera, type Goal, type Rig } from '@/lib/astronomy/exposure'
+import { coreShots, glows, isLine, nightsFor, PRACTICAL_HOURS, photoTime, targetGlow, typicalCamera, type Goal } from '@/lib/astronomy/exposure'
 import { sharplessClass } from '@/lib/astronomy/openngc'
+import type { NoTime } from '@/lib/astronomy/night-plan'
 import type { PlanSubject } from '@/lib/astronomy/plan-subject'
 import type { NightSummary } from '@/lib/astronomy/session-plan'
 import type { Hardware } from '@/lib/astronomy/types'
 import { useCameras } from '@/lib/photo-check/cameras'
 import { deviceStore } from '@/lib/sky-planner/device-store'
+import { fmtDuration } from '@/lib/sky-planner/session'
 import type { Shots } from '@/lib/sky-planner/target-list'
 import type { Suggestion } from '@/lib/suggest/core'
 import { usePath } from './PlanPath'
@@ -42,7 +44,16 @@ const prefs = deviceStore<Prefs>(
 )
 
 const GOALS: [Goal, string][] = [['first', 'First look'], ['good', 'Good photo'], ['deep', 'Faint detail']]
-const fmtHours = (h: number) => (h < 1 ? 'half an hour' : `${h} h`)
+const fmtHours = (h: number) => (h < 1 ? 'half an hour' : h === 1 ? 'an hour' : `${h} h`)
+const shotText = (s: Shots) => `${s.count} × ${fmtLength(s.sec)}${s.filter === 'None' ? '' : ` ${s.filter}`}`
+const NO_ROOM: Record<NoTime | 'bright', string> = {
+  bright: 'The sky doesn’t get dark enough for it on this night.',
+  clouds: 'The forecast is too bad whenever it is well placed on this night.',
+  taken: 'The other targets on your list fill this night.',
+  short: 'It is high enough for less than 20 minutes on this night.',
+  low: 'It doesn’t climb high enough in the dark on this night.',
+  never: 'It isn’t up in the dark on this night.',
+}
 const fmtLength = (s: number) => (s >= 120 && s % 60 === 0 ? `${s / 60} min` : `${s} s`)
 
 export function ExposurePlan({
@@ -54,8 +65,11 @@ export function ExposurePlan({
   nights,
   panels,
   planned,
+  room,
+  gapSec,
   gear,
   onShots,
+  onAdvice,
   onProject,
 }: {
   subject: PlanSubject
@@ -70,7 +84,13 @@ export function ExposurePlan({
   panels: number
   /** photos already planned on the visitor's list */
   planned: Shots[]
+  /** the time tonight has for it, beside the rest of the list */
+  room: { sec: number; why: NoTime | 'bright' | null }
+  /** seconds lost after every photo */
+  gapSec: number
   gear: Omit<SkyInput, 'target'>
+  /** what the button to the next step takes along; null when there is nothing to plan tonight */
+  onAdvice: (shots: Shots[] | null) => void
   /** put these photos on the visitor's list */
   onShots: (shots: Shots[]) => boolean
   onProject: (goal: { filter: string; hours: number }) => boolean
@@ -91,16 +111,11 @@ export function ExposurePlan({
 
   const mag = subject.mag
   const size: [number, number] | null = subject.shape ? [subject.shape.maj * 60, subject.shape.min * 60] : Math.max(...subject.extent) > 0 ? [subject.extent[0] * 60, subject.extent[1] * 60] : null
-  const glow = targetGlow(subject.type, mag, size, sharplessClass(subject.id))
+  const glow = targetGlow(subject.type, mag, size, sharplessClass(subject.id), subject.id)
   const longest = smart ? Math.min(60, p.longest) : p.longest
-  const work = (f: string) => {
-    const rig: Rig = { hardware, qe: typical.qe, mono: typical.mono, filter: f, nm: p.nm }
-    const light = skyRate(rig, sky)
-    const photo = photoAdvice(modes, light, longest)
-    const hours = glow ? neatHours(hoursNeeded({ rig, type: subject.type, glow: glow.mag, sky: darkSky, readNoiseE: photo.mode.readNoiseE, sec: photo.sec, goal: p.goal }) * panels) : null
-    return { light, photo, hours }
-  }
-  const { light, photo, hours } = work(filter)
+  const work = (f: string) =>
+    photoTime({ target: { id: subject.id, type: subject.type, mag, size, sharpless: sharplessClass(subject.id) }, hardware, camera: typical, modes, filter: f, nm: p.nm, sky, darkSky, longest, goal: p.goal, panels })
+  const { light, photo, hours, never } = work(filter)
   const line = isLine(filter)
   // The hours are worked out for a sky without the Moon. A line filter still gets about half as far in moonlight.
   const per = nights?.map((n) => n.moonFreeHours + (line ? (n.darkHours - n.moonFreeHours) / 2 : 0)) ?? []
@@ -111,7 +126,6 @@ export function ExposurePlan({
   const wrong = line && !!subject.type && !glows(subject.type)
   // Hundreds of hours are no plan, so past this the page says what to change instead.
   const tooLong = (h: number | null) => h != null && h / panels > PRACTICAL_HOURS
-  const never = tooLong(hours)
   const instead = `instead of ${never ? `more than ${PRACTICAL_HOURS * panels} h` : fmtHours(hours ?? 0)}`
   const saves = hours != null && alt != null && hours >= 3 && alt <= hours / 2 && !tooLong(alt)
   const plain = typical.mono ? 'L' : 'None'
@@ -122,9 +136,29 @@ export function ExposurePlan({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- size is made anew each time from subject
   }, [saves, items, gear, hardware, subject, alt, instead])
 
-  const perNight = nights?.[0]?.darkHours ?? 0
-  const tonight = Math.max(0.5, Math.min(hours != null ? hours / panels : 2, perNight > 0.5 ? perNight / panels : 2))
-  const shots: Shots = { filter, sec: photo.sec, count: Math.max(1, Math.round((tonight * 3600) / photo.sec)) }
+  // Photos that fit tonight: no more than it needs, inside its own time slot, pauses and panels counted in.
+  const fitting = (sec: number, seconds: number) => Math.max(1, Math.floor(seconds / ((sec + gapSec) * panels)))
+  const line1 = (f: string, sec: number, needH: number | null, seconds: number): Shots => ({ filter: f, sec, count: Math.min(fitting(sec, seconds), needH == null ? Infinity : Math.max(1, Math.ceil((needH * 3600) / sec / panels))) })
+  const core = coreShots(subject.id, photo.sec)
+  const coreLine: Shots[] = core && !line ? [{ filter, sec: core.sec, count: core.count }] : []
+  const coreSec = coreLine.reduce((a, c) => a + c.count * (c.sec + gapSec) * panels, 0)
+  const canPlan = room.sec > 0 && !wrong
+  const shots = line1(filter, photo.sec, hours ?? 2, Math.max(600, room.sec - coreSec))
+  const mainPlan = [shots, ...coreLine]
+  // A mono camera needs all four for a color picture: half of the time in L, the rest split.
+  const color = typical.mono && filter === 'L' && !glows(subject.type)
+  const rgb = color ? (['R', 'G', 'B'] as const).map((f) => ({ f, ...work(f) })) : []
+  const lrgb = color ? [line1('L', photo.sec, hours ?? 2, room.sec / 2), ...rgb.map((x) => line1(x.f, x.photo.sec, x.hours ?? 1, room.sec / 6))] : []
+  const advice = !canPlan ? null : color ? lrgb : mainPlan
+  const adviceKey = JSON.stringify(advice)
+  useEffect(() => {
+    onAdvice(JSON.parse(adviceKey) as Shots[] | null)
+    return () => onAdvice(null)
+  }, [adviceKey, onAdvice])
+  const put = (list: Shots[]) => {
+    const mine = new Set(list.map((x) => x.filter))
+    setSaid(onShots([...planned.filter((x) => !mine.has(x.filter)), ...list]) ? `On your list for this night: ${list.map(shotText).join(', ')}.` : 'Your list is full. Remove a target to add this one.')
+  }
 
   return (
     <section aria-labelledby="sp-expose" className="border-t border-[var(--sp-border)] p-4 sm:p-5">
@@ -236,10 +270,12 @@ export function ExposurePlan({
       )}
       {saves && !help.length && <p className="mt-3 text-[12.5px] text-[var(--sp-text-2)]">With {typical.mono ? 'an Hα' : 'a dual-band'} filter about {fmtHours(alt!)} would do {instead}: this nebula glows in a few narrow colors.</p>}
 
+      {core && <p className="mt-3 max-w-[80ch] text-[13px] text-pretty text-[var(--sp-text-2)]">Photos of {fmtLength(photo.sec)} burn out {core.what}. Take {core.count} short ones of {core.sec} s as well, and blend them in when you process.</p>}
+      {rgb.length > 0 && !never && <p className="mt-3 max-w-[80ch] text-[13px] text-pretty text-[var(--sp-text-2)]">These hours are for L alone. For a color photo add about {fmtHours(rgb[0].hours ?? 1)} each of R, G and B.</p>}
+      {!wrong && (canPlan ? <p className="mt-3 text-[12.5px] text-[var(--sp-text-3)]">This night has {fmtDuration(room.sec)} for it beside the rest of your list, counting a pause of {gapSec} s after each photo.</p> : <p className="mt-3 text-[13px] text-[var(--sp-text-2)]">{NO_ROOM[room.why ?? 'never']} Pick another night in the Time step.</p>)}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button type="button" className="sp-btn sp-btn-sm" onClick={() => setSaid(onShots([...planned.filter((s) => s.filter !== filter), shots]) ? `On your list: ${shots.count} photos of ${fmtLength(shots.sec)}${filter === 'None' ? '' : ` with ${filter}`} for tonight.` : 'Your list is full. Remove a target to add this one.')}>
-          Plan {shots.count} × {fmtLength(shots.sec)} for tonight
-        </button>
+        {canPlan && color && <button type="button" className="sp-btn sp-btn-sm" onClick={() => put(lrgb)}>Plan {lrgb.map(shotText).join(', ')}</button>}
+        {canPlan && <button type="button" className="sp-btn sp-btn-sm" onClick={() => put(mainPlan)}>Plan {mainPlan.map(shotText).join(' and ')}{color ? ' only' : ' for this night'}</button>}
         {!wrong && !never && <button type="button" className="sp-btn sp-btn-sm" onClick={() => setSaid(onProject({ filter, hours: hours ?? 2 }) ? `Tracking ${subject.name}: ${hours ?? 2} h${filter === 'None' ? '' : ` of ${filter}`} to go. Find it under ${path ? 'Afterwards' : 'My list, Projects'}.` : 'You have the most projects we can keep (60). Remove one to add this.')}>
           Track it over several nights
         </button>}
@@ -255,7 +291,7 @@ export function ExposurePlan({
             {mine.length ? ', from your own test.' : <>, typical for this kind of camera. <Link href="/tools/photo-check" className="underline underline-offset-2">Test your own camera</Link> for exact values.</>}
           </p>
           <p>Each photo is as long as it takes for read noise to add no more than 5% to the noise of the sky. <Link href="/articles/swamp-read-noise" className="underline underline-offset-2">Why that is enough</Link></p>
-          {glow && <p>The hours aim for the target’s fainter parts in a sky without the Moon, taken as {glow.mag.toFixed(1)} per square arcsecond from {glow.from === 'catalogue' ? 'its listed brightness and size' : glow.from === 'sharpless' ? 'its brightness class in Sharpless’s list' : 'what is typical for its kind, as no usable brightness is listed'}. It is a rough guide: half or twice as long is normal, depending on the target and on how clean you want it.</p>}
+          {glow && <p>The hours aim for the target’s fainter parts in a sky without the Moon, taken as {glow.mag.toFixed(1)} per square arcsecond from {glow.from === 'catalogue' ? 'its listed brightness and size' : glow.from === 'sharpless' ? 'its brightness class in Sharpless’s list' : glow.from === 'heart' ? 'the bright part people photograph it for; the faint wings around it take many times longer' : 'what is typical for its kind, as no usable brightness is listed'}. It is a rough guide: half or twice as long is normal, depending on the target and on how clean you want it.</p>}
         </div>
       </details>
     </section>

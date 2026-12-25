@@ -2,11 +2,15 @@
 // good view from this latitude, and whether (and why) it can be seen at the chosen moment — or when
 // it can be. Pure and deterministic.
 import type { NightWindow } from './ephemeris'
-import { telescopeLimitingMag, type OpticsReadout } from './optics'
+import { solarSunLimit } from './night-plan'
+import { coreShots, glows, photoTime, PRACTICAL_HOURS, typicalCamera } from './exposure'
+import { sharplessClass } from './openngc'
+import { fieldOfView, type OpticsReadout } from './optics'
+import { brightHeart, effectiveMag, eyeShows, reachMag } from './reach'
 import type { ScoredTarget } from './scoring'
-import { clamp, limitingMagnitude } from './sky-variables'
+import { clamp } from './sky-variables'
 import { formatTime } from './time'
-import type { SkyVariables } from './types'
+import type { Hardware, SkyVariables } from './types'
 
 export interface Grade {
   /** 1 (easiest / most common) … 5 */
@@ -26,7 +30,51 @@ export function bestEveningMonth(raHours: number): string {
   return MONTHS[Math.min(11, Math.floor(day / 30.44))]
 }
 
-export function imagingDifficulty(t: Pick<ScoredTarget, 'type' | 'mag' | 'magKnown' | 'sizeArcmin' | 'id'>): Grade {
+/** The visitor's camera setup and sky, to judge a photo by the hours it takes there. */
+export interface PhotoSetup {
+  hardware: Hardware
+  optics: OpticsReadout
+  /** sky overhead without the Moon, mag per square arcsecond */
+  sqm: number
+}
+
+const hoursText = (h: number) => (h < 1 ? 'half an hour' : h === 1 ? 'an hour' : `${h} hours`)
+
+/** The same hours as the Photos step gives, so card and plan agree. Null for targets made of single stars. */
+function difficultyHere(t: Pick<ScoredTarget, 'type' | 'mag' | 'magKnown' | 'sizeArcmin' | 'sizeKnown' | 'id'>, s: PhotoSetup): Grade | null {
+  const camera = typicalCamera(s.hardware)
+  const work = (filter: string) =>
+    photoTime({
+      target: { id: t.id, type: t.type, mag: t.magKnown === false ? null : t.mag, size: t.sizeKnown === false ? null : t.sizeArcmin, sharpless: sharplessClass(t.id) },
+      hardware: s.hardware, camera, modes: camera.modes, filter, nm: 7, sky: s.sqm, darkSky: s.sqm, longest: 300, goal: 'good',
+    })
+  const plain = work(camera.mono ? 'L' : 'None')
+  if (plain.hours == null) return null
+  const line = glows(t.type) ? work(camera.mono ? 'Hα' : 'Dual-band') : null
+  const helps = !!line?.hours && !line.never && (plain.never || (plain.hours >= 3 && line.hours <= plain.hours / 2))
+  const easiest = helps ? line!.hours! * 1.5 : plain.hours
+  const lost = plain.never && !helps
+  const level = lost ? 5 : easiest <= 1.5 ? 1 : easiest <= 4 ? 2 : easiest <= 12 ? 3 : 4
+  const filter = camera.mono ? 'an Hα filter' : 'a dual-band filter'
+  const note = lost
+    ? `More than ${PRACTICAL_HOURS} hours with your camera under your sky. A darker site helps most.`
+    : plain.never
+      ? `About ${hoursText(line!.hours!)} with ${filter}. Without one your sky is too bright for it.`
+      : `About ${hoursText(plain.hours)} of photos${camera.mono ? ' in L' : ''} for a good result with your camera and sky${camera.mono && !glows(t.type) ? ', then R, G and B for the color' : ''}${helps ? `, or ${hoursText(line!.hours!)} with ${filter}` : ''}.`
+  return { level, label: ['Easy', 'Moderate', 'Challenging', 'Hard', 'Too faint here'][level - 1], note: note + (t.id === 'M31' ? ' That is for the bright inner part; the faint outer arms take more.' : '') + (coreShots(t.id, 30) ? ' Its heart is so bright that it needs a few short photos of its own.' : '') }
+}
+
+/** How it sits in the frame, when that decides what gear it takes. */
+function sizeNote(t: Pick<ScoredTarget, 'sizeArcmin' | 'sizeKnown'>, s: PhotoSetup | undefined): string {
+  if (t.sizeKnown === false) return ''
+  const [maj, min] = t.sizeArcmin
+  if (!s) return maj > 100 ? ' It is also large, so a short focal length or a mosaic is needed.' : maj < 3 ? ' It is small, so it needs a long focal length.' : ''
+  const f = fieldOfView(s.optics)
+  const [long, short] = [Math.max(f.w, f.h) * 60, Math.min(f.w, f.h) * 60]
+  return maj > long || min > short ? ' It is bigger than your frame, so plan a mosaic or fill the frame with a part of it.' : maj < short * 0.04 ? ' It stays small in your frame.' : ''
+}
+
+export function imagingDifficulty(t: Pick<ScoredTarget, 'type' | 'mag' | 'magKnown' | 'sizeArcmin' | 'id'> & { sizeKnown?: boolean }, setup?: PhotoSetup): Grade {
   if (t.type === 'moon') return { level: 1, label: 'Easy', note: 'Bright and large: any camera, even a phone held to the eyepiece, captures it.' }
   if (t.type === 'planet') {
     if (t.id === 'uranus' || t.id === 'neptune') return { level: 4, label: 'Hard', note: 'A tiny disk a few arcseconds across: long focal length, a planetary camera and steady air.' }
@@ -35,11 +83,14 @@ export function imagingDifficulty(t: Pick<ScoredTarget, 'type' | 'mag' | 'magKno
   }
   if (t.type === 'double-star' && (t.magKnown === false || t.mag > 9)) return { level: 3, label: 'Challenging', note: 'A faint, close pair: long focal length, steady air and good tracking to split it.' }
   if (t.type === 'double-star') return { level: 1, label: 'Easy', note: 'Bright stars: short exposures on almost any setup split them.' }
+  const here = setup?.optics.kind === 'imaging' ? difficultyHere(t, setup) : null
+  if (here) return { ...here, note: here.note + sizeNote(t, setup) }
   const area = Math.max(0.01, t.sizeArcmin[0] * t.sizeArcmin[1])
   const surface = t.mag + 2.5 * Math.log10(area) // ≈ mag per arcmin²
   let level = surface < 11 ? 1 : surface < 12.8 ? 2 : surface < 14.2 ? 3 : surface < 15.3 ? 4 : 5
   if (t.sizeArcmin[0] < 3) level += 1 // needs long focal length and good tracking
   if ((t.type === 'open-cluster' || t.type === 'globular') && t.mag < 7) level = Math.min(level, 2)
+  if (brightHeart(t.id) != null) level = 1
   level = clamp(level, 1, 5)
   const labels = ['Easy', 'Moderate', 'Challenging', 'Hard', 'Expert']
   const notes = [
@@ -49,8 +100,22 @@ export function imagingDifficulty(t: Pick<ScoredTarget, 'type' | 'mag' | 'magKno
     'Low surface brightness: many hours of exposure and dark skies (or narrowband) needed.',
     'Extremely faint: long integrations from a dark site and careful processing.',
   ]
-  const wide = t.sizeArcmin[0] > 100 ? ' It is also large, so a short focal length or a mosaic is needed.' : t.sizeArcmin[0] < 3 ? ' It is small, so it needs a long focal length.' : ''
-  return { level, label: labels[level - 1], note: notes[level - 1] + wide }
+  return { level, label: labels[level - 1], note: notes[level - 1] + sizeNote(t, setup) }
+}
+
+/** What to expect at the eyepiece, or without one, for people who look instead of photograph. */
+export function eyeNote(t: Pick<ScoredTarget, 'type' | 'id' | 'sizeArcmin'> & { sizeKnown?: boolean }, optics: OpticsReadout): string {
+  const scope = optics.kind !== 'naked-eye'
+  if (t.type === 'moon') return 'Look along the line between light and dark: the long shadows there show the craters best.'
+  if (t.type === 'planet') {
+    if (t.id === 'uranus' || t.id === 'neptune') return scope ? 'A tiny blue-green disk at high magnification; at low magnification it looks like a star.' : 'You need binoculars or a telescope to pick it out from the stars.'
+    return scope ? 'Small but bright: use high magnification and wait for moments of steady air.' : 'By eye it is a bright, steady point of light. A telescope shows its disk.'
+  }
+  const wide = scope && t.sizeKnown !== false && t.sizeArcmin[0] > Math.max(fieldOfView(optics).w, fieldOfView(optics).h) * 60 ? ' It is bigger than your field of view, so start with your lowest magnification and look at it part by part.' : ''
+  if (t.type === 'double-star') return scope ? 'Raise the magnification until the two stars stand apart.' : 'A telescope shows more of its stars than your eye does.'
+  if (t.type === 'open-cluster' || t.type === 'star-cloud') return (scope ? 'Low magnification keeps the whole group together.' : 'Look for a small group or a misty patch; binoculars show many more of its stars.') + wide
+  if (t.type === 'globular') return scope ? 'A round, hazy ball; more magnification starts to split its edge into stars.' : 'By eye it is at most a fuzzy star; binoculars help a lot.'
+  return 'Expect a soft gray glow, not the colors of photos. Look slightly beside it and more of it appears.' + wide
 }
 
 export function rarity(t: Pick<ScoredTarget, 'type' | 'id' | 'mag' | 'ra' | 'dec'>, latitude: number): Grade {
@@ -82,6 +147,12 @@ export interface VisibilityContext {
   hours: { t: Date; cloud: number | null }[]
   viewingTime: Date
   tz: string
+  /** the forecast reaches the viewing time; false when the cloud value is only a stand-in */
+  forecast?: boolean
+  /** to judge how hard it is to photograph; only used with a camera */
+  setup?: PhotoSetup
+  /** sky overhead without the Moon, mag per square arcsecond */
+  sqm?: number
 }
 
 export interface Visibility {
@@ -94,14 +165,6 @@ export interface Visibility {
   when: string | null
 }
 
-/** How faint an object this setup can show tonight (sky-brightness aware). */
-function reachTonight(ctx: VisibilityContext): number {
-  const eye = limitingMagnitude(ctx.variables)
-  if (ctx.optics.kind === 'naked-eye') return eye
-  // A telescope gains its aperture advantage over the eye, minus what the bright sky steals (~same mags).
-  return telescopeLimitingMag(ctx.apertureMm) - (7.4 - eye) * 0.85
-}
-
 export function visibilityNow(t: ScoredTarget, ctx: VisibilityContext): Visibility {
   const fmt = (d: Date) => formatTime(d, ctx.tz)
   const solar = t.type === 'planet' || t.type === 'moon'
@@ -112,10 +175,13 @@ export function visibilityNow(t: ScoredTarget, ctx: VisibilityContext): Visibili
 
   if (t.altNow < 0) {
     if (maxPossible < 5) return { visible: false, headline: 'Never rises from your latitude', details: [`Declination ${Math.round(t.dec ?? 0)}° stays below your horizon`], when: 'Only from farther south (or north)' }
-    return { visible: false, headline: 'Below the horizon right now', details: [`${Math.round(-t.altNow)}° below the horizon`], when: tonight ?? (t.upFrom ? `Tonight from ${fmt(t.upFrom)}` : seasonal ?? 'Not during darkness tonight') }
+    const earlier = t.upFrom && t.upUntil && t.upUntil <= ctx.viewingTime ? (t.upFrom < t.upUntil ? `Earlier that night, from ${fmt(t.upFrom)} to ${fmt(t.upUntil)}` : `Earlier that night, around ${fmt(t.upFrom)}`) : null
+    return { visible: false, headline: 'Below the horizon right now', details: [`${Math.round(-t.altNow)}° below the horizon`], when: tonight ?? earlier ?? (t.upFrom ? `Tonight from ${fmt(t.upFrom)}` : seasonal ?? 'Not during darkness tonight') }
   }
-  if (ctx.sunAlt > -6) {
-    return { visible: false, headline: ctx.sunAlt > 0 ? 'The Sun is up' : 'Sky still too bright (twilight)', details: [`Sun ${Math.round(ctx.sunAlt)}° ${ctx.sunAlt > 0 ? 'above' : 'below'} the horizon`], when: t.upFrom ? `From ${fmt(t.upFrom > ctx.window.darkStart ? t.upFrom : ctx.window.darkStart)}` : seasonal }
+  if (ctx.sunAlt > (solarSunLimit(t.id) ?? -6)) {
+    const start = t.upFrom && t.upFrom > ctx.window.darkStart ? t.upFrom : ctx.window.darkStart
+    const when = solar ? tonight : ctx.viewingTime > ctx.window.darkStart && ctx.viewingTime < ctx.window.darkEnd ? 'Not tonight: the sky stays this bright all night' : t.upFrom && start > ctx.viewingTime ? `From ${fmt(start)}` : seasonal
+    return { visible: false, headline: ctx.sunAlt > 0 ? 'The Sun is up' : 'Sky still too bright (twilight)', details: [`Sun ${Math.round(ctx.sunAlt)}° ${ctx.sunAlt > 0 ? 'above' : 'below'} the horizon`], when }
   }
   if (t.altNow < 10) {
     return { visible: false, headline: t.altNow < 1.5 ? 'Just rising above the horizon' : `Too low: only ${Math.round(t.altNow)}° above the horizon`, details: ['Thick, hazy air and trees near the horizon hide it'], when: tonight ?? (t.maxAlt > 15 ? `Best at ${fmt(t.bestTime)} (${Math.round(t.maxAlt)}° up)` : seasonal) }
@@ -126,11 +192,11 @@ export function visibilityNow(t: ScoredTarget, ctx: VisibilityContext): Visibili
     const clear = ctx.hours.find((h) => h.t.getTime() > ctx.viewingTime.getTime() && h.cloud != null && h.cloud < 50 && h.t.getTime() <= ctx.window.darkEnd.getTime())
     return { visible: false, headline: 'Clouds will hide it', details: ['Forecast cloud cover is too thick right now'], when: clear ? `Clearer around ${fmt(clear.t)}` : 'Not tonight: check another night' }
   }
-  const reach = reachTonight(ctx)
-  const area = Math.max(0.01, t.sizeArcmin[0] * t.sizeArcmin[1])
-  // Extended objects need more than their total magnitude suggests (light is spread out).
-  const effMag = solar ? t.mag : t.mag + Math.max(0, Math.log10(area) - 0.5) * 0.9
-  if (!ctx.imaging && effMag > reach + 0.3) {
+  const reach = reachMag(ctx.optics, ctx.apertureMm, ctx.variables)
+  const effMag = effectiveMag(t)
+  const seen = ctx.imaging ? null : eyeShows(t, ctx.optics, ctx.apertureMm, ctx.variables, ctx.sqm ?? 21)
+  if (seen?.why === 'skyglow') return { visible: false, headline: 'Lost in the glow of your sky', details: ['Too spread out: at the eyepiece the bright sky covers it'], when: 'From a darker site' }
+  if (seen?.why === 'faint') {
     return {
       visible: false,
       headline: ctx.optics.kind === 'naked-eye' ? 'Too faint to see by eye tonight' : 'Too faint for your telescope tonight',
@@ -142,7 +208,8 @@ export function visibilityNow(t: ScoredTarget, ctx: VisibilityContext): Visibili
   const details: string[] = [`${Math.round(t.altNow)}° above the horizon`]
   details.push(ctx.sunAlt <= -18 ? 'fully dark sky' : `Sun ${Math.round(-ctx.sunAlt)}° below the horizon`)
   if (!solar) details.push(ctx.moon.alt <= 0 ? 'Moon below the horizon' : `${Math.round(t.moonSepDeg)}° from the ${Math.round(ctx.moon.illumination * 100)}% Moon`)
-  if (cloudLevel <= 3) details.push('clear forecast')
+  if (ctx.forecast === false) details.push('no cloud forecast yet')
+  else if (cloudLevel <= 3) details.push('clear forecast')
   else details.push('some cloud about')
   const how = ctx.imaging
     ? 'your camera can capture it'

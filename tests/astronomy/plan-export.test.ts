@@ -75,7 +75,7 @@ describe('exports', () => {
     expect(row).toBe('M31|A B|Galaxy|0.712305|41.269170|3.4|95.00|30.00|')
   })
   it('calendar: valid folded lines, times in UTC, a reminder for each', () => {
-    const row = (h: number, flip: boolean): NightRow => ({ uid: 'a', alt: [], start: new Date(Date.UTC(2026, 11, 26, h)), end: new Date(Date.UTC(2026, 11, 26, h + 2)), upHours: 2, peak: null, transit: new Date(Date.UTC(2026, 11, 26, h + 1)), flip })
+    const row = (h: number, flip: boolean): NightRow => ({ uid: 'a', alt: [], start: new Date(Date.UTC(2026, 11, 26, h)), end: new Date(Date.UTC(2026, 11, 26, h + 2)), upHours: 2, peak: null, transit: new Date(Date.UTC(2026, 11, 26, h + 1)), flip, why: null })
     const ics = calendarFile([{ target: { ...base, note: 'Bring gloves; ice, wind\nand tea ☕'.repeat(4) }, row: row(4, true) }, { target: base, row: row(1, false) }], 'https://x.test/a', new Date(0))
     const lines = ics.split('\r\n')
     expect(lines.every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true)
@@ -111,7 +111,7 @@ describe('session', () => {
   const cam = { mode: 'imaging', sensorWidthPx: 6248, sensorHeightPx: 4176 } as Hardware
   it('adds up photos, lost time, calibration and disk space', () => {
     const t = { ...base, mosaic: { cols: 2, rows: 1, overlap: 0.2 } }
-    expect(targetSession(t, { gapSec: 10 })).toEqual({ photos: 60, lightSec: 7200, totalSec: 7800 })
+    expect(targetSession(t, { gapSec: 10 })).toEqual({ photos: 60, clips: 0, lightSec: 7200, totalSec: 7800 })
     const s = sessionTotals([t, { ...base, shots: [{ filter: 'Ha', sec: 300, count: 10 }] }], { ...DEFAULT_SETTINGS, gapSec: 0 }, cam)
     expect(s.photos).toBe(70)
     expect(s.darkSets.map((d) => d.sec)).toEqual([120, 300])

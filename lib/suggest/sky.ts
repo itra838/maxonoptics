@@ -180,7 +180,7 @@ export function dewHelp(h: Hardware, items: StoreItem[]): { offer: Offer | null;
 
 function dew(i: SkyInput, items: StoreItem[]): Suggestion | null {
   if (i.dewSpread === null || i.dewSpread > 3 || i.hardware.mode === 'naked-eye') return null
-  const air = i.dewSpread <= 0 ? 'The air is at its dew point' : `The air is ${n(i.dewSpread)} °C above its dew point`
+  const air = i.dewSpread <= 0 ? 'The air is at its dew point' : `The air is ${n(i.dewSpread * 1.8)} °F above its dew point`
   const { offer, shield, text } = dewHelp(i.hardware, items)
   if (!offer) {
     const fog = ['mirror', 'smart', 'lens'].includes(tubeOf(i.hardware)) ? '' : 'Front glass will fog. '

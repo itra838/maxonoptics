@@ -67,6 +67,8 @@ export interface PlanSettings {
   gapSec: number
   darks: number
   flats: number
+  /** leave out the hours the forecast calls cloudy */
+  clouds: boolean
 }
 
 export interface NightPlanDoc {
@@ -78,7 +80,7 @@ export interface NightPlanDoc {
 export const PLAN_KEY = 'maxon.skyPlanner.plan.v1'
 export const MAX_TARGETS = 30
 export const MAX_SHOTS = 8
-export const DEFAULT_SETTINGS: PlanSettings = { minAlt: 30, order: 'best', changeoverMin: 10, gapSec: 8, darks: 20, flats: 20 }
+export const DEFAULT_SETTINGS: PlanSettings = { minAlt: 30, order: 'best', changeoverMin: 10, gapSec: 8, darks: 20, flats: 20, clouds: true }
 export const EMPTY_PLAN: NightPlanDoc = { version: 1, targets: [], settings: DEFAULT_SETTINGS }
 
 const TYPES: readonly TargetType[] = ['galaxy', 'emission', 'planetary', 'reflection', 'snr', 'open-cluster', 'globular', 'star-cloud', 'double-star', 'nebula', 'dark-nebula', 'planet', 'moon']
@@ -165,6 +167,7 @@ export function parsePlan(raw: string | null): NightPlanDoc {
         gapSec: num(s.gapSec, 0, 300) ?? D.gapSec,
         darks: num(s.darks, 0, 500) ?? D.darks,
         flats: num(s.flats, 0, 500) ?? D.flats,
+        clouds: s.clouds !== false,
       },
     }
   } catch {

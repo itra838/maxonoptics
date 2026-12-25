@@ -27,11 +27,11 @@ describe('exposure', () => {
     expect(narrow).toMatchObject({ sec: 300, short: true, why: 'short' })
     expect(narrow.mode.label).toBe('about gain 100')
   })
-  it('never suggests longer than the limit or shorter than 10 s', () => {
+  it('never suggests longer than the limit or shorter than half a minute, unless the mount asks for less', () => {
     for (const sky of [17, 18, 19, 20, 21, 22]) for (const longest of [15, 30, 60, 300]) {
       const a = photoAdvice(typicalCamera(hw).modes, skyRate(rig(), sky), longest)
       expect(a.sec).toBeLessThanOrEqual(longest)
-      expect(a.sec).toBeGreaterThanOrEqual(10)
+      expect(a.sec).toBeGreaterThanOrEqual(Math.min(30, longest))
     }
   })
   it('needs more hours under brighter skies, fewer with a line filter on a nebula, more on a galaxy', () => {

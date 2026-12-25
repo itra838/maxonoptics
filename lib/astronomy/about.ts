@@ -36,6 +36,6 @@ export function aboutTarget(t: Pick<ScoredTarget, 'id' | 'name' | 'type' | 'labe
   const n = t.id.startsWith('ngc:') ? ngcById(t.id) : null
   const also = n ? [n.name, ...n.other].filter((x) => x !== t.name && x !== displayId(t.id)) : []
   if (also.length) out.push(`It is also known as ${also.slice(0, 3).join(', ')}.`)
-  out.push('Wikipedia has no article about it.')
+  out.push('We found no Wikipedia article for it.')
   return out.join(' ')
 }

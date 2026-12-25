@@ -8,6 +8,8 @@ import type { SavedTarget } from '@/lib/sky-planner/target-list'
 import { useIsPhone } from './use-media'
 
 const H = 44
+/** hours the forecast rules out */
+const WET = 'repeating-linear-gradient(135deg, rgb(170 182 211 / 0.2) 0 3px, transparent 3px 7px)'
 const sky = (s: number) => (s > 0 ? '#22304f' : s > -6 ? '#1a2643' : s > -12 ? '#131d36' : s > -18 ? '#0e1628' : '#090f1e')
 
 export function NightChart({ plan, targets, minAlt, tz, moon }: { plan: NightTimeline; targets: readonly SavedTarget[]; minAlt: number; tz: string; moon: { alt: number[]; illum: number } }) {
@@ -43,9 +45,18 @@ export function NightChart({ plan, targets, minAlt, tz, moon }: { plan: NightTim
     else moonUp.push([i, i])
   })
 
+  const wet: [number, number][] = []
+  plan.cloudy.forEach((c, i) => {
+    if (!c) return
+    const last = wet.at(-1)
+    if (last && last[1] === i) last[1] = i + 1
+    else wet.push([i, i + 1])
+  })
+
   const track = (body: React.ReactNode, label: string, h = H) => (
     <div className="relative min-w-0 flex-1 overflow-hidden rounded-md border border-[var(--sp-border)]" style={{ height: h, background }} role="img" aria-label={label}>
       {body}
+      {wet.map(([a, b]) => <div key={a} className="pointer-events-none absolute inset-y-0" style={{ left: `${(a / (n - 1)) * 100}%`, width: `${(Math.min(b, n - 1) - a) / (n - 1) * 100}%`, background: WET }} />)}
       {hover != null && <div className="pointer-events-none absolute inset-y-0 w-px bg-white/70" style={{ left: `${(hover / Math.max(1, n - 1)) * 100}%` }} />}
     </div>
   )
@@ -124,6 +135,7 @@ export function NightChart({ plan, targets, minAlt, tz, moon }: { plan: NightTim
         <li className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-3.5 rounded-[2px] bg-[#4f86f7]" aria-hidden />Its time slot</li>
         <li className="flex items-center gap-1.5"><span className="inline-block w-3.5 border-t-2 border-[#8fb2ff]" aria-hidden />Height, horizon to overhead</li>
         <li className="flex items-center gap-1.5"><span className="inline-block w-3.5 border-t border-dashed border-[#aab6d3]" aria-hidden />{minAlt}° limit</li>
+        {wet.length > 0 && <li className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-3.5 rounded-[2px]" style={{ background: WET }} aria-hidden />Clouds, gusts or rain</li>}
         {plan.rows.some((r) => r.flip) && <li className="flex items-center gap-1.5"><span className="inline-block h-3 w-[2px] bg-[var(--sp-warn)]" aria-hidden />Meridian flip</li>}
       </ul>
     </div>

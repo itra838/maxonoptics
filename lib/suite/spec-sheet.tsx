@@ -108,12 +108,12 @@ const NIGHT: readonly Row[] = [
   ['No forecast', 'When a source can’t be reached, typical values stand in and are marked, and the night gets no verdict'],
 ]
 const RANK: readonly Row[] = [
-  ['Height', '35 points: now (20) and at its highest (15)'],
-  ['Hardware fit', '20 points: brightness against your aperture, and size against your field'],
-  ['Hours up', '15 points: time above 30° while it is dark'],
-  ['Moon', '15 points: its phase and distance, weighed by the kind of object'],
-  ['Light pollution', '15 points: how much that kind of object suffers under your sky'],
+  ['Height', '30 points: at its highest that night (22) and now (8)'],
+  ['Hardware fit', '17 points: brightness against your aperture, and size against your field'],
+  ['Hours, Moon, sky', '13 points each: dark time above 30°, moonlight on it, and how much it suffers under your sky'],
+  ['Appeal', '14 points: how bright it is, and whether it is a famous one'],
   ['Clouds', 'Lower every score by up to 35%'],
+  ['Out of reach', 'What your gear can’t show drops to the bottom'],
 ]
 const CHOOSE: readonly Row[] = [
   ['Filters', 'Kind, constellation, catalog, size, surface brightness, hours up, distance from the Moon, and fit in your frame'],
@@ -139,7 +139,7 @@ const EXPOSE: readonly Row[] = [
 ]
 const LIST: readonly Row[] = [
   ['Targets', `Up to ${MAX_TARGETS} on the list, each with its own frame, mosaic, photos and note`],
-  ['Timeline', 'In 5-minute steps, above a lowest height of 20°, 30° or 40°, in the best order or yours, with meridian flips'],
+  ['Timeline', 'In 5-minute steps, above a lowest height of 20°, 30° or 40°, in the best order or yours. It works around bad weather in the forecast, starts the Moon and planets at dusk, and avoids meridian flips where it can.'],
   ['Session totals', 'Photos, light, finish time, darks, flats and disk space, with pauses and changeovers counted in'],
   ['Projects', `Up to ${MAX_PROJECTS}, with hours wanted and collected per filter`],
 ]

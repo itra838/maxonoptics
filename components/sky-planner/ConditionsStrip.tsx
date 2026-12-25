@@ -63,6 +63,7 @@ export function ConditionsStrip({
   sources,
   loading,
   forecastCovered,
+  simulated,
   viewingTime,
   onPickHour,
   showHours,
@@ -76,6 +77,8 @@ export function ConditionsStrip({
   sources: { openMeteo: SourceStatus; sevenTimer: SourceStatus } | null
   loading: boolean
   forecastCovered: boolean
+  /** the visitor set the clouds in the sky simulator */
+  simulated: boolean
   viewingTime: Date
   onPickHour: (t: Date) => void
   /** the hour-by-hour table, unless the visitor hid it */
@@ -83,6 +86,8 @@ export function ConditionsStrip({
 }) {
   const darkLabel = w.darkness === 'astronomical' ? 'Astronomical dark' : w.darkness === 'nautical' ? 'Nautical dark only' : w.darkness === 'twilight-only' ? 'Twilight all night' : 'No sunset / sunrise'
   const live = sources && sources.openMeteo === 'live' && sources.sevenTimer === 'live'
+  // The cloud value beyond the forecast is only a stand-in, so it is not shown as one.
+  const beyond = !!sources && sources.openMeteo === 'live' && !forecastCovered && !simulated
   const vt = viewingTime.getTime()
   // Only a live forecast may say go: the stand-in values are always fair weather.
   const showGo = useFeature('gusts-rain')
@@ -107,9 +112,11 @@ export function ConditionsStrip({
             </div>
           </div>
         </Cell>
-        <Cell icon={<span className="size-1.5 rounded-full" style={{ background: live ? 'var(--sp-good)' : 'var(--sp-warn)' }} />} label={loading ? 'Loading forecast' : live ? 'Live forecast' : 'Estimated'}>
+        <Cell icon={<span className="size-1.5 rounded-full" style={{ background: live && forecastCovered ? 'var(--sp-good)' : 'var(--sp-warn)' }} />} label={loading ? 'Loading forecast' : simulated ? 'Simulated' : beyond ? 'No forecast yet' : live ? 'Live forecast' : 'Estimated'}>
           {loading ? (
             <div className="sp-skeleton h-9 w-full" />
+          ) : beyond ? (
+            <div className="text-[13px] text-pretty text-[var(--sp-text-3)] sm:whitespace-normal">It reaches about a week ahead</div>
           ) : (
             <>
               <div className="sp-num text-[15px] font-medium">Clouds {Math.round(((variables.cloudinessLevel - 1) / 9) * 100)}%</div>
@@ -125,10 +132,10 @@ export function ConditionsStrip({
           ) : (
             <>
               <div className="sp-num text-[15px] font-medium" style={{ color: dew.risk === 'high' ? 'var(--sp-warn)' : undefined }}>
-                {dew.spread.toFixed(1)} °C spread
+                {(dew.spread * 1.8).toFixed(1)} °F spread
               </div>
               <div className="text-[12px]" style={{ color: dew.risk === 'high' ? 'var(--sp-warn)' : 'var(--sp-text-3)' }}>
-                {dew.risk === 'high' ? 'Dew likely: heat your optics' : dew.risk === 'watch' ? 'Watch for dew later' : 'Dew unlikely'}
+                {dew.risk === 'high' ? 'Dew likely: heat your optics' : `${dew.spread.toFixed(1)} °C · ${dew.risk === 'watch' ? 'Watch for dew' : 'Dew unlikely'}`}
               </div>
             </>
           )}

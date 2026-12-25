@@ -20,7 +20,7 @@ export interface GoNoGo {
 const HOUR = 3600000
 const mph = (kph: number) => Math.round(kph / 1.609344)
 
-export function usableHour(h: HourCell): boolean {
+export function usableHour(h: Pick<HourCell, 'cloud' | 'gust' | 'rain'>): boolean {
   return h.cloud != null && h.cloud < LIMITS.cloud && (h.gust ?? 0) < LIMITS.gustKph && (h.rain ?? 0) < LIMITS.rainPct
 }
 

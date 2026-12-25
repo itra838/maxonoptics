@@ -5,6 +5,7 @@
 //    to give 1 ÷ (1.05² − 1) = 9.8 times the read noise squared.
 //  · Total time: the signal-to-noise ratio of the parts worth planning for (targetGlow), over two pixels, or 2 arcseconds if that is more.
 // Everything assumes clear air and typical glass. Good to about a factor of two, and shown as a guide.
+import { brightHeart } from './reach'
 import type { Hardware, TargetType } from './types'
 
 const FLUX = 995 // photons / s / cm² / Å at magnitude 0
@@ -81,8 +82,8 @@ export const shortestPhoto = (readNoiseE: number, sky: number, extra = EXTRA_NOI
 export const extraNoise = (readNoiseE: number, sky: number, sec: number) => Math.sqrt(1 + readNoiseE ** 2 / (sky * sec)) - 1
 
 const NEAT = [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 420, 600]
-/** Photos under 10 s only fill the disk. */
-const SHORTEST = 10
+/** Photos under half a minute lose too much of the night to the pause after each one. */
+const SHORTEST = 30
 
 export interface PhotoAdvice {
   mode: GainMode
@@ -102,12 +103,12 @@ export interface PhotoAdvice {
  * The best setting and length: among settings whose ideal length the mount allows, the one that holds the
  * brightest stars at that length; when none fits, the one with the least read noise.
  */
-export function photoAdvice(modes: readonly GainMode[], sky: number, longest: number): PhotoAdvice {
+export function photoAdvice(modes: readonly GainMode[], sky: number, longest: number, shortest = SHORTEST): PhotoAdvice {
   const all = modes.map((mode) => {
     const ideal = shortestPhoto(mode.readNoiseE, sky)
-    const neat = NEAT.find((s) => s >= Math.max(SHORTEST, ideal) * 0.97) ?? 600
+    const neat = NEAT.find((s) => s >= Math.max(shortest, ideal) * 0.97) ?? 600
     const sec = Math.min(neat, longest)
-    return { mode, ideal, sec, short: ideal > longest * 1.03, extra: extraNoise(mode.readNoiseE, sky, sec), room: (mode.fullWellE ?? 0) / Math.max(SHORTEST, Math.min(ideal, longest)) }
+    return { mode, ideal, sec, short: ideal > longest * 1.03, extra: extraNoise(mode.readNoiseE, sky, sec), room: (mode.fullWellE ?? 0) / Math.max(Math.min(shortest, longest), Math.min(ideal, longest)) }
   })
   const fit = all.filter((a) => !a.short)
   const pick = fit.length ? fit.reduce((a, b) => (b.room > a.room ? b : a)) : all.reduce((a, b) => (b.mode.readNoiseE < a.mode.readNoiseE ? b : a))
@@ -133,8 +134,10 @@ const OUTER: Partial<Record<TargetType, number>> = { galaxy: 2, emission: 0.1, n
 const SHARPLESS = { 3: 22.7, 2: 23, 1: 23.6 } as const
 
 /** Brightness of the parts to plan for, mag per square arcsecond, or null for targets made of single stars. */
-export function targetGlow(type: TargetType | null, mag: number | null, size: readonly [number, number] | null, sharpless: 1 | 2 | 3 | null = null): { mag: number; from: 'catalogue' | 'sharpless' | 'typical' } | null {
+export function targetGlow(type: TargetType | null, mag: number | null, size: readonly [number, number] | null, sharpless: 1 | 2 | 3 | null = null, id = ''): { mag: number; from: 'catalogue' | 'sharpless' | 'typical' | 'heart' } | null {
   if (!type || PLAIN[type] == null) return null
+  const heart = brightHeart(id)
+  if (heart != null) return { mag: heart, from: 'heart' }
   const known = sharpless && glows(type) && type !== 'planetary' ? SHARPLESS[sharpless] : null
   const faintest = known ?? FAINTEST[type]!
   if (mag != null && size && size[0] > 0 && size[1] > 0 && type !== 'dark-nebula') {
@@ -161,6 +164,9 @@ export function hoursNeeded(o: { rig: Rig; type: TargetType | null; glow: number
   return (GOAL_SNR[o.goal] ** 2 * noise) / (signal ** 2 * area) / 3600
 }
 
+/** Below these a stack looks rough, however fast the light comes in: too few photos to clean up satellites and noise. */
+const LEAST_HOURS: Record<Goal, number> = { first: 0.5, good: 1, deep: 2 }
+
 /** Round to a length people plan with. */
 export const neatHours = (h: number) => (h < 0.5 ? 0.5 : h < 3 ? Math.round(h * 2) / 2 : h < 20 ? Math.round(h) : h < 100 ? Math.round(h / 5) * 5 : Math.round(h / 10) * 10)
 
@@ -175,4 +181,52 @@ export function nightsFor(hours: number, perNight: readonly number[]): number | 
     if (sum >= hours) return n
   }
   return null
+}
+
+/** Longest a small telescope that picks its own settings exposes, and the shortest it is worth asking for. */
+const SMART_PHOTO = { longest: 60, shortest: 10 } as const
+
+export interface PhotoTime {
+  /** sky light in one pixel, electrons per second */
+  light: number
+  photo: PhotoAdvice
+  /** hours for the goal, all panels; null for targets made of single stars */
+  hours: number | null
+  /** more than anyone finishes from here */
+  never: boolean
+}
+
+/**
+ * Photo length and total hours for one target. The Photos step and the object card both ask here, so
+ * they always tell the same story.
+ */
+export function photoTime(o: {
+  target: { id: string; type: TargetType | null; mag: number | null; size: readonly [number, number] | null; sharpless?: 1 | 2 | 3 | null }
+  hardware: Hardware
+  camera: Pick<CameraData, 'qe' | 'mono'>
+  modes: readonly GainMode[]
+  filter: string
+  nm: number
+  /** sky behind the target now, and without the Moon, mag per square arcsecond */
+  sky: number
+  darkSky: number
+  longest: number
+  goal: Goal
+  panels?: number
+}): PhotoTime {
+  const smart = o.hardware.telescopeId?.startsWith('smart') ?? false
+  const rig: Rig = { hardware: o.hardware, qe: o.camera.qe, mono: o.camera.mono, filter: o.filter, nm: o.nm }
+  const light = skyRate(rig, o.sky)
+  const photo = photoAdvice(o.modes, light, smart ? Math.min(SMART_PHOTO.longest, o.longest) : o.longest, smart ? SMART_PHOTO.shortest : undefined)
+  const glow = targetGlow(o.target.type, o.target.mag, o.target.size, o.target.sharpless ?? null, o.target.id)
+  if (!glow) return { light, photo, hours: null, never: false }
+  const one = Math.max(LEAST_HOURS[o.goal], hoursNeeded({ rig, type: o.target.type, glow: glow.mag, sky: o.darkSky, readNoiseE: photo.mode.readNoiseE, sec: photo.sec, goal: o.goal }))
+  return { light, photo, hours: neatHours(one * (o.panels ?? 1)), never: neatHours(one) > PRACTICAL_HOURS }
+}
+
+/** Targets with a heart so bright that the usual photos burn it out: a few short ones, blended in later, save it. */
+export function coreShots(id: string, sec: number): { what: string; sec: number; count: number } | null {
+  const what = { M42: 'the Trapezium in its heart', M31: 'its bright core' }[id]
+  if (!what || sec < 20) return null
+  return { what, sec: sec >= 60 ? 10 : 5, count: 20 }
 }

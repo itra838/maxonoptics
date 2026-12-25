@@ -144,11 +144,20 @@ export function frameOptions(h: Hardware, optics: OpticsReadout): FrameOption[] 
   return out
 }
 
-/** The frame to open with: the user's instrument when the object fits it, else the longest lens that fits. */
+/** Up to this size (degrees) everything opens in the visitor's own instrument, even when it spills over. */
+const OWN_FRAME_DEG = 5
+
+/**
+ * The frame to open with: the visitor's own instrument, with a mosaic or a tip when the object spills
+ * over it. Only what is far too big for it, such as a constellation, opens with a lens. Without a
+ * telescope it is binoculars, and a lens again for the biggest.
+ */
 export function defaultFrame(options: FrameOption[], extent: [number, number]): FrameOption {
   const big = Math.max(...extent)
   const scope = options.find((o) => o.kind === 'scope')
-  if (scope && big <= Math.max(scope.w, scope.h) * 1.4) return scope
+  if (scope && big <= Math.max(OWN_FRAME_DEG, Math.max(scope.w, scope.h) * 1.4)) return scope
+  const pair = options.find((o) => o.kind === 'binoculars')
+  if (!scope && pair && big <= pair.w) return pair
   const lenses = options.filter((o) => o.kind === 'lens')
   const fit = [...lenses].reverse().find((o) => Math.max(o.w, o.h) >= big * 1.1 && Math.min(o.w, o.h) >= Math.min(...extent) * 1.1)
   return fit ?? scope ?? lenses[0]

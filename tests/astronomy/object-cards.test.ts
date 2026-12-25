@@ -49,7 +49,7 @@ describe('every object can show a picture', () => {
   it('writes an honest line for objects without an article', () => {
     const o = all.find((d) => d.sizeKnown === false && d.magKnown === false)!
     const text = aboutTarget({ ...o, sizeArcmin: o.size })
-    expect(text).toContain('Wikipedia has no article')
+    expect(text).toContain('no Wikipedia article')
     expect(text).not.toMatch(/magnitude|across/)
   })
 })

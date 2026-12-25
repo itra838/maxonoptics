@@ -266,7 +266,7 @@ export function SkyView({
         />
       )}
       {cloudLevel >= 6 && (
-        <div role="note" className="sp-fade-in pointer-events-none absolute top-[52px] left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--sp-border-strong)_70%,transparent)] bg-[color-mix(in_srgb,var(--sp-bg)_68%,transparent)] px-3 py-1 text-[11.5px] whitespace-nowrap text-[var(--sp-text-2)] backdrop-blur-sm">
+        <div role="note" className="sp-fade-in pointer-events-none absolute top-[112px] left-1/2 sm:top-[52px] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--sp-border-strong)_70%,transparent)] bg-[color-mix(in_srgb,var(--sp-bg)_68%,transparent)] px-3 py-1 text-[11.5px] whitespace-nowrap text-[var(--sp-text-2)] backdrop-blur-sm">
           <CloudFog className="size-3.5 text-[var(--sp-text-3)]" aria-hidden />
           {cloudLevel >= 9 ? 'Overcast: clouds will block the view' : 'Clouds will obstruct parts of the view'}
         </div>

@@ -1,18 +1,21 @@
 'use client'
 // For planets and the Moon in the planner: how much the air smears the colours tonight, and how to record the video.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CROPS, fmtAngle, rotationLimitSec, type SolarView } from '@/lib/astronomy/framing'
 import type { OpticsReadout } from '@/lib/astronomy/optics'
 import { clearAbove, colorBlur, fmtBytes, FPS, USB3_BYTES, videoPlan } from '@/lib/astronomy/planet-video'
 import { useFeature } from '@/lib/sky-planner/features'
 import { formatTime } from '@/lib/astronomy/time'
+import { VIDEO } from '@/lib/sky-planner/session'
+import type { Shots } from '@/lib/sky-planner/target-list'
 import type { Hardware } from '@/lib/astronomy/types'
 import type { AltitudeFn, NightCurve } from '@/lib/astronomy/visibility'
 import { Choice, Fact, Note } from './FeatureSheet'
 
 const LEVEL = { none: 'No corrector needed', slight: 'Slight color blur', strong: 'Strong color blur' } as const
 
-export function PlanetVideo({ name, body, alt, curve, viewingTime, hardware, optics, tz }: { name: string; body: SolarView; alt: AltitudeFn; curve: NightCurve | null; viewingTime: Date; hardware: Hardware; optics: OpticsReadout; tz: string }) {
+export function PlanetVideo({ name, body, alt, curve, viewingTime, hardware, optics, tz, planned, onPlan, onAdvice }: { name: string; body: SolarView; alt: AltitudeFn; curve: NightCurve | null; viewingTime: Date; hardware: Hardware; optics: OpticsReadout; tz: string; /** these clips are on the visitor's list */ planned: boolean; /** put the clips on the list; missing when it is hidden */ onPlan?: (shots: Shots[]) => boolean; /** what the button to the next step takes along */ onAdvice: (shots: Shots[] | null) => void }) {
+  const [said, setSaid] = useState<string | null>(null)
   const [pickedFps, setFps] = useState<number | null>(null)
   const [bytes, setBytes] = useState<1 | 2>(1)
   const showBlur = useFeature('color-blur')
@@ -34,6 +37,12 @@ export function PlanetVideo({ name, body, alt, curve, viewingTime, hardware, opt
   const it = moon ? 'the Moon' : name
   const It = moon ? 'The Moon' : name
   const plan = imaging && showVideo ? videoPlan({ body: body.body, spinLimitSec: rotationLimitSec(body.body, body.diameterArcsec, optics.scaleArcsecPerPx), width, height, fps, bytesPerPixel: bytes }) : null
+  const clips = plan ? plan.clips : 0
+  const clipSec = plan ? plan.clipSec : 0
+  useEffect(() => {
+    onAdvice(clips ? [{ filter: VIDEO, sec: clipSec, count: clips }] : null)
+    return () => onAdvice(null)
+  }, [clips, clipSec, onAdvice])
   const mono = hardware.cameraId?.startsWith('mono') ?? false
   const waits = blur && best && top && blur.level !== 'none' && top.alt > now + 5
   const blurOn = showBlur && hardware.apertureMm > 0
@@ -94,6 +103,14 @@ export function PlanetVideo({ name, body, alt, curve, viewingTime, hardware, opt
             Several short clips beat one long one: the air changes from minute to minute, so check focus between them.
             {plan.bytesPerSec > USB3_BYTES ? ` This is ${fmtBytes(plan.bytesPerSec)} a second, more than most cameras and drives keep up with: record a smaller part of the sensor, or fewer frames.` : ''}
           </p>
+          {onPlan && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <button type="button" className="sp-btn sp-btn-sm" disabled={planned} onClick={() => setSaid(onPlan([{ filter: VIDEO, sec: plan.clipSec, count: plan.clips }]) ? null : 'Your list is full. Remove a target to add this one.')}>
+                {planned ? 'These videos are on your list' : 'Add these videos to my list'}
+              </button>
+              {said && <span role="status" className="text-[12.5px] text-[var(--sp-text-2)]">{said}</span>}
+            </div>
+          )}
           <div className="mt-2">
             <Note>A starting point, not a rule. 8-bit is enough for most planet videos, because stacking brings the smooth tones back.</Note>
           </div>

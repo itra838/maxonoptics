@@ -71,6 +71,12 @@ export function nightCurve(
   minAlt = 30,
   stepMin = 10,
   clear?: ClearFn,
+  o: {
+    /** how far down the Sun has to be, degrees: full darkness, or less for the Moon and planets */
+    sun?: number;
+    /** times the forecast rules out; they only cut the windows */
+    cloudy?: ((d: Date) => boolean) | null;
+  } = {},
 ): NightCurve {
   const start = new Date(
     (
@@ -94,7 +100,7 @@ export function nightCurve(
   const windows: { from: Date; to: Date }[] = [];
   let open: Date | null = null;
   for (const p of points) {
-    const ok = p.alt >= minAlt && p.sunAlt <= -18 && !p.hidden;
+    const ok = p.alt >= minAlt && p.sunAlt <= (o.sun ?? -18) && !p.hidden && !o.cloudy?.(p.t);
     if (ok && !open) open = p.t;
     if (!ok && open) {
       windows.push({ from: open, to: p.t });

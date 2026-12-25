@@ -18,6 +18,7 @@ import type { ObjectInfo } from "@/app/api/object-info/route";
 import { BODY_PHOTO } from "@/lib/astronomy/body-photos";
 import { displayId, SOLAR_SYSTEM, TYPE_LABEL } from "@/lib/astronomy/catalog";
 import {
+  eyeNote,
   imagingDifficulty,
   rarity,
   visibilityNow,
@@ -132,7 +133,7 @@ export function ObjectSheet({
     };
   }, [target.id, attempt]);
 
-  const diff = imagingDifficulty(target);
+  const diff = imagingDifficulty(target, ctx.setup);
   const rare = rarity(target, ctx.latitude);
   const vis = visibilityNow(target, ctx);
   const info = load.state === "ok" ? load.info : null;
@@ -181,11 +182,13 @@ export function ObjectSheet({
           aria-hidden
         />
         <div className="absolute inset-x-3 top-3 flex flex-wrap gap-2 pr-10">
-          <GradeChip
-            icon={<Camera className="size-3.5" aria-hidden />}
-            title="To photograph"
-            grade={diff}
-          />
+          {ctx.imaging && (
+            <GradeChip
+              icon={<Camera className="size-3.5" aria-hidden />}
+              title="To photograph"
+              grade={diff}
+            />
+          )}
           <GradeChip
             icon={<Gem className="size-3.5" aria-hidden />}
             title="Rarity"
@@ -280,7 +283,7 @@ export function ObjectSheet({
           )}
         </div>
         <p className="mt-2 text-[11.5px] text-[var(--sp-text-3)]">
-          {diff.note}
+          {ctx.imaging ? diff.note : eyeNote(target, ctx.optics)}
         </p>
         {photo && (
           <p className="mt-2 text-[11.5px] text-[var(--sp-text-3)]">

@@ -6,7 +6,8 @@ import { fieldOfView, type OpticsReadout } from '@/lib/astronomy/optics'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
 import { CONSTELLATION_FACTS } from '@/lib/astronomy/sky-index'
 import { formatTime } from '@/lib/astronomy/time'
-import type { Hardware } from '@/lib/astronomy/types'
+import { effectiveMag, eyeShows } from '@/lib/astronomy/reach'
+import type { Hardware, SkyVariables } from '@/lib/astronomy/types'
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -28,6 +29,7 @@ export function TargetDetail({
   target,
   optics,
   hardware,
+  variables,
   tz,
   onCenter,
   onAbout,
@@ -38,6 +40,7 @@ export function TargetDetail({
   target: ScoredTarget | null
   optics: OpticsReadout
   hardware: Hardware
+  variables: SkyVariables
   tz: string
   onCenter: () => void
   onAbout: () => void
@@ -54,7 +57,9 @@ export function TargetDetail({
     )
   }
   const fov = fieldOfView(optics)
-  const fill = (target.sizeArcmin[0] / 60 / Math.min(fov.w, fov.h)) * 100
+  // Along the camera's long side, the way the framing view starts, so both show the same number.
+  const [maj, min] = [target.sizeArcmin[0] / 60, target.sizeArcmin[1] / 60]
+  const fill = (optics.kind === 'imaging' ? Math.max(maj / Math.max(fov.w, fov.h), min / Math.min(fov.w, fov.h)) : maj / Math.min(fov.w, fov.h)) * 100
   const solar = target.type === 'planet' || target.type === 'moon'
   // A long telescope can truly be too narrow for the whole Moon: say so, so the sky view doesn't look wrong.
   const tooBig =
@@ -139,7 +144,7 @@ export function TargetDetail({
             <>
               <Stat label="Field" value="~100°" />
               <Stat label="Reach" value={`mag ${optics.limitingMag.toFixed(1)}`} note="dark site" />
-              <Stat label="Visible?" value={target.mag <= 5 ? 'Yes' : target.mag <= 6.3 ? 'Dark sky' : 'Needs optics'} />
+              <Stat label="Visible?" value={eyeShows(target, optics, 0, variables, 0).share > 0 ? 'Yes' : effectiveMag(target) <= 6.3 ? 'Dark sky' : 'Needs optics'} />
             </>
           )}
         </dl>

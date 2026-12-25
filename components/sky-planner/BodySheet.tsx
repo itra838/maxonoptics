@@ -243,7 +243,7 @@ function CometOrAsteroid({ b, ...p }: BodySheetProps & { b: SmallBody }) {
       }
       chips={
         <>
-          <GradeChip icon={<Camera className="size-3.5" aria-hidden />} title="To photograph" grade={hard} />
+          {p.optics.kind === 'imaging' && <GradeChip icon={<Camera className="size-3.5" aria-hidden />} title="To photograph" grade={hard} />}
           <GradeChip icon={<Gem className="size-3.5" aria-hidden />} title="Rarity" grade={rare} />
         </>
       }
@@ -253,7 +253,7 @@ function CometOrAsteroid({ b, ...p }: BodySheetProps & { b: SmallBody }) {
           <Title name={b.name} kind={comet ? 'Comet' : b.name === '1 Ceres' ? 'Dwarf planet in the asteroid belt' : 'Asteroid'} />
           <About id={p.id} own={aboutBody(b, viewingTime, rock)} />
           <Facts rows={facts} />
-          <p className="mt-2 text-[11.5px] text-[var(--sp-text-3)]">{hard.note}</p>
+          {p.optics.kind === 'imaging' && <p className="mt-2 text-[11.5px] text-[var(--sp-text-3)]">{hard.note}</p>}
           <Actions>
             {p.onList && (
               <button type="button" className="sp-btn sp-btn-sm" onClick={(e) => { if (p.listed) shut(e); p.onList!() }}>

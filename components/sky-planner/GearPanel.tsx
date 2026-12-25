@@ -10,7 +10,7 @@ export function GearPanel({ input }: { input: SkyInput }) {
   const list = useMemo(() => suggestSky(input, items ?? []), [input, items])
   return (
     <div data-tour="gear" className="sp-panel">
-      <Suggestions list={list} heading="What would help tonight" empty="Nothing to add. Your setup suits tonight’s sky and this target." />
+      <Suggestions list={list} heading="What would help tonight" empty={input.bortle >= 7 ? 'No gear to add. Your bright sky is the limit here: a darker site helps most.' : 'Nothing to add. Your setup suits this target.'} />
     </div>
   )
 }

@@ -5,8 +5,13 @@ import type { PlanSettings, SavedTarget } from './target-list'
 
 export const panelCount = (t: Pick<SavedTarget, 'mosaic'>) => (t.mosaic ? t.mosaic.cols * t.mosaic.rows : 1)
 
+/** The "filter" of a line of planet videos: `count` clips of `sec` seconds. They need no darks or flats, and their size depends on the frame rate. */
+export const VIDEO = 'Video'
+
 export interface TargetSession {
   photos: number
+  /** of these, video clips */
+  clips: number
   /** light collected, seconds (all panels) */
   lightSec: number
   /** light plus the time lost between photos, seconds */
@@ -16,12 +21,14 @@ export interface TargetSession {
 export function targetSession(t: Pick<SavedTarget, 'mosaic' | 'shots'>, s: Pick<PlanSettings, 'gapSec'>): TargetSession {
   const n = panelCount(t)
   let photos = 0
+  let clips = 0
   let lightSec = 0
   for (const x of t.shots) {
     photos += x.count * n
+    if (x.filter === VIDEO) clips += x.count * n
     lightSec += x.count * x.sec * n
   }
-  return { photos, lightSec, totalSec: lightSec + photos * s.gapSec }
+  return { photos, clips, lightSec, totalSec: lightSec + photos * s.gapSec }
 }
 
 /** A filter's name to print, or nothing when there is none in the way. */
@@ -49,15 +56,17 @@ export interface SessionTotals extends TargetSession {
 }
 
 export function sessionTotals(targets: readonly SavedTarget[], s: PlanSettings, h: Hardware): SessionTotals {
-  const sum = { photos: 0, lightSec: 0, totalSec: 0 }
+  const sum = { photos: 0, clips: 0, lightSec: 0, totalSec: 0 }
   const secs = new Set<number>()
   const filters = new Set<string>()
   for (const t of targets) {
     const x = targetSession(t, s)
     sum.photos += x.photos
+    sum.clips += x.clips
     sum.lightSec += x.lightSec
     sum.totalSec += x.totalSec
     for (const l of t.shots) {
+      if (l.filter === VIDEO) continue
       secs.add(l.sec)
       filters.add(l.filter)
     }
@@ -72,7 +81,7 @@ export function sessionTotals(targets: readonly SavedTarget[], s: PlanSettings, 
     flatSets,
     darkSec: darkSets.reduce((a, d) => a + d.sec * d.count, 0),
     calibrationPhotos,
-    bytes: each == null ? null : each * (sum.photos + calibrationPhotos),
+    bytes: each == null ? null : each * (sum.photos - sum.clips + calibrationPhotos),
   }
 }
 

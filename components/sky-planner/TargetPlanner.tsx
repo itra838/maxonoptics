@@ -60,7 +60,12 @@ import {
 import { angleText, decText, raText } from "@/lib/sky-planner/export-plan";
 import { frameRecord, startAngle } from "@/lib/sky-planner/saved-subject";
 import { PHOTO_FRAME, photoOption } from "@/lib/sky-planner/photo-frame";
-import { newUid, saveTarget, type SavedTarget } from "@/lib/sky-planner/target-list";
+import { newUid, saveTarget, type NightPlanDoc, type SavedTarget, type Shots } from "@/lib/sky-planner/target-list";
+import { VIDEO } from "@/lib/sky-planner/session";
+import { roomTonight } from "@/lib/sky-planner/plan-list";
+import { gearKind } from "@/lib/sky-planner/gear-kind";
+import { solarSunLimit, transitNear } from "@/lib/astronomy/night-plan";
+import { NightPicker, type NightChoice } from "./NightPicker";
 import { cutoutField } from "@/lib/astronomy/object-photo";
 import { FramingView, type FramingHandle, type Orientation } from "./FramingView";
 import { DISK_SPAN } from "@/lib/astronomy/disk-mosaic";
@@ -125,6 +130,9 @@ export function TargetPlanner({
   bortle,
   sqm,
   horizon,
+  cloudy,
+  list,
+  night: choice,
   gear,
   saved,
   fresh,
@@ -146,6 +154,12 @@ export function TargetPlanner({
   sqm: number;
   /** the visitor's own horizon */
   horizon?: Horizon | null;
+  /** the hours the forecast rules out; null when it doesn't reach this night */
+  cloudy: ((t: Date) => boolean) | null;
+  /** My list, which shares the night with this target */
+  list: NightPlanDoc;
+  /** to look at another night from here */
+  night: NightChoice;
   /** the setup and sky, for suggestions */
   gear: Omit<SkyInput, "target">;
   /** the same target on the visitor's list: open with its framing */
@@ -284,9 +298,11 @@ export function TargetPlanner({
     () => clearFnFor({ id: subject.id, ra: subject.ra, dec: subject.dec }, obs, horizon),
     [subject.id, subject.ra, subject.dec, obs, horizon],
   );
+  /** the Moon and planets show before the night is fully dark */
+  const sunLimit = solarSunLimit(subject.id) ?? -18;
   const curve = useMemo(
-    () => (altFn ? nightCurve(altFn, window, obs, minAlt, 10, clear) : null),
-    [altFn, window, obs, minAlt, clear],
+    () => (altFn ? nightCurve(altFn, window, obs, minAlt, 10, clear, { sun: sunLimit, cloudy }) : null),
+    [altFn, window, obs, minAlt, clear, sunLimit, cloudy],
   );
   // How well each part of the night suits it, with the Moon and this sky counted in.
   const showPace = useFeature("best-time");
@@ -297,12 +313,14 @@ export function TargetPlanner({
   const night = useMemo(() => {
     if (!curve || subject.kind === "solar" || subject.ra == null || subject.dec == null) return null;
     const { ra: r, dec: d } = subject;
-    const points = nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), clear, from: curve.start, to: curve.end, obs, sqm });
+    const usable = cloudy ? (t: Date) => !cloudy(t) && (clear?.(t) ?? true) : clear;
+    const points = nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), clear: usable, from: curve.start, to: curve.end, obs, sqm });
     const best = bestStretch(points);
     // With nothing left, say whether it is the sky or the visitor's own trees and roofs.
     const hidden = !best && !!horizon && !!bestStretch(nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), from: curve.start, to: curve.end, obs, sqm }));
-    return { points, best, hidden };
-  }, [curve, subject, obs, clear, horizon, sqm]);
+    const wet = !best && !!cloudy && !!bestStretch(nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), clear, from: curve.start, to: curve.end, obs, sqm }));
+    return { points, best, hidden, wet };
+  }, [curve, subject, obs, clear, horizon, sqm, cloudy]);
   const year = wallTimeIn(viewingTime, tz).year;
   const months = useMemo(
     () => (altFn && fixed && !subject.placedFor ? bestMonths(altFn, obs, tz, year, minAlt, clear) : null),
@@ -343,11 +361,16 @@ export function TargetPlanner({
   // crossing happens in the dark, when a flip matters.
   const darkPeak = useMemo(() => {
     if (!curve) return null;
-    const dark = curve.points.filter((p) => p.sunAlt <= -18 && !p.hidden);
+    const dark = curve.points.filter((p) => p.sunAlt <= sunLimit && !p.hidden);
     if (!dark.length || dark.every((p) => p.alt < 0)) return null;
     const top = dark.reduce((a, b) => (b.alt > a.alt ? b : a));
     return top.t.getTime() === curve.peak.t.getTime() ? null : top;
-  }, [curve]);
+  }, [curve, sunLimit]);
+  // Worked out exactly for what stands still among the stars; the curve only has a point every 10 minutes.
+  const transit = useMemo(() => {
+    if (!curve?.transit || subject.ra == null || subject.dec == null || subject.body) return curve?.transit ?? null;
+    return transitNear(subject.ra, subject.dec, curve.transit, obs);
+  }, [curve, subject.ra, subject.dec, subject.body, obs]);
   const transitDark =
     !!curve?.transit &&
     (curve.points.find((p) => p.t.getTime() === curve.transit!.getTime())?.sunAlt ?? 0) <= -12;
@@ -364,9 +387,9 @@ export function TargetPlanner({
   const nights = useMemo(
     () =>
       altFn && subject.body !== "Moon" && !subject.placedFor
-        ? upcomingNights(altFn, obs, new Date(firstNoon), 30, minAlt, clear)
+        ? upcomingNights(altFn, obs, new Date(firstNoon), 30, minAlt, clear, sunLimit)
         : null,
-    [altFn, subject.body, subject.placedFor, obs, firstNoon, minAlt, clear],
+    [altFn, subject.body, subject.placedFor, obs, firstNoon, minAlt, clear, sunLimit],
   );
   const imaging = frame.kind !== "binoculars" && optics.kind === "imaging";
   const moonBright = !!moonNear && moonNear.illum > 0.4 && moonNear.alt > 0;
@@ -410,6 +433,17 @@ export function TargetPlanner({
   const setup = JSON.stringify([frame.id, frame.w, pa, showMosaic, cols, rows, overlap]);
   const [listed, setListed] = useState<string | null>(saved && !fresh && !dirty && !saved.refit ? setup : null);
   const [listFull, setListFull] = useState(false);
+  /** the photos or videos worked out in the Photos step */
+  const [advice, setAdvice] = useState<Shots[] | null>(null);
+  const room = useMemo(
+    () => {
+      const mine = uid ?? "new";
+      const t = { uid: mine, id: subject.id, name: subject.name, type: subject.type, ra: subject.ra, dec: subject.dec, mag: null, size: null, pa: 0, frame: null, mosaic: null, shots: [], note: "" };
+      const kind = gearKind(plainHardware);
+      return roomTonight(t, list.targets, list.settings, { window, obs, horizon, cloudy, flips: kind.camera && kind.equatorial });
+    },
+    [uid, subject, plainHardware, list, window, obs, horizon, cloudy],
+  );
   const put = (extra: Partial<SavedTarget> = {}) => {
     const id = uid ?? newUid();
     if (!saveTarget({ ...record(id), ...extra })) return false;
@@ -441,12 +475,22 @@ export function TargetPlanner({
     );
   };
 
+  /** stretches it would have if the weather held */
+  const anyway = useMemo(
+    () => (altFn && cloudy && curve && !curve.windows.length ? nightCurve(altFn, window, obs, minAlt, 10, clear, { sun: sunLimit }).windows : []),
+    [altFn, cloudy, curve, window, obs, minAlt, clear, sunLimit],
+  );
+  const middle = new Date((window.darkStart.getTime() + window.darkEnd.getTime()) / 2);
+  const darkest = { t: middle, alt: altFn?.(middle) ?? -90 };
+  const flips = optics.kind === "imaging" && gearKind(plainHardware).equatorial;
+  // The date can be changed right here, so "tonight" is only said of the coming night.
+  const thatNight = choice.tonight.getTime() === firstNoon ? "tonight" : "that night";
   const windowCard = curve && (
             <div className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-panel-2)] p-3 text-[13px]">
               {curve.windows.length ? (
                 <p>
                   <span className="text-[var(--sp-good)]">
-                    Best window tonight:
+                    Best window {thatNight}:
                   </span>{" "}
                   <span className="sp-num">
                     {curve.windows
@@ -459,7 +503,11 @@ export function TargetPlanner({
                 </p>
               ) : (
                 <p className="text-[var(--sp-text-2)]">
-                  Not above {minAlt}° in full darkness tonight.
+                  {anyway.length
+                    ? `High enough from ${anyway.map((w) => `${formatTime(w.from, tz)} to ${formatTime(w.to, tz)}`).join(", ")}, but the forecast is too bad then.`
+                    : window.darkness !== "astronomical" && sunLimit === -18
+                      ? `The sky never gets fully dark on this night. It is darkest around ${formatTime(darkest.t, tz)}, with ${subject.name} ${darkest.alt > 0 ? `${Math.round(darkest.alt)}° up` : "below the horizon"}.`
+                      : `Not above ${minAlt}° ${sunLimit === -18 ? "in full darkness" : "with the Sun far enough down"} ${thatNight}.`}
                 </p>
               )}
               <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
@@ -468,16 +516,16 @@ export function TargetPlanner({
                   : <>Peaks {Math.round(curve.peak.alt)}° at {formatTime(curve.peak.t, tz)}</>}
                 {best ? ` · best month ${MONTH_NAMES[best[0].month]}` : ""}
               </p>
-              {curve.transit && transitDark && (
+              {transit && transitDark && (
                 <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
                   Crosses the meridian (due {(dec ?? 0) > obs.latitude ? "north" : "south"}, highest) at{" "}
-                  {formatTime(curve.transit, tz)}
-                  {optics.kind === "imaging"
+                  {formatTime(transit, tz)}
+                  {flips
                     ? ": on an equatorial mount, plan the meridian flip around then."
                     : "."}
                 </p>
               )}
-              {moonNear && (
+              {moonNear && !body && (
                 <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
                   Moon at that time: {Math.round(moonNear.sep)}° away,{" "}
                   {Math.round(moonNear.illum * 100)}% lit,{" "}
@@ -500,6 +548,8 @@ export function TargetPlanner({
     if (listed === setup) onDraft(null);
     else if (fresh || dirty || setup !== firstSetup) onDraft(record(uid ?? newUid()));
   };
+  // The photos just worked out go along with the target, unless it has a plan of its own already.
+  const takes = at === "photos" && !!advice && !saved?.shots.length;
   const goTo = (id: StepId) => {
     if (!isPlannerStep(id)) stash();
     path?.go(id);
@@ -508,8 +558,8 @@ export function TargetPlanner({
   const before = path && at ? stepBefore(path.steps, at) : null;
   const onNext = () => {
     if (!next) return;
-    if (next.id === "list" && listed !== setup) {
-      if (!put()) return setListFull(true);
+    if (next.id === "list" && (listed !== setup || takes)) {
+      if (!put(takes ? { shots: advice! } : {})) return setListFull(true);
       onDraft(null);
       return path!.go("list");
     }
@@ -1021,11 +1071,13 @@ export function TargetPlanner({
       )}
 
       {stepOn(videoIn) && videoIn === "photos" && body && altFn && frame.kind === "scope" && (
-        <PlanetVideo name={subject.name} body={body} alt={altFn} curve={curve} viewingTime={viewingTime} hardware={hardware} optics={optics} tz={tz} />
+        <PlanetVideo name={subject.name} body={body} alt={altFn} curve={curve} viewingTime={viewingTime} hardware={hardware} optics={optics} tz={tz}
+          planned={(saved?.shots ?? []).some((x) => x.filter === VIDEO)} onPlan={showList ? (shots) => put({ shots }) : undefined} onAdvice={setAdvice} />
       )}
 
       {at === "time" && (
-        <div className="p-4 sm:p-5">
+        <div className="space-y-3 p-4 sm:p-5">
+          <NightPicker {...choice} viewingTime={viewingTime} tz={tz} showTime={false} className="-ml-1.5" />
           {windowCard || <p className="text-[13px] text-[var(--sp-text-2)]">No position is available for {subject.name}, so there are no times to show.</p>}
         </div>
       )}
@@ -1041,7 +1093,7 @@ export function TargetPlanner({
       {stepOn("time") && night && showPace && (
         <section aria-labelledby="sp-plan-pace" className="border-t border-[var(--sp-border)] p-4 sm:p-5">
           <h3 id="sp-plan-pace" className="text-[14px] font-semibold">
-            Best time tonight
+            Best time {thatNight}
           </h3>
           <p className="mt-0.5 mb-2 max-w-[70ch] text-[13px] text-pretty text-[var(--sp-text-2)]">
             {night.best ? (
@@ -1055,14 +1107,16 @@ export function TargetPlanner({
                 {night.best.moonUp ? " The Moon is up during it." : ""}
               </>
             ) : (
-              night.hidden
-                ? `Your horizon hides ${subject.name} for all the time it would be well placed tonight.`
-                : `${subject.name} never stands high enough in a dark enough sky tonight.`
+              night.wet
+                ? `The forecast is too bad for ${subject.name} on this night. Another night in the chart below may do.`
+                : night.hidden
+                ? `Your horizon hides ${subject.name} for all the time it would be well placed ${thatNight}.`
+                : `${subject.name} never stands high enough in a dark enough sky ${thatNight}.`
             )}
           </p>
           <PaceChart points={night.points} best={night.best} now={viewingTime} tz={tz} />
           <p className="mt-1 max-w-[80ch] text-[11px] text-pretty text-[var(--sp-text-3)]">
-            100% is a target straight overhead in full darkness without the Moon, under your own light pollution ({sqm.toFixed(1)} magnitudes per square arcsecond). Height, twilight and moonlight bring it down. Worked out for clear air and unfiltered light; clouds are not in it, and narrowband filters lose far less to the Moon.
+            100% is a target straight overhead in full darkness without the Moon, under your own light pollution ({sqm.toFixed(1)} magnitudes per square arcsecond). Height, twilight and moonlight bring it down. Worked out for clear air and unfiltered light; narrowband filters lose far less to the Moon. {cloudy ? "Hours with clouds, strong gusts or rain in the forecast count as zero." : "The forecast doesn’t reach this night, so clouds are not in it."}
           </p>
         </section>
       )}
@@ -1078,8 +1132,11 @@ export function TargetPlanner({
           nights={nights}
           panels={showMosaic ? panels.length : 1}
           planned={saved?.shots ?? []}
+          room={night?.best || night?.wet || night?.hidden ? room : { sec: 0, why: room.why ?? "bright" }}
+          gapSec={list.settings.gapSec}
           gear={gear}
           onShots={(shots) => put({ shots })}
+          onAdvice={setAdvice}
           onProject={(goal) => !!startProject({ id: subject.id, name: saved?.name ?? subject.name, goals: [goal], today: dateKeyIn(new Date(firstNoon), tz) })}
         />
       )}
@@ -1090,18 +1147,21 @@ export function TargetPlanner({
           className="border-t border-[var(--sp-border)] p-4 sm:p-5"
         >
           <h3 id="sp-plan-nights" className="text-[14px] font-semibold">
-            Next 30 nights
+            {choice.tonight.getTime() === firstNoon ? "Next 30 nights" : "The 30 nights from this one"}
           </h3>
           <p className="mb-2 text-[11.5px] text-[var(--sp-text-3)]">
-            Hours of full darkness with {subject.name} above {minAlt}°.
-            Bright bars are Moon-free time (Moon down or under 10% lit).
+            {body
+              ? `Hours after dusk with ${subject.name} above ${minAlt}°. Moonlight doesn’t matter to it.`
+              : `Hours of full darkness with ${subject.name} above ${minAlt}°. Bright bars are Moon-free time (Moon down or under 10% lit).`}{" "}
+            Tap a bar to plan that night.
           </p>
-          <NightsChart nights={nights} tz={tz} />
+          <NightsChart nights={nights} tz={tz} moon={!body} onNight={choice.onNight} />
         </section>
       )}
 
       {stepOn("time") && videoIn === "time" && body && altFn && frame.kind === "scope" && (
-        <PlanetVideo name={subject.name} body={body} alt={altFn} curve={curve} viewingTime={viewingTime} hardware={hardware} optics={optics} tz={tz} />
+        <PlanetVideo name={subject.name} body={body} alt={altFn} curve={curve} viewingTime={viewingTime} hardware={hardware} optics={optics} tz={tz}
+          planned={(saved?.shots ?? []).some((x) => x.filter === VIDEO)} onPlan={showList ? (shots) => put({ shots }) : undefined} onAdvice={setAdvice} />
       )}
 
       {stepOn("time") && curve && (
@@ -1109,7 +1169,7 @@ export function TargetPlanner({
           <section aria-labelledby="sp-plan-alt">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 id="sp-plan-alt" className="text-[14px] font-semibold">
-                Altitude tonight
+                Altitude {thatNight}
               </h3>
               <div
                 className="sp-seg"
@@ -1161,7 +1221,7 @@ export function TargetPlanner({
       {at && (
         <PathFooter
           back={before && { label: before.id === "target" ? "Target" : before.label, onClick: () => goTo(before.id) }}
-          next={next && { label: next.id === "list" && listed !== setup ? (uid ? "Save and see the night" : "Add to my list") : next.next, onClick: onNext }}
+          next={next && { label: next.id === "list" && (listed !== setup || takes) ? (uid ? "Save and see the night" : takes ? "Add with these photos" : "Add to my list") : next.next, onClick: onNext }}
         >
           {showList && next?.id !== "list" && (
             <button type="button" className="sp-btn" onClick={addToList} disabled={listed === setup} aria-label={listed === setup ? "In my list" : uid ? "Save this framing" : "Add to my list"}>
@@ -1175,7 +1235,8 @@ export function TargetPlanner({
   );
 }
 
-function NightsChart({ nights, tz }: { nights: NightSummary[]; tz: string }) {
+function NightsChart({ nights: all, tz, moon, onNight }: { nights: NightSummary[]; tz: string; /** moonlight matters to this target */ moon: boolean; onNight: (noon: Date) => void }) {
+  const nights = moon ? all : all.map((n) => ({ ...n, moonFreeHours: n.darkHours }));
   const max = Math.max(4, ...nights.map((n) => n.darkHours));
   const bestFree = Math.max(...nights.map((n) => n.moonFreeHours));
   const label = (d: Date) =>
@@ -1192,6 +1253,10 @@ function NightsChart({ nights, tz }: { nights: NightSummary[]; tz: string }) {
       last.hours = Math.min(last.hours, n.moonFreeHours);
     } else runs.push({ from: n, to: n, hours: n.moonFreeHours });
   }
+  const text = (n: NightSummary) =>
+    moon
+      ? `${label(n.noon)}: ${n.darkHours.toFixed(1)} h dark and high, ${n.moonFreeHours.toFixed(1)} h of it Moon-free · Moon ${Math.round(n.moonIllum * 100)}% lit`
+      : `${label(n.noon)}: ${n.darkHours.toFixed(1)} h high enough after dusk`;
   const runText = runs
     .slice(0, 3)
     .map((r) => `${label(r.from.noon)}${r.to !== r.from ? `–${label(r.to.noon)}` : ""} (${r.hours.toFixed(1)} h or more)`)
@@ -1199,19 +1264,19 @@ function NightsChart({ nights, tz }: { nights: NightSummary[]; tz: string }) {
   return (
     <div>
       <div
-        className="flex h-[84px] items-end gap-[3px]"
-        role="img"
-        aria-label={
-          runs.length
-            ? `Best Moon-free nights: ${runText}`
-            : "No Moon-free dark time in the next 30 nights"
-        }
+        className="flex h-[84px] items-end gap-[1px] sm:gap-[3px]"
+        role="group"
+        aria-label="Pick a night"
       >
         {nights.map((n, i) => (
-          <div
+          <button
             key={i}
-            className="relative flex h-full flex-1 flex-col justify-end"
-            title={`${label(n.noon)}: ${n.darkHours.toFixed(1)} h dark and high, ${n.moonFreeHours.toFixed(1)} h of it Moon-free · Moon ${Math.round(n.moonIllum * 100)}% lit`}
+            type="button"
+            onClick={() => onNight(n.noon)}
+            aria-current={i === 0 ? "date" : undefined}
+            className="relative flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end rounded-t-[2px] hover:bg-[var(--sp-panel-2)]"
+            aria-label={text(n)}
+            title={text(n)}
           >
             <div
               className="w-full rounded-t-[2px]"
@@ -1228,7 +1293,7 @@ function NightsChart({ nights, tz }: { nights: NightSummary[]; tz: string }) {
                 borderRadius: n.darkHours === n.moonFreeHours ? "2px 2px 0 0" : 0,
               }}
             />
-          </div>
+          </button>
         ))}
       </div>
       <div className="mt-1 flex justify-between text-[10.5px] text-[var(--sp-text-3)]">
@@ -1238,8 +1303,10 @@ function NightsChart({ nights, tz }: { nights: NightSummary[]; tz: string }) {
       </div>
       <p className="mt-1.5 text-[12px] text-[var(--sp-text-2)]">
         {runs.length
-          ? `Best Moon-free nights: ${runText}.`
-          : "No Moon-free dark time with it this high in the next 30 nights."}
+          ? `Best ${moon ? "Moon-free " : ""}nights: ${runText}.`
+          : nights.every((n) => n.darkHours === 0)
+            ? "It is never this high in full darkness in these 30 nights."
+            : "No Moon-free dark time with it this high in these 30 nights."}
       </p>
     </div>
   );
@@ -1338,7 +1405,7 @@ function planTips({
         ? "Near full the Moon looks flat; the most relief is along the terminator a few days either side of first or last quarter."
         : "The craters with the most relief sit along the terminator, the line between light and dark.",
     );
-    out.push(
+    if (optics.kind === "imaging") out.push(
       "It is very bright: use short exposures at low gain, and expose so the brightest areas don’t clip.",
     );
     return out;

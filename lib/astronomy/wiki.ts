@@ -16,11 +16,15 @@ const SOLAR_TITLES: Record<string, string> = {
 /** By catalogue number: the few satellites with an article of their own. */
 const SATELLITE_TITLES: Record<string, string> = { '25544': 'International Space Station', '48274': 'Tiangong space station', '20580': 'Hubble Space Telescope' }
 
+/** Objects known by a name of their own, whose catalogue number leads nowhere on Wikipedia. */
+const NAMED: Record<string, string> = { 'ESO 56-115': 'Large Magellanic Cloud', 'NGC 292': 'Small Magellanic Cloud' }
+
 /** Candidate Wikipedia titles for a known target id, best first; empty for unknown ids (so the API is not an open proxy). */
 export function wikiTitlesFor(id: string): string[] {
   const [kind, key] = id.includes(':') ? id.split(':', 2) : ['', '']
   if (kind === 'star') return /^\d{1,6}$/.test(key) ? starWikiTitles(Number(key)) : []
   if (kind === 'ngc') {
+    if (NAMED[key]) return [NAMED[key]]
     // OpenNGC designations; the pattern keeps this from proxying arbitrary titles.
     const m = /^(NGC|IC|B|C|Mel|Cr|UGC|ESO|PGC) (\d{1,6}(?:-\d{1,4})?[A-Z]?)$/.exec(key)
     const sh = /^Sh2-(\d{1,3})$/.exec(key)

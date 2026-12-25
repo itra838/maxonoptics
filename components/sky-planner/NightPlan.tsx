@@ -6,12 +6,14 @@ import { ArrowDown, ArrowUp, BatteryCharging, CalendarPlus, ClipboardCopy, Downl
 import type { Observer } from 'astronomy-engine'
 import { bodyAltAz, type NightWindow } from '@/lib/astronomy/ephemeris'
 import type { Horizon } from '@/lib/astronomy/horizon'
-import { DARK_ENOUGH, planNight } from '@/lib/astronomy/night-plan'
+import { DARK_ENOUGH } from '@/lib/astronomy/night-plan'
+import { gearKind } from '@/lib/sky-planner/gear-kind'
+import { planList } from '@/lib/sky-planner/plan-list'
 import { dateKeyIn, formatDate, formatTime } from '@/lib/astronomy/time'
 import type { Hardware } from '@/lib/astronomy/types'
 import { DEFAULT_STATE, encodeState } from '@/lib/power-check/state'
 import { asiairText, calendarFile, ninaCsv, sharpcapCatalogue } from '@/lib/sky-planner/export-plan'
-import { fmtBytes, fmtDuration, panelCount, filterName, sessionTotals, targetSession, wantHours } from '@/lib/sky-planner/session'
+import { fmtBytes, fmtDuration, panelCount, filterName, sessionTotals, targetSession, VIDEO } from '@/lib/sky-planner/session'
 import { encodePlanLink, MAX_SHOTS, MAX_TARGETS, moveTarget, newUid, patchSettings, patchTarget, removeTarget, saveTarget, type NightPlanDoc, type SavedTarget, type Shots } from '@/lib/sky-planner/target-list'
 import { stepAfter } from '@/lib/sky-planner/plan-path'
 import { NightChart } from './NightChart'
@@ -51,6 +53,7 @@ function NumberField({ label, value, min, max, step = 1, unit, onChange }: { lab
 }
 
 function ShotsEditor({ target }: { target: SavedTarget }) {
+  const video = target.type === 'planet' || target.type === 'moon'
   const set = (i: number, p: Partial<Shots>) => patchTarget(target.uid, { shots: target.shots.map((s, k) => (k === i ? { ...s, ...p } : s)) })
   return (
     <div className="mt-2 space-y-2">
@@ -59,13 +62,13 @@ function ShotsEditor({ target }: { target: SavedTarget }) {
           <label className="block min-w-0">
             <span className="sp-label block">Filter</span>
             <select className="sp-select mt-1" value={s.filter} onChange={(e) => set(i, { filter: e.target.value })}>
-              {[...new Set([...FILTERS, s.filter])].map((f) => (
+              {[...new Set([...(video ? [VIDEO] : []), ...FILTERS, s.filter])].map((f) => (
                 <option key={f} value={f}>{f || 'None'}</option>
               ))}
             </select>
           </label>
           <NumberField label="Seconds" value={s.sec} min={0.001} max={7200} step={0.001} onChange={(sec) => set(i, { sec })} />
-          <NumberField label="Photos" value={s.count} min={1} max={10000} onChange={(n) => set(i, { count: Math.round(n) })} />
+          <NumberField label={s.filter === VIDEO ? 'Clips' : 'Photos'} value={s.count} min={1} max={10000} onChange={(n) => set(i, { count: Math.round(n) })} />
           <button type="button" className="sp-btn sp-btn-icon sp-btn-field" aria-label={`Remove the ${s.filter || 'photo'} line`} onClick={() => patchTarget(target.uid, { shots: target.shots.filter((_, k) => k !== i) })}>
             <X className="size-4" aria-hidden />
           </button>
@@ -78,11 +81,11 @@ function ShotsEditor({ target }: { target: SavedTarget }) {
           onClick={() => {
             const last = target.shots.at(-1)
             const next = FILTERS.find((f) => !target.shots.some((s) => s.filter === f)) ?? 'L'
-            patchTarget(target.uid, { shots: [...target.shots, { filter: last ? next : 'None', sec: last?.sec ?? 120, count: last?.count ?? 30 }] })
+            patchTarget(target.uid, { shots: [...target.shots, video && !last ? { filter: VIDEO, sec: 60, count: 5 } : { filter: last ? next : 'None', sec: last?.sec ?? 120, count: last?.count ?? 30 }] })
           }}
         >
           <Plus className="size-3.5" aria-hidden />
-          {target.shots.length ? 'Another filter' : 'Plan the photos'}
+          {target.shots.length ? 'Another filter' : video ? 'Plan the videos' : 'Plan the photos'}
         </button>
       )}
     </div>
@@ -101,6 +104,7 @@ export function NightPlan({
   moonIllum,
   lowC,
   horizon,
+  cloudy,
   suggestions,
   onAddSuggestions,
   pending,
@@ -122,6 +126,8 @@ export function NightPlan({
   lowC: number | null
   /** the visitor's own horizon */
   horizon?: Horizon | null
+  /** the hours the forecast rules out; null when it doesn't reach this night */
+  cloudy: ((t: Date) => boolean) | null
   /** names of tonight's best, offered while the list is empty */
   suggestions: string[]
   onAddSuggestions: () => void
@@ -144,10 +150,12 @@ export function NightPlan({
   const nextStep = path ? stepAfter(path.steps, 'list') : null
   const [tab, setTab] = useState<'night' | 'projects'>('night')
   const projects = canTrack && tab === 'projects' && !incoming
+  const gear = useMemo(() => gearKind(hardware), [hardware])
   const plan = useMemo(
-    () => planNight(targets.map((t) => ({ uid: t.uid, id: t.id, ra: t.ra, dec: t.dec, wantHours: wantHours(t, settings) })), win, obs, { ...settings, horizon }),
-    [targets, settings, win, obs, horizon],
+    () => planList(targets, settings, { window: win, obs, horizon, cloudy, flips: gear.camera && gear.equatorial }),
+    [targets, settings, win, obs, horizon, cloudy, gear],
   )
+  const twilight = win.darkness !== 'astronomical'
   const noDark = Math.min(...plan.sunAlt) > DARK_ENOUGH
   const moon = useMemo(() => ({ alt: plan.times.map((t) => bodyAltAz('Moon', t, obs).alt), illum: moonIllum }), [plan.times, obs, moonIllum])
   const ordered = useMemo(() => {
@@ -156,7 +164,9 @@ export function NightPlan({
     return [...plan.order.map((u) => by.get(u)!), ...targets.filter((t) => !plan.order.includes(t.uid))]
   }, [targets, plan.order, settings.order])
   const rowOf = (t: SavedTarget) => plan.rows.find((r) => r.uid === t.uid)!
-  const camera = hardware.mode === 'imaging' || targets.some((t) => t.frame && !t.frame.circular && t.frame.id !== 'scope')
+  const camera = gear.camera || targets.some((t) => t.frame && !t.frame.circular && t.frame.id !== 'scope')
+  /** runs a capture program: a smart telescope has its own app, and eyes need none */
+  const capture = camera && !gear.smart
   const totals = useMemo(() => sessionTotals(targets, settings, hardware), [targets, settings, hardware])
 
   const starts = plan.rows.flatMap((r) => (r.start ? [r.start.getTime()] : []))
@@ -254,7 +264,7 @@ export function NightPlan({
             <section className="py-6 text-center">
               <p className="text-[15px] font-medium">Nothing on the list yet</p>
               <p className="mx-auto mt-1 max-w-[46ch] text-[13.5px] text-pretty text-[var(--sp-text-2)]">
-                Pick any object and press “Add to my list”. The list works out the best time for each one, and sends the plan to your capture program, your calendar or paper.
+                Pick any object and press “Add to my list”. The list works out the best time for each one, and sends the plan to {capture ? 'your capture program, ' : ''}your calendar or paper.
               </p>
               {suggestions.length > 0 && (
                 <>
@@ -288,6 +298,13 @@ export function NightPlan({
                 </div>
               </div>
               <NightChart plan={plan} targets={targets} minAlt={settings.minAlt} tz={tz} moon={moon} />
+              {twilight && !noDark && targets.some((t) => t.ra != null) && <p className="mt-2 text-[12.5px] text-pretty text-[var(--sp-warn)]">The sky never gets fully dark tonight. Bright clusters, double stars, the Moon and planets still work; {camera ? 'photos of ' : ''}faint nebulae and galaxies are better left for a darker month.</p>}
+              {cloudy && plan.cloudy.some(Boolean) && (
+                <label className="mt-2 flex items-start gap-2 text-[12.5px] text-[var(--sp-text-2)]">
+                  <input type="checkbox" className="mt-0.5 size-4 accent-[var(--sp-accent)]" checked={settings.clouds} onChange={(e) => patchSettings({ clouds: e.target.checked })} />
+                  <span className="text-pretty">Leave out the hours with clouds, strong gusts or rain{plan.clouds === 'all' ? '. The forecast has no clear gap for your targets tonight, so these times ignore the weather.' : ', striped in the chart. The forecast can change: look again before you set up.'}</span>
+                </label>
+              )}
             </section>
 
             <ol className="space-y-2.5" aria-label="Targets">
@@ -309,12 +326,16 @@ export function NightPlan({
                           {r.start && r.end ? (
                             <>
                               <span className="sp-num text-[var(--sp-text)]">{formatTime(r.start, tz)} to {formatTime(r.end, tz)}</span>
-                              {r.flip && r.transit ? ` · ${hardware.mode === 'imaging' ? 'meridian flip' : 'highest'} ${formatTime(r.transit, tz)}` : ''}
+                              {r.flip && r.transit ? ` · meridian flip ${formatTime(r.transit, tz)}` : r.transit && r.transit > r.start && r.transit < r.end ? ` · highest ${formatTime(r.transit, tz)}` : ''}
                             </>
-                          ) : r.upHours > 0.3 ? (
+                          ) : r.why === 'taken' ? (
                             `Up for ${r.upHours.toFixed(1)} h, but the other targets fill that time.`
-                          ) : r.peak && r.peak.alt > 0 ? (
-                            `Only reaches ${Math.round(r.peak.alt)}° in the dark tonight, below your ${settings.minAlt}° limit.`
+                          ) : r.why === 'clouds' ? (
+                            'The forecast is too bad whenever it is well placed tonight.'
+                          ) : r.why === 'short' && r.peak ? (
+                            `It climbs to ${Math.round(r.peak.alt)}° in the dark tonight, but stays above your ${settings.minAlt}° limit for less than 20 minutes.`
+                          ) : r.why === 'low' && r.peak ? (
+                            `Only reaches ${Math.floor(r.peak.alt)}° in the dark tonight, below your ${settings.minAlt}° limit.`
                           ) : noDark ? (
                             'It doesn’t get dark enough for this tonight.'
                           ) : (
@@ -356,8 +377,8 @@ export function NightPlan({
                         <ShotsEditor target={t} />
                         {need.photos > 0 && (
                           <p className="mt-2 text-[12.5px] text-pretty text-[var(--sp-text-2)]">
-                            {fmtDuration(need.lightSec)} of light in {need.photos.toLocaleString('en-US')} photos{n > 1 ? ` (${n} panels)` : ''}, {fmtDuration(need.totalSec)} with the pauses between them.{' '}
-                            {r.start && (need.totalSec <= slot + 60
+                            {need.clips === need.photos ? `${need.clips} video clips, ${fmtDuration(need.lightSec)} of recording` : `${fmtDuration(need.lightSec)} of light in ${need.photos.toLocaleString('en-US')} photos`}{n > 1 ? ` (${n} panels)` : ''}, {fmtDuration(need.totalSec)} with the pauses between them.{' '}
+                            {r.start && slot > 0 && (need.totalSec <= slot + 60
                               ? `Done at ${formatTime(new Date(r.start.getTime() + need.totalSec * 1000), tz)}.`
                               : <span className="text-[var(--sp-warn)]">Tonight has room for {fmtDuration(slot)} of it: shoot the rest on another night.</span>)}
                           </p>
@@ -379,24 +400,24 @@ export function NightPlan({
                 {totals.photos > 0 ? (
                   <p className="mt-1 text-[13px] text-pretty text-[var(--sp-text-2)]">
                     {fmtDuration(totals.lightSec)} of light, {fmtDuration(totals.totalSec)} at the telescope{last ? `, finished at ${formatTime(new Date(last), tz)}` : ''}.{' '}
-                    {totals.darkSets.length > 0 && `Darks: ${totals.darkSets.map((d) => `${d.count} × ${d.sec} s`).join(', ')} (${fmtDuration(totals.darkSec)}, telescope covered, same temperature and gain). `}
-                    {totals.flatSets.length > 0 && `Flats: ${totals.flatSets.map((f) => `${f.count} ${filterName(f.filter) || 'without a filter'}`).join(', ')}. `}
-                    {totals.bytes != null && `Free disk space needed: about ${fmtBytes(totals.bytes)}, uncompressed.`}
+                    {!gear.smart && totals.darkSets.length > 0 && `Darks: ${totals.darkSets.map((d) => `${d.count} × ${d.sec} s`).join(', ')} (${fmtDuration(totals.darkSec)}, telescope covered, same temperature and gain). `}
+                    {!gear.smart && totals.flatSets.length > 0 && `Flats: ${totals.flatSets.map((f) => `${f.count} ${filterName(f.filter) || 'without a filter'}`).join(', ')}. `}
+                    {totals.bytes != null && totals.photos > totals.clips && `Free disk space needed: about ${fmtBytes(totals.bytes)}, uncompressed${totals.clips ? ', videos not counted' : ''}.`}{gear.smart ? ' Your telescope takes its own darks and stacks by itself.' : ''}
                   </p>
                 ) : (
-                  <p className="mt-1 text-[13px] text-[var(--sp-text-2)]">Plan the photos of a target above to see the finish time, the darks and flats to take, and the disk space.</p>
+                  <p className="mt-1 text-[13px] text-[var(--sp-text-2)]">Plan the photos of a target above to see the finish time{gear.smart ? ' and' : ', the darks and flats to take, and'} the disk space.</p>
                 )}
                 <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <NumberField label="Pause per photo" unit="s" value={settings.gapSec} min={0} max={300} onChange={(gapSec) => patchSettings({ gapSec })} />
                   <NumberField label="Time to change target" unit="min" value={settings.changeoverMin} min={0} max={60} onChange={(changeoverMin) => patchSettings({ changeoverMin })} />
-                  <NumberField label="Darks per length" value={settings.darks} min={0} max={500} onChange={(n) => patchSettings({ darks: Math.round(n) })} />
-                  <NumberField label="Flats per filter" value={settings.flats} min={0} max={500} onChange={(n) => patchSettings({ flats: Math.round(n) })} />
+                  {!gear.smart && <NumberField label="Darks per length" value={settings.darks} min={0} max={500} onChange={(n) => patchSettings({ darks: Math.round(n) })} />}
+                  {!gear.smart && <NumberField label="Flats per filter" value={settings.flats} min={0} max={500} onChange={(n) => patchSettings({ flats: Math.round(n) })} />}
                 </div>
               </section>
             )}
 
             <section aria-labelledby="sp-night-send" className="border-t border-[var(--sp-border)] pt-4">
-              <h3 id="sp-night-send" className="text-[14px] font-semibold">Send it to your gear</h3>
+              {capture && <><h3 id="sp-night-send" className="text-[14px] font-semibold">Send it to your gear</h3>
               {moving > 0 && <p className="mt-1 text-[12px] text-[var(--sp-text-3)]">What moves, such as the Moon and planets, is left out of the N.I.N.A., ASIAIR and SharpCap files.</p>}
               <ul className="mt-2 divide-y divide-[var(--sp-border)]">
                 <Send title="N.I.N.A." text="Targets and mosaic panels with their camera angles. In N.I.N.A., open the Legacy Sequencer and import the file as a target set.">
@@ -423,8 +444,8 @@ export function NightPlan({
                     </a>
                   </Send>
                 )}
-              </ul>
-              <h3 className="mt-5 text-[14px] font-semibold">Take it with you</h3>
+              </ul></>}
+              <h3 id={capture ? undefined : 'sp-night-send'} className={`${capture ? 'mt-5 ' : ''}text-[14px] font-semibold`}>Take it with you</h3>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" className="sp-btn sp-btn-sm" onClick={() => window.print()}><Printer className="size-3.5" aria-hidden />Print</button>
                 <button
