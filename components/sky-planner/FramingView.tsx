@@ -24,6 +24,7 @@ import { loadAladin, SURVEYS, type AladinInstance, type SurveyKey } from '@/lib/
 import { aladinZoom, fieldAcross, fitSpan, holdUnder, maxSpan, outline, projector, ring, turn, vecOf, type Projector, type SkyCamera, type Vec } from '@/lib/sky-planner/sky-camera'
 import { BodyDisk } from './BodyDisk'
 import { useIsPhone } from './use-media'
+import { inText } from '@/lib/astronomy/time'
 
 const D = Math.PI / 180
 
@@ -579,7 +580,7 @@ export function FramingView({
       const across = frame.circular ? frame.w : Math.hypot(frame.w, frame.h)
       const next: Hud = {
         centre: centreText(((c.ra % 360) + 360) % 360, c.dec),
-        field: field == null ? 'Whole sky' : `${fmtAngle(field)} across`,
+        field: field == null ? 'Whole sky' : `view ${fmtAngle(field)} wide`,
         // Off to one side, or so far out that the frame is a speck: offer the way back.
         away: !target || Math.hypot(target[0] - w / 2, target[1] - h / 2) > Math.min(w, h) * 0.15 || (across < 20 && (field ?? 360) > across * 8),
         tiny: enlarged || (!!body && rBody < minR),
@@ -932,7 +933,7 @@ export function FramingView({
         <button
           type="button"
           onClick={() => show('close')}
-          aria-label={`Zoom in on ${name}`}
+          aria-label={`Zoom in on ${inText(name)}`}
           className="absolute right-2 bottom-12 hidden rounded-lg border border-[var(--sp-border-strong)] bg-[#060913]/85 p-1 text-[10.5px] text-[var(--sp-text-2)] sm:block"
         >
           <svg viewBox="-60 -50 120 100" className="block h-[84px] w-[104px]" aria-hidden>
@@ -965,7 +966,7 @@ export function FramingView({
             ) : (
               <button type="button" className="sp-btn sp-btn-sm max-w-full backdrop-blur-md" onClick={() => show('close')}>
                 <Plus className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">Zoom in on {name}</span>
+                <span className="truncate">Zoom in on {inText(name)}</span>
               </button>
             )
           ) : null}

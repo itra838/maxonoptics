@@ -169,7 +169,7 @@ export function Projects({ targets, today, onOpen }: { targets: SavedTarget[]; t
           </div>
         </div>
       )}
-      {!all.length && !fresh.length && <p className="py-4 text-center text-[13.5px] text-[var(--sp-text-3)]">Open any galaxy, nebula or cluster, press Plan, and choose “Track it over several nights”.</p>}
+      {!all.length && !fresh.length && <p className="py-4 text-center text-[13.5px] text-[var(--sp-text-3)]">Frame any galaxy, nebula or cluster, go on to its Photos step, and choose “Track it over several nights”.</p>}
       {done.length > 0 && (
         <details>
           <summary className="cursor-pointer text-[13.5px] text-[var(--sp-text-2)]">Finished ({done.length})</summary>

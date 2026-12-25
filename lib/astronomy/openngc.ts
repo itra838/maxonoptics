@@ -142,7 +142,7 @@ export function loadOpenNgc(): Promise<NgcObject[]> {
         // Serpens comes in two parts, which the catalogue names apart.
         con: con.startsWith('Se') && con !== 'Sex' ? 'Ser' : con,
         surfBr,
-        common: common ? common.split('|') : [],
+        common: common ? bestFirst(name, common.split('|')) : [],
         other: other ? other.split('|') : [],
         ...(glow ? { glow } : {}),
       }))
@@ -159,6 +159,23 @@ export function loadOpenNgc(): Promise<NgcObject[]> {
 /** Synchronous lookup once loaded (search loads it before anything can be picked). */
 export function ngcById(id: string): NgcObject | null {
   return byId?.get(id) ?? null
+}
+
+/** Where the list puts a less known name first: the one people search for and other parts of the page use. */
+const USUAL_NAME: Record<string, string> = {
+  'Cl 399': 'Coathanger',
+  'NGC 253': 'Sculptor Galaxy',
+  'NGC 650': 'Little Dumbbell Nebula',
+  'NGC 1976': 'Orion Nebula',
+  'NGC 2070': 'Tarantula Nebula',
+  'NGC 2537': 'Bear-Paw Galaxy',
+  'NGC 4755': 'Jewel Box',
+  'NGC 6618': 'Omega Nebula',
+  'NGC 6705': 'Wild Duck Cluster',
+}
+function bestFirst(name: string, common: string[]): string[] {
+  const usual = USUAL_NAME[name]
+  return usual ? [usual, ...common.filter((c) => c.toLowerCase() !== usual.toLowerCase())] : common
 }
 
 /** Best display name: a common name when there is one, else the designation. */

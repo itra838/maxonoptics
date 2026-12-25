@@ -92,12 +92,12 @@ export function NightChart({ plan, targets, minAlt, tz, moon }: { plan: NightTim
           if (!t || !r) return null
           const line = r.alt.map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(a).toFixed(1)}`).join('')
           const area = `${line}L1000,${H}L0,${H}Z`
-          const label = r.start && r.end ? `${t.name}: ${formatTime(r.start, tz)} to ${formatTime(r.end, tz)}${r.flip && r.transit ? `, meridian flip at ${formatTime(r.transit, tz)}` : ''}` : `${t.name}: no time left`
+          const label = r.start && r.end ? `${t.name}: ${formatTime(r.start, tz)} to ${formatTime(r.end, tz)}${r.flip && r.transit ? `, meridian flip at ${formatTime(r.transit, tz)}` : ''}` : `${t.name}: no time slot`
           return (
             <div key={uid} className="sm:flex sm:items-center sm:gap-3">
               <div className="max-sm:mb-0.5 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-2 sm:w-[150px] sm:shrink-0">
                 <p className="truncate text-[12.5px] font-medium">{t.name}</p>
-                <p className="sp-num shrink-0 text-[11.5px] text-[var(--sp-text-3)]">{hover != null ? `${Math.round(r.alt[hover])}° high` : r.start && r.end ? `${formatTime(r.start, tz)}–${formatTime(r.end, tz)}` : 'no time left'}</p>
+                <p className="sp-num shrink-0 text-[11.5px] text-[var(--sp-text-3)]">{hover != null ? `${Math.round(r.alt[hover])}° high` : r.start && r.end ? `${formatTime(r.start, tz)}–${formatTime(r.end, tz)}` : 'no time slot'}</p>
               </div>
               {track(
                 <>

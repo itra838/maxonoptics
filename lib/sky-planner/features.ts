@@ -18,7 +18,7 @@ export interface FeatureInfo {
 export const FEATURES: readonly FeatureInfo[] = [
   { id: 'plan-path', group: 'Planning', label: 'Planning steps', hint: 'The bar that leads from a target to the telescope, and the next button in each window' },
   { id: 'my-list', group: 'Planning', label: 'My list', hint: 'Save targets and plan the whole night' },
-  { id: 'target-filters', group: 'Planning', label: 'More filters and sorting', hint: 'By catalogue, size, hours up, Moon distance and your frame' },
+  { id: 'target-filters', group: 'Planning', label: 'More filters and sorting', hint: 'By catalog, size, hours up, Moon distance and your frame' },
   { id: 'best-time', group: 'Planning', label: 'Best time tonight', hint: 'A chart with the Moon, the forecast and your light pollution counted in' },
   { id: 'my-horizon', group: 'Planning', label: 'My horizon', hint: 'Draw your trees and roofs, or load a horizon file' },
   { id: 'projects', group: 'Planning', label: 'Projects', hint: 'Count the hours per filter over several nights' },

@@ -1,6 +1,8 @@
 'use client'
 // "My list": tonight's saved targets on one timeline, the photos planned for each, and everything
 // that carries the plan to the telescope: capture programs, paper, calendar and a link.
+import { CALIBRATION_TERMS } from '@/lib/sky-planner/explain'
+import { Terms } from './Terms'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, BatteryCharging, CalendarPlus, ClipboardCopy, Download, Frame, Link2, Plus, Printer, Trash2, X } from 'lucide-react'
 import type { Observer } from 'astronomy-engine'
@@ -9,7 +11,7 @@ import type { Horizon } from '@/lib/astronomy/horizon'
 import { DARK_ENOUGH } from '@/lib/astronomy/night-plan'
 import { gearKind } from '@/lib/sky-planner/gear-kind'
 import { planList } from '@/lib/sky-planner/plan-list'
-import { dateKeyIn, formatDate, formatTime, nightWord } from '@/lib/astronomy/time'
+import { dateKeyIn, formatDate, formatTime, inText, nightWord } from '@/lib/astronomy/time'
 import type { Hardware } from '@/lib/astronomy/types'
 import { DEFAULT_STATE, encodeState } from '@/lib/power-check/state'
 import { asiairText, calendarFile, ninaCsv, sharpcapCatalogue } from '@/lib/sky-planner/export-plan'
@@ -217,7 +219,7 @@ export function NightPlan({
         <div className="min-w-0">
           <h2 id="sp-night-title" className="text-[18px] font-semibold tracking-[-0.01em]">My list for {formatDate(win.darkStart, tz)}</h2>
           <p className="text-[12.5px] text-[var(--sp-text-3)]">
-            {noDark ? (Math.min(...plan.sunAlt) > 0 ? `It doesn’t get dark ${word}: the Sun stays up` : `It doesn’t get dark ${word}: the Sun is never far below the horizon`) : `${win.darkness === 'astronomical' ? 'Fully dark' : 'Darkest'} ${formatTime(win.darkStart, tz)} to ${formatTime(win.darkEnd, tz)}`} · saved on this device
+            {noDark ? (Math.min(...plan.sunAlt) > 0 ? `It doesn’t get dark ${word}: the Sun stays up` : `It doesn’t get dark ${word}: the Sun is never far below the horizon`) : `${win.darkness === 'astronomical' ? 'Fully dark' : win.darkness === 'twilight-only' ? 'Sun down' : 'Darkest'} ${formatTime(win.darkStart, tz)} to ${formatTime(win.darkEnd, tz)}`} · saved on this device
           </p>
         </div>
         <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="sp-btn sp-btn-icon shrink-0">
@@ -339,7 +341,7 @@ export function NightPlan({
                           ) : r.why === 'short' && r.peak ? (
                             `It climbs to ${Math.round(r.peak.alt)}° in the dark ${word}, but stays above your ${settings.minAlt}° limit for less than 20 minutes.`
                           ) : r.why === 'low' && r.peak ? (
-                            `Only reaches ${Math.floor(r.peak.alt)}° in the dark ${word}, below your ${settings.minAlt}° limit.`
+                            `Only reaches ${Math.min(Math.round(r.peak.alt), settings.minAlt - 1)}° in the dark ${word}, below your ${settings.minAlt}° limit.${r.peak.alt >= 20 ? ` Choose ≥${r.peak.alt >= 30 ? 30 : 20}° above the chart to include it.` : ''}`
                           ) : noDark ? (
                             `It doesn’t get dark enough for this ${word}.`
                           ) : (
@@ -390,7 +392,7 @@ export function NightPlan({
                       </>
                     )}
                     <label className="mt-2.5 block">
-                      <span className="sr-only">Note for {t.name}</span>
+                      <span className="sr-only">Note for {inText(t.name)}</span>
                       <input key={t.note} className="sp-input" defaultValue={t.note} maxLength={500} placeholder="Add a note" onBlur={(e) => e.target.value !== t.note && patchTarget(t.uid, { note: e.target.value })} />
                     </label>
                   </li>
@@ -403,7 +405,8 @@ export function NightPlan({
                 <h3 id="sp-night-session" className="text-[14px] font-semibold">The whole session</h3>
                 {totals.photos > 0 ? (
                   <p className="mt-1 text-[13px] text-pretty text-[var(--sp-text-2)]">
-                    {fmtDuration(totals.lightSec)} of light, {fmtDuration(totals.totalSec)} at the telescope{last ? `, finished at ${formatTime(new Date(last), tz)}` : ''}.{' '}
+                    {fmtDuration(totals.lightSec)} of light, {fmtDuration(totals.totalSec)} with the pauses and changes of target{last ? `, finished at ${formatTime(new Date(last), tz)}` : ''}.{' '}
+                    {targets.some((t) => t.shots.length > 0 && !rowOf(t).start) && 'That counts every target, also those without a time slot. '}
                     {!gear.smart && totals.darkSets.length > 0 && `Darks: ${totals.darkSets.map((d) => `${d.count} × ${d.sec} s`).join(', ')} (${fmtDuration(totals.darkSec)}, telescope covered, same temperature and gain). `}
                     {!gear.smart && totals.flatSets.length > 0 && `Flats: ${totals.flatSets.map((f) => `${f.count} ${filterName(f.filter) || 'without a filter'}`).join(', ')}. `}
                     {totals.bytes != null && totals.photos > totals.clips && `Free disk space needed: about ${fmtBytes(totals.bytes)}, uncompressed${totals.clips ? ', videos not counted' : ''}.`}{gear.smart ? ' Your telescope takes its own darks and stacks by itself.' : ''}
@@ -417,6 +420,7 @@ export function NightPlan({
                   {!gear.smart && <NumberField label="Darks per length" value={settings.darks} min={0} max={500} onChange={(n) => patchSettings({ darks: Math.round(n) })} />}
                   {!gear.smart && <NumberField label="Flats per filter" value={settings.flats} min={0} max={500} onChange={(n) => patchSettings({ flats: Math.round(n) })} />}
                 </div>
+                {!gear.smart && <Terms title="What are darks and flats?" items={CALIBRATION_TERMS} />}
               </section>
             )}
 
@@ -436,8 +440,8 @@ export function NightPlan({
                     </button>
                   )) : <span className="text-[12px] text-[var(--sp-text-3)]">Needs a camera frame</span>}
                 </Send>
-                <Send title="SharpCap Pro" text="A catalogue, so your targets are labelled on the live image. Save it in SharpCap’s AnnotationCatalogs folder (AppData, Roaming, SharpCap).">
-                  <button type="button" className="sp-btn sp-btn-sm" disabled={!fixed.length} onClick={() => (download('Maxon list.csv', 'text/csv', sharpcapCatalogue(ordered)), setSay({ text: 'Downloaded the SharpCap catalogue.' }))}>
+                <Send title="SharpCap Pro" text="A catalog, so your targets are labeled on the live image. Save it in SharpCap’s AnnotationCatalogs folder (AppData, Roaming, SharpCap).">
+                  <button type="button" className="sp-btn sp-btn-sm" disabled={!fixed.length} onClick={() => (download('Maxon list.csv', 'text/csv', sharpcapCatalogue(ordered)), setSay({ text: 'Downloaded the SharpCap catalog.' }))}>
                     <Download className="size-3.5" aria-hidden />Download
                   </button>
                 </Send>

@@ -1,4 +1,6 @@
 'use client'
+import { CONDITION_TERMS } from '@/lib/sky-planner/explain'
+import { Terms } from './Terms'
 import Link from 'next/link'
 import { CloudOff, Droplets, Moon as MoonIcon, Sunset } from 'lucide-react'
 import type { MoonInfo, NightWindow } from '@/lib/astronomy/ephemeris'
@@ -24,7 +26,7 @@ export function MoonGlyph({ illumination, waxing, size = 28 }: { illumination: n
 
 function Cell({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 px-3 py-3 min-[380px]:px-4 sm:[&_div]:truncate">
+    <div className="min-w-0 px-3 py-3 min-[380px]:px-4">
       <div className="sp-label flex items-center gap-1.5">
         {icon}
         {label}
@@ -67,6 +69,7 @@ export function ConditionsStrip({
   viewingTime,
   onPickHour,
   showHours,
+  telescope,
 }: {
   tz: string
   window: NightWindow
@@ -83,6 +86,8 @@ export function ConditionsStrip({
   onPickHour: (t: Date) => void
   /** the hour-by-hour table, unless the visitor hid it */
   showHours: boolean
+  /** looking through a telescope or lens, not by eye */
+  telescope: boolean
 }) {
   const darkLabel = w.darkness === 'astronomical' ? 'Astronomical dark' : w.darkness === 'nautical' ? 'Nautical dark only' : w.darkness === 'twilight-only' ? 'Twilight all night' : 'No sunset / sunrise'
   const live = sources && sources.openMeteo === 'live' && sources.sevenTimer === 'live'
@@ -91,16 +96,17 @@ export function ConditionsStrip({
   const vt = viewingTime.getTime()
   // Only a live forecast may say go: the stand-in values are always fair weather.
   const showGo = useFeature('gusts-rain')
-  const call = sources?.openMeteo === 'live' && w.darkness !== 'polar' ? goNoGo(hours, { start: w.darkStart, end: w.darkEnd }, (d) => formatTime(d, tz)) : null
+  const call = sources?.openMeteo === 'live' && w.darkness !== 'polar' ? goNoGo(hours, { start: w.darkStart, end: w.darkEnd }, (d) => formatTime(d, tz), telescope) : null
   return (
     <section aria-label="Tonight’s conditions" data-tour="conditions" className={`sp-panel grid grid-cols-[minmax(0,1fr)] overflow-hidden ${showHours ? 'xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : ''}`}>
+      <div>
       <div className="grid grid-cols-2 divide-[var(--sp-border)] sm:grid-cols-4 sm:divide-x">
         <Cell icon={<Sunset className="size-3.5" aria-hidden />} label={darkLabel}>
           <div className="sp-num text-[14px] font-medium whitespace-nowrap min-[380px]:text-[15px]">
             {formatTime(w.darkStart, tz)}–{formatTime(w.darkEnd, tz)}
           </div>
           <div className="sp-num text-[12px] text-[var(--sp-text-3)]">
-            Sun {formatTime(w.sunset, tz)} → {formatTime(w.sunrise, tz)}
+            <span className="whitespace-nowrap">Sun {formatTime(w.sunset, tz)} →</span> <span className="whitespace-nowrap">{formatTime(w.sunrise, tz)}</span>
           </div>
         </Cell>
         <Cell icon={<MoonIcon className="size-3.5" aria-hidden />} label="Moon">
@@ -112,34 +118,36 @@ export function ConditionsStrip({
             </div>
           </div>
         </Cell>
-        <Cell icon={<span className="size-1.5 rounded-full" style={{ background: live && forecastCovered ? 'var(--sp-good)' : 'var(--sp-warn)' }} />} label={loading ? 'Loading forecast' : simulated ? 'Simulated' : beyond ? 'No forecast yet' : live ? 'Live forecast' : 'Estimated'}>
+        <Cell icon={<span className="size-1.5 rounded-full" style={{ background: live && forecastCovered ? 'var(--sp-good)' : 'var(--sp-warn)' }} />} label={loading ? 'Loading forecast' : simulated ? 'Simulated' : beyond ? 'No forecast yet' : `${live ? 'Forecast' : 'Estimate'}, ${formatTime(viewingTime, tz)}`}>
           {loading ? (
             <div className="sp-skeleton h-9 w-full" />
           ) : beyond ? (
-            <div className="text-[13px] text-pretty text-[var(--sp-text-3)] sm:whitespace-normal">It reaches about a week ahead</div>
+            <div className="text-[13px] text-pretty text-[var(--sp-text-3)] sm:whitespace-normal">Clouds: 7 days ahead</div>
           ) : (
             <>
               <div className="sp-num text-[15px] font-medium">Clouds {Math.round(((variables.cloudinessLevel - 1) / 9) * 100)}%</div>
               <div className="sp-num text-[12px] text-[var(--sp-text-3)]">
-                Seeing {variables.seeingLevel.toFixed(0)} · Transp {variables.transparencyLevel.toFixed(0)}
+                <span className="whitespace-nowrap">Seeing {variables.seeingLevel.toFixed(0)}/10</span> <span className="whitespace-nowrap">Transp. {variables.transparencyLevel.toFixed(0)}/10</span>
               </div>
             </>
           )}
         </Cell>
-        <Cell icon={<Droplets className="size-3.5" aria-hidden />} label="Dew point">
+        <Cell icon={<Droplets className="size-3.5" aria-hidden />} label="Dew">
           {dew.spread == null ? (
-            <div className="text-[13px] text-[var(--sp-text-3)]">{forecastCovered ? '—' : 'Beyond forecast range'}</div>
+            <div className="text-[13px] text-[var(--sp-text-3)]">{forecastCovered ? '—' : 'No forecast yet'}</div>
           ) : (
             <>
               <div className="sp-num text-[15px] font-medium" style={{ color: dew.risk === 'high' ? 'var(--sp-warn)' : undefined }}>
-                {(dew.spread * 1.8).toFixed(1)} °F spread
+                {dew.risk === 'high' ? 'Dew likely' : dew.risk === 'watch' ? 'Watch for dew' : 'Dew unlikely'}
               </div>
               <div className="text-[12px]" style={{ color: dew.risk === 'high' ? 'var(--sp-warn)' : 'var(--sp-text-3)' }}>
-                {dew.risk === 'high' ? 'Dew likely: heat your optics' : `${dew.spread.toFixed(1)} °C · ${dew.risk === 'watch' ? 'Watch for dew' : 'Dew unlikely'}`}
+                {dew.risk === 'high' ? 'Heat your optics: ' : ''}{Math.max(0, dew.spread * 1.8).toFixed(0)} °F above dew point
               </div>
             </>
           )}
         </Cell>
+      </div>
+      <Terms title="What do these mean?" items={CONDITION_TERMS} className="px-4 pb-3" />
       </div>
 
       {showHours && <div className="border-t border-[var(--sp-border)] px-4 py-3 xl:border-t-0 xl:border-l">
@@ -244,7 +252,7 @@ export function ConditionsStrip({
               <span className="min-w-0 text-pretty text-[var(--sp-text-2)]">{call.detail}</span>
             </>
           ) : (
-            <span className="text-[var(--sp-text-3)]">{w.darkness === 'polar' ? 'The Sun doesn’t set tonight, so there is no dark sky to go out for.' : sources?.openMeteo === 'live' ? 'This night is beyond the forecast, so there is no go or no-go yet.' : 'No live forecast right now, so there is no go or no-go for tonight.'}</span>
+            <span className="text-[var(--sp-text-3)]">{w.darkness === 'polar' ? 'The Sun doesn’t set on this night, so there is no dark sky to go out for.' : sources?.openMeteo === 'live' ? 'This night is beyond the forecast, so there is no go or no-go yet.' : 'No live forecast right now, so there is no go or no-go for tonight.'}</span>
           )}
         </p>
       )}

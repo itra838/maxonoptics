@@ -32,7 +32,7 @@ function sunCrosses(obs: Observer, dir: 1 | -1, from: Date, alt: number): Date |
 }
 
 /** Everything from an hour before sunset to an hour after sunrise, in order. */
-export function nightEvents(o: { noon: Date; window: NightWindow; moon: Pick<MoonInfo, 'rise' | 'set' | 'illumination'>; slots: readonly PlannedSlot[]; obs: Observer; imaging: boolean }): NightEvent[] {
+export function nightEvents(o: { noon: Date; window: NightWindow; moon: Pick<MoonInfo, 'rise' | 'set' | 'illumination'>; slots: readonly PlannedSlot[]; obs: Observer; imaging: boolean; /** false when looking by eye */ telescope?: boolean }): NightEvent[] {
   const { window: w, obs } = o
   const out: NightEvent[] = []
   const add = (t: Date | null, kind: NightEventKind, title: string, note?: string, until?: Date | null) => {
@@ -51,7 +51,7 @@ export function nightEvents(o: { noon: Date; window: NightWindow; moon: Pick<Moo
   }
   if (w.astroDusk) add(w.astroDusk, 'dark', 'Fully dark')
   for (const s of o.slots) {
-    if (s.start) add(s.start, 'target', s.name, 'Time to point at it and check focus.', s.end)
+    if (s.start) add(s.start, 'target', s.name, o.telescope === false ? 'Time to look for it.' : o.imaging ? 'Time to point at it and check focus.' : 'Time to point at it.', s.end)
     if (s.flip && s.start && s.end && s.flip > s.start && s.flip < s.end) add(s.flip, 'flip', `Meridian flip: ${s.name}`, 'On an equatorial mount: turn the telescope to the other side, then center and focus again.')
   }
   if (o.moon.illumination >= 0.1) {
@@ -59,7 +59,7 @@ export function nightEvents(o: { noon: Date; window: NightWindow; moon: Pick<Moo
     add(o.moon.set, 'moon', 'Moonset', `${Math.round(o.moon.illumination * 100)}% lit`)
   }
   add(w.astroDawn, 'dawn', 'Dawn begins', 'The sky starts to brighten. Finish faint targets by now.')
-  add(w.sunrise, 'sun', 'Sunrise', 'Cover the telescope before the Sun can shine into it.')
+  add(w.sunrise, 'sun', 'Sunrise', o.telescope === false ? undefined : 'Cover the telescope before the Sun can shine into it.')
   const from = (w.sunset ?? w.darkStart).getTime() - 3600000
   const to = (w.sunrise ?? w.darkEnd).getTime() + 3600000
   return out.filter((e) => e.t.getTime() >= from && e.t.getTime() <= to).sort((a, b) => a.t.getTime() - b.t.getTime())

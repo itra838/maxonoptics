@@ -104,7 +104,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
         anchor: 'path',
         parts: ['plan-path'],
         title: 'One step after another',
-        body: 'That’s how a night comes together. This bar takes you through it: pick a target, frame it, find the best time, plan the photos, put it on your list, set up at the telescope, and look back afterwards. Each window has a button to the next step, and what you set travels along.',
+        body: 'That’s how a night comes together. This bar takes you through it: pick a target, frame it, find the best time, plan the photos, put it on your list, set up at the telescope, and look back afterwards. Each window has a button to the next step, and what you set travels along. Wherever a number is unclear, open “What do these mean?” under it.',
       },
     ],
     more: [
@@ -113,7 +113,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
             anchor: 'sky',
             point: 'star',
             title: `Every star has a story: tap ${star.name}`,
-            body: `Its name and catalogue numbers, colour and temperature, when it is highest, how long you can expose before it trails with your gear, and targets nearby.`,
+            body: `Its name and catalog numbers, color and temperature, when it is highest, how long you can expose before it trails with your gear, and targets nearby.`,
             try: { hint: `Tap the marked star.`, event: 'tap' },
           }
         : null,
@@ -134,7 +134,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
       {
         anchor: 'targets',
         title: 'Narrow the list down',
-        body: '“All targets” says why each object isn’t visible now and when it will be. Pick a constellation, a sort order, or more filters: catalogue, size, hours up, distance from the Moon, and what fits your frame.',
+        body: '“All targets” says why each object isn’t visible now and when it will be. Pick a constellation, a sort order, or more filters: catalog, size, hours up, distance from the Moon, and what fits your frame.',
       },
       {
         anchor: 'plan',

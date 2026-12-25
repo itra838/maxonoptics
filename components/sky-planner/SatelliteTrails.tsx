@@ -8,7 +8,7 @@ import { fmtAngle } from '@/lib/astronomy/framing'
 import { fieldOfView, type OpticsReadout } from '@/lib/astronomy/optics'
 import { brightNight } from '@/lib/astronomy/night-companion'
 import { brightCrossings, meanWidth, ORBIT_DAYS, parseOrbits, trailChance, trailsByHour, type Crossing, type Shell } from '@/lib/astronomy/satellites'
-import { formatDate, formatTime } from '@/lib/astronomy/time'
+import { formatDate, formatTime, inText } from '@/lib/astronomy/time'
 import type { SkyPlace } from './TelescopeSheet'
 import { BrightNight, cap, Choice, Note } from './FeatureSheet'
 
@@ -72,12 +72,12 @@ export function SatelliteTrails({ place, window: w, obs, optics, tz }: { place: 
     <div className="space-y-5">
       <p className="text-[14px] text-pretty">
         {!upHours.length ? (
-          <>{cap(place.name)} is not up while it is dark on {formatDate(w.darkStart, tz)}.</>
+          <>{cap(inText(place.name))} is not up while it is dark on {formatDate(w.darkStart, tz)}.</>
         ) : upHours.every((h) => h.perHour < 0.05) ? (
-          <>Hardly any sunlit satellite crosses {place.name} in the dark on {formatDate(w.darkStart, tz)}: they are in the Earth’s shadow there.</>
+          <>Hardly any sunlit satellite crosses {inText(place.name)} in the dark on {formatDate(w.darkStart, tz)}: they are in the Earth’s shadow there.</>
         ) : (
           <>
-            Quietest for {place.name} on {formatDate(w.darkStart, tz)}: around <strong className="sp-num">{formatTime(quiet!.t, tz)}</strong>, with {quiet!.perHour < 0.05 ? 'almost no satellites' : `about ${per(quiet!.perHour)} satellites an hour`} through {naked ? 'a wide camera view' : 'your frame'}. Busiest: around <strong className="sp-num">{formatTime(busy!.t, tz)}</strong>.
+            Quietest for {inText(place.name)} on {formatDate(w.darkStart, tz)}: around <strong className="sp-num">{formatTime(quiet!.t, tz)}</strong>, with {quiet!.perHour < 0.05 ? 'almost no satellites' : `about ${per(quiet!.perHour)} satellites an hour`} through {naked ? 'a wide camera view' : 'your frame'}. Busiest: around <strong className="sp-num">{formatTime(busy!.t, tz)}</strong>.
           </>
         )}
       </p>
@@ -106,7 +106,7 @@ export function SatelliteTrails({ place, window: w, obs, optics, tz }: { place: 
       {upHours.length > 0 && (
         <section aria-labelledby="sp-bright-h">
           <h3 id="sp-bright-h" className="text-[15px] font-semibold">
-            Bright ones near {place.name}
+            Bright ones near {inText(place.name)}
           </h3>
           {b.state === 'loading' ? (
             <div className="sp-skeleton mt-2 h-12 w-full" aria-busy="true" aria-label="Working out bright satellites" />

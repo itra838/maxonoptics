@@ -124,7 +124,7 @@ export function SmallBodies({ initial, data, window: w, obs, horizon, optics, tz
       )}
       <Note>
         {kind === 'comet' ? 'Comets are unpredictable: real ones are often a magnitude or two brighter or fainter than this estimate, and a spread-out glow looks fainter than its number. ' : ''}
-        Positions are for the best time tonight, worked out from NASA/JPL’s Small-Body Database
+        Positions are for the best time of that night, worked out from NASA/JPL’s Small-Body Database
         {data.source === 'saved' ? `. JPL can’t be reached right now, so these orbits are from ${formatDate(new Date(data.fetchedAt), tz)}; positions may be a little off.` : ', refreshed once a day.'}
       </Note>
     </div>

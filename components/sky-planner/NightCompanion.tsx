@@ -45,9 +45,9 @@ function useWakeLock() {
   return { on, failed, supported, toggle: () => { setFailed(false); setOn((o) => !o) } }
 }
 
-export function NightCompanion({ now, noon, window: w, moon, slots, obs, imaging, tz, hasPlan, listOn }: { now: Date; noon: Date; window: NightWindow; moon: MoonInfo; slots: readonly PlannedSlot[]; obs: Observer; imaging: boolean; tz: string; hasPlan: boolean; listOn: boolean }) {
+export function NightCompanion({ now, noon, window: w, moon, slots, obs, imaging, telescope = true, tz, hasPlan, listOn }: { now: Date; noon: Date; window: NightWindow; moon: MoonInfo; slots: readonly PlannedSlot[]; obs: Observer; imaging: boolean; telescope?: boolean; tz: string; hasPlan: boolean; listOn: boolean }) {
   const wake = useWakeLock()
-  const events = useMemo(() => nightEvents({ noon, window: w, moon, slots, obs, imaging }), [noon, w, moon, slots, obs, imaging])
+  const events = useMemo(() => nightEvents({ noon, window: w, moon, slots, obs, imaging, telescope }), [noon, w, moon, slots, obs, imaging, telescope])
   const { current, next } = whatNow(events, now)
   return (
     <div className="space-y-4">
@@ -103,7 +103,7 @@ export function NightCompanion({ now, noon, window: w, moon, slots, obs, imaging
         })}
       </ol>
       <Note>
-        {hasPlan ? 'Targets follow My list, planned for tonight. ' : !listOn ? '' : 'Add targets to My list and they appear here with their start and flip times. '}
+        {hasPlan ? 'Targets follow My list, planned for tonight. ' : !listOn ? '' : 'Add targets to My list and they appear here with their times. '}
         This page can’t wake a sleeping phone, so it is no alarm: keep the screen on, or set one in your clock app for anything you can’t miss.
       </Note>
     </div>

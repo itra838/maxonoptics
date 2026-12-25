@@ -13,7 +13,7 @@ import { gearKind, type GearKind } from '@/lib/sky-planner/gear-kind'
 import { planList } from '@/lib/sky-planner/plan-list'
 import { useFeature, useVisibleTabs } from '@/lib/sky-planner/features'
 import type { NightPlanDoc } from '@/lib/sky-planner/target-list'
-import { formatDate, formatTime, wallTimeIn, zonedToUtc } from '@/lib/astronomy/time'
+import { formatDate, formatTime, inText, wallTimeIn, zonedToUtc } from '@/lib/astronomy/time'
 import type { Hardware } from '@/lib/astronomy/types'
 import { Choice, FeatureSheet } from './FeatureSheet'
 import { FindByHand } from './FindByHand'
@@ -21,7 +21,7 @@ import { FocusStars } from './FocusStars'
 import { NightCompanion } from './NightCompanion'
 import { PathBar, PathFooter, usePath } from './PlanPath'
 import { PolarScope } from './PolarScope'
-import { stepAfter, stepBefore } from '@/lib/sky-planner/plan-path'
+import { outsideLabel, stepAfter, stepBefore } from '@/lib/sky-planner/plan-path'
 
 /** A position in the sky, J2000 hours and degrees. */
 export interface SkyPlace {
@@ -126,18 +126,18 @@ export function TelescopeSheet({ target, obs, horizon, viewingTime, window: nigh
     />
   )
   return (
-    <FeatureSheet title="At the telescope" subtitle={target ? `For ${place?.name ?? target.name} and your place` : 'For your place'} tabs={tabs} tab={tab} onTab={setTab} path={path && <PathBar current="telescope" />} footer={footer} onClose={onClose}>
+    <FeatureSheet title={outsideLabel(hardware)} subtitle={target ? `For ${inText(place?.name ?? target.name)} and your place` : 'For your place'} tabs={tabs} tab={tab} onTab={setTab} path={path && <PathBar current="telescope" />} footer={footer} onClose={onClose}>
       {tab !== 'night' && (
         <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <Choice label="Time" value={mode} onChange={setMode} options={[['now', 'Right now'], ['plan', 'Planned time']]} />
           <span className="sp-num text-[12.5px] text-[var(--sp-text-2)]">
-            {formatDate(time, tz)} · {formatTime(time, tz)}{!live && target ? (planned.listed ? `, when ${place?.name ?? target.name} starts in My list` : '') : ''}
+            {formatDate(time, tz)} · {formatTime(time, tz)}{!live && target ? (planned.listed ? `, when ${inText(place?.name ?? target.name)} starts in My list` : '') : ''}
           </span>
         </div>
       )}
       {(tab === 'focus' || tab === 'find') && sunUp && <p className="mb-4 text-[13px] text-pretty text-[var(--sp-text-2)]">The Sun is up or barely down at this time, so the stars don’t show yet.</p>}
       {tab === 'night' && otherNight && <p className="mb-4 text-[13px] text-pretty text-[var(--sp-text-2)]">You are planning {formatDate(night.darkStart, tz)}. This page always runs with the real clock, so it shows {formatDate(tonight.window.darkStart, tz)}.</p>}
-      {tab === 'night' && <NightCompanion now={now} {...tonight} slots={slots} obs={obs} imaging={gear.camera && !gear.smart} tz={tz} hasPlan={slots.length > 0} listOn={listOn} />}
+      {tab === 'night' && <NightCompanion now={now} {...tonight} slots={slots} obs={obs} imaging={gear.camera && !gear.smart} telescope={hardware.mode !== 'naked-eye'} tz={tz} hasPlan={slots.length > 0} listOn={listOn} />}
       {tab === 'polar' && <PolarScope time={time} obs={obs} />}
       {tab === 'focus' && <FocusStars horizon={horizon} place={place} time={time} obs={obs} hardware={hardware} onShow={onShow} />}
       {tab === 'find' && <FindByHand place={place} time={time} live={live} obs={obs} />}

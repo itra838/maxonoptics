@@ -13,7 +13,7 @@ export function NightPrint({ plan, items, tz, place, gear, moonIllum }: { plan: 
     <div className="sp-print-sheet">
       <h1>Observing plan: {formatDate(plan.darkStart, tz)}</h1>
       <p>
-        {place} · {gear} · {Math.min(...plan.sunAlt) > DARK_ENOUGH ? 'it doesn’t get dark tonight' : `dark ${formatTime(plan.darkStart, tz)} to ${formatTime(plan.darkEnd, tz)}`} · Moon {Math.round(moonIllum * 100)}% lit
+        {place} · {gear} · {Math.min(...plan.sunAlt) > DARK_ENOUGH ? 'it doesn’t get dark on this night' : `dark ${formatTime(plan.darkStart, tz)} to ${formatTime(plan.darkEnd, tz)}`} · Moon {Math.round(moonIllum * 100)}% lit
       </p>
       {items.map((t, i) => {
         const r = plan.rows.find((x) => x.uid === t.uid)
@@ -21,7 +21,7 @@ export function NightPrint({ plan, items, tz, place, gear, moonIllum }: { plan: 
         return (
           <section key={t.uid}>
             <h2>
-              ☐ {i + 1}. {t.name} {r?.start && r.end ? <span>{formatTime(r.start, tz)} to {formatTime(r.end, tz)}</span> : <span>no time tonight</span>}
+              ☐ {i + 1}. {t.name} {r?.start && r.end ? <span>{formatTime(r.start, tz)} to {formatTime(r.end, tz)}</span> : <span>no time slot</span>}
             </h2>
             <p>
               {[

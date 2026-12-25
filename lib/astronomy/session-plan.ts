@@ -69,14 +69,14 @@ export function filterAdvice(type: TargetType | null, imaging: boolean, bortle: 
       : 'It shows only as a dark, starless patch against the stars or glow behind it: use your lowest power, no filter, and the darkest sky you can reach.'
   if (NEBULA.includes(type)) {
     if (imaging)
-      return `It glows in hydrogen-alpha and oxygen-III light, so a dual-band filter (colour camera) or Hα/OIII narrowband filters (mono camera) cut ${bortle >= 5 ? 'city skyglow' : 'skyglow'}${moonBright ? ' and moonlight' : ''} and still let it through.`
+      return `It glows in hydrogen-alpha and oxygen-III light, so a dual-band filter (color camera) or Hα/OIII narrowband filters (mono camera) cut ${bortle >= 5 ? 'city skyglow' : 'skyglow'}${moonBright ? ' and moonlight' : ''} and still let it through.`
     return type === 'planetary'
       ? 'An OIII or UHC nebula filter makes it stand out, and you can blink it in and out of view to find a small one.'
       : 'A UHC or OIII nebula filter boosts its contrast a lot, even from a dark site.'
   }
   if (type === 'reflection' || type === 'galaxy')
     return imaging
-      ? `It shines in starlight, so it needs broadband (colour or LRGB) imaging; narrowband filters remove it.${bortle >= 6 ? ' From bright skies a mild light-pollution filter helps a little; darker skies help far more.' : ''}${moonBright ? ' Moonlight washes it out: save it for Moon-free time.' : ''}`
+      ? `It shines in starlight, so it needs broadband (color or LRGB) imaging; narrowband filters remove it.${bortle >= 6 ? ' From bright skies a mild light-pollution filter helps a little; darker skies help far more.' : ''}${moonBright ? ' Moonlight washes it out: save it for Moon-free time.' : ''}`
       : `Nebula filters dim it, so observe it without one${moonBright ? ', on a Moon-free night' : ''}.`
   return null
 }

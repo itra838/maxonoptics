@@ -114,6 +114,11 @@ export function tonightNoon(now: Date, tz: string): Date {
   return w.hour < 6 ? new Date(noon.getTime() - 86400000) : noon
 }
 
+/** The Moon takes an article inside a sentence; planets and other names don't. */
+const takesThe = (name: string): boolean => name === 'Moon' || name === 'Sun' || (/ (Nebula|Cluster|Galaxy|Cloud)$|^(Pleiades|Hyades)$/.test(name) && !/['’]s /.test(name))
+export const inText = (name: string): string => (takesThe(name) ? `the ${name}` : name)
+export const startText = (name: string): string => (takesThe(name) ? `The ${name}` : name)
+
 /** "tonight" for the coming night, "that night" when another date is being planned. */
 export const nightWord = (planned: Date, tz: string, now = new Date()): 'tonight' | 'that night' =>
   tonightNoon(planned, tz).getTime() === tonightNoon(now, tz).getTime() ? 'tonight' : 'that night'

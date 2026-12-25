@@ -7,19 +7,22 @@ const ORDER: SkyVariableKey[] = ['cloudinessLevel', 'lightPollutionLevel', 'seei
 
 interface Preset {
   label: string
+  /** only for people with a camera */
+  camera?: boolean
   apply: (v: SkyVariables) => Partial<SkyVariables>
 }
 
 const PRESETS: Preset[] = [
   { label: 'Drive to Bortle 2', apply: () => ({ lightPollutionLevel: 2.1 }) },
   // A dual-band filter passes Hα/OIII and rejects most skyglow and moonlight for emission targets.
-  { label: 'With a dual-band filter', apply: (v) => ({ lightPollutionLevel: Math.max(1, v.lightPollutionLevel * 0.35), moonGlowLevel: Math.max(1, v.moonGlowLevel * 0.4) }) },
+  { label: 'With a dual-band filter', camera: true, apply: (v) => ({ lightPollutionLevel: Math.max(1, v.lightPollutionLevel * 0.35), moonGlowLevel: Math.max(1, v.moonGlowLevel * 0.4) }) },
   { label: 'Clear night', apply: () => ({ cloudinessLevel: 1, humidityHazeLevel: 2, transparencyLevel: 9 }) },
   { label: 'Full Moon', apply: () => ({ moonGlowLevel: 10 }) },
 ]
 
 export function VariablesDrawer({
   open,
+  imaging,
   auto,
   values,
   overrides,
@@ -28,6 +31,8 @@ export function VariablesDrawer({
   onClose,
 }: {
   open: boolean
+  /** filters only help cameras */
+  imaging: boolean
   auto: SkyVariables
   values: SkyVariables
   overrides: Partial<SkyVariables>
@@ -59,7 +64,7 @@ export function VariablesDrawer({
       <p className="mt-1 text-[12px] text-[var(--sp-text-3)] max-md:hidden">Each scale runs 1–10 and redraws the sky instantly. Target ranking follows.</p>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {PRESETS.map((p) => (
+        {PRESETS.filter((p) => imaging || !p.camera).map((p) => (
           <button key={p.label} type="button" className="sp-btn sp-btn-sm" onClick={() => onChange(p.apply(values))}>
             {p.label}
           </button>

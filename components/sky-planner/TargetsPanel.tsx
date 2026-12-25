@@ -10,7 +10,7 @@ import {
   type VisibilityContext,
 } from "@/lib/astronomy/insights";
 import { bestOf, type ScoredTarget } from "@/lib/astronomy/scoring";
-import { formatTime } from "@/lib/astronomy/time";
+import { formatTime, nightWord } from "@/lib/astronomy/time";
 import { CONSTELLATION_FACTS } from "@/lib/astronomy/sky-index";
 import type { TargetType } from "@/lib/astronomy/types";
 import { useFeature } from "@/lib/sky-planner/features";
@@ -221,7 +221,7 @@ export function TargetsPanel({
           >
             {(
               [
-                ["best", "Tonight’s best"],
+                ["best", nightWord(ctx.window.darkStart, tz) === "tonight" ? "Tonight’s best" : "Best that night"],
                 ["all", "All targets"],
               ] as const
             ).map(([id, label]) => (
@@ -294,7 +294,7 @@ export function TargetsPanel({
                     {l === "gear"
                       ? `To mag ${gearMag} (your gear)`
                       : l === "any"
-                        ? "Any, incl. uncatalogued"
+                        ? "Any, incl. unlisted"
                         : `To mag ${l}`}
                   </option>
                 ))}
@@ -325,11 +325,11 @@ export function TargetsPanel({
         </div>
         {extra && more && (
           <div id="sp-more-filters" className="sp-fade-in grid grid-cols-2 gap-2">
-            <Pick label="Catalogue" value={by.cat} on={!!by.cat} onChange={(cat) => {
+            <Pick label="Catalog" value={by.cat} on={!!by.cat} onChange={(cat) => {
                 setLimit(null);
                 set({ cat: cat as TargetFilter["cat"] });
               }}>
-              <option value="">All catalogues</option>
+              <option value="">All catalogs</option>
               {CATALOGUES.map((c) => (
                 <option key={c.id} value={c.id}>{c.label}</option>
               ))}
@@ -520,7 +520,7 @@ export function TargetsPanel({
         {filter === "sol" && showComets && !active && <CometRows time={ctx.viewingTime} obs={obs} reach={reach} onOpen={onVisitor} />}
         {!list.length && (
           <li className="px-3 py-6 text-center text-[13px] text-[var(--sp-text-3)]">
-            {active > 0 ? left > 0 ? "Nothing here in the brightness range chosen." : "Nothing matches these filters. Clear one to see more." : "Nothing in this group is up tonight. Try another filter."}
+            {active > 0 ? left > 0 ? "Nothing here in the brightness range chosen." : "Nothing matches these filters. Clear one to see more." : "Nothing in this group is up in this night. Try another filter."}
           </li>
         )}
       </ol>

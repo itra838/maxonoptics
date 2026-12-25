@@ -6,6 +6,7 @@ import type { Observer } from 'astronomy-engine'
 import { eqjToHorMatrix, fixedAltAz } from '@/lib/astronomy/ephemeris'
 import { compassText, fistsText, FINDER_FIELD, seenAngle, starHop, wayText, type FinderView, type HopPoint } from '@/lib/astronomy/star-hop'
 import type { SkyPlace } from './TelescopeSheet'
+import { inText } from '@/lib/astronomy/time'
 import { cap, Choice, Fact, Note } from './FeatureSheet'
 
 const SIZE = 340
@@ -104,7 +105,7 @@ export function FindByHand({ place, time, live, obs }: { place: SkyPlace | null;
   return (
     <div className="space-y-5">
       {p.alt < 0 ? (
-        <p className="text-[14px]">{cap(place.name)} is below the horizon {live ? 'right now' : 'at that time'}. {drift > 0 ? 'It is on its way up.' : ''}</p>
+        <p className="text-[14px]">{cap(inText(place.name))} is below the horizon {live ? 'right now' : 'at that time'}. {drift > 0 ? 'It is on its way up.' : ''}</p>
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -136,18 +137,18 @@ export function FindByHand({ place, time, live, obs }: { place: SkyPlace | null;
                   <li key={i} className="flex gap-2.5">
                     <span className="sp-num grid size-6 shrink-0 place-items-center rounded-full border border-[var(--sp-border-strong)] text-[12px]">{i + 1}</span>
                     <span>
-                      Go <strong className="sp-num">{h.deg < 1 ? `${Math.round(h.deg * 60)}′` : `${h.deg.toFixed(1)}°`}</strong> {wayText(seenAngle(h.angle, view))} to {h.to.hip == null ? <strong>{place.name}</strong> : <>{h.to.name} <span className="text-[var(--sp-text-3)]">(magnitude {h.to.mag!.toFixed(1)})</span></>}.
+                      Go <strong className="sp-num">{h.deg < 1 ? `${Math.round(h.deg * 60)}′` : `${h.deg.toFixed(1)}°`}</strong> {wayText(seenAngle(h.angle, view))} to {h.to.hip == null ? <strong>{inText(place.name)}</strong> : <>{h.to.name} <span className="text-[var(--sp-text-3)]">(magnitude {h.to.mag!.toFixed(1)})</span></>}.
                     </span>
                   </li>
                 ))}
               </ol>
             </div>
             <div className="mt-3">
-              <Note>Up means towards the top of the sky, at the time shown. The dashed circle is a {FINDER_FIELD}° finder view around {place.name}. Straight finders usually show the sky upside down; right-angle ones mirror it left to right, unless they say “correct image”.</Note>
+              <Note>Up means towards the top of the sky, at the time shown. The dashed circle is a {FINDER_FIELD}° finder view around {inText(place.name)}. Straight finders usually show the sky upside down; right-angle ones mirror it left to right, unless they say “correct image”.</Note>
             </div>
           </section>
         ) : (
-          <p className="text-[13px] text-[var(--sp-text-2)]">{p.alt < 20 && drift > 0 ? `${cap(place.name)} is still low, in thick air. Wait until it is higher: a star hop from a bright star usually opens up then.` : 'There is no good star hop from a bright star at this time, so use the height and direction above.'}</p>
+          <p className="text-[13px] text-[var(--sp-text-2)]">{p.alt < 20 && drift > 0 ? `${cap(inText(place.name))} is still low, in thick air. Wait until it is higher: a star hop from a bright star usually opens up then.` : 'There is no good star hop from a bright star at this time, so use the height and direction above.'}</p>
         ))}
     </div>
   )

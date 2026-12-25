@@ -42,8 +42,9 @@ export interface BestStretch {
   moonUp: boolean
 }
 
-/** The `hours` in a row with the highest average pace, less where fewer are usable; null when the target never gathers anything worth having. */
-export function bestStretch(points: readonly PacePoint[], hours = 2): BestStretch | null {
+/** Average pace under which a stretch is not worth naming: `atLeast`, 0 where it is known to be high and dark.
+ *  The `hours` in a row with the highest average pace, less where fewer are usable; null when the target never gathers anything worth having. */
+export function bestStretch(points: readonly PacePoint[], hours = 2, atLeast = 0.05): BestStretch | null {
   if (points.length < 2) return null
   const step = points[1].t.getTime() - points[0].t.getTime()
   const n = Math.min(points.length - 1, Math.max(1, Math.round((hours * 3600000) / step)))
@@ -58,11 +59,13 @@ export function bestStretch(points: readonly PacePoint[], hours = 2): BestStretc
       at = i - n
     }
   }
-  if (best / (n + 1) < 0.05) return null
+  if (best <= 0 || best / (n + 1) < atLeast) return null
   // Where the usable time is shorter than that, name only the usable time, up to the moment it ends.
   let to = at + n
-  while (points[at].pace <= 0) at++
-  while (points[to].pace <= 0) to--
+  // Bright twilight gathers next to nothing, so it doesn't count as usable either.
+  const little = Math.max(...points.slice(at, to + 1).map((p) => p.pace)) * 0.1
+  while (points[at].pace <= little) at++
+  while (points[to].pace <= little) to--
   if (to - at < n) to = Math.min(to + 1, points.length - 1, at + n)
   const part = points.slice(at, to + 1)
   const mean = best / part.length

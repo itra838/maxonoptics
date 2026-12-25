@@ -5,9 +5,11 @@ import { moonTooBig } from '@/lib/astronomy/framing'
 import { fieldOfView, type OpticsReadout } from '@/lib/astronomy/optics'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
 import { CONSTELLATION_FACTS } from '@/lib/astronomy/sky-index'
-import { formatTime } from '@/lib/astronomy/time'
+import { formatTime, nightWord } from '@/lib/astronomy/time'
 import { effectiveMag, eyeShows } from '@/lib/astronomy/reach'
 import type { Hardware, SkyVariables } from '@/lib/astronomy/types'
+import { targetTerms } from '@/lib/sky-planner/explain'
+import { Terms } from './Terms'
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -31,6 +33,7 @@ export function TargetDetail({
   hardware,
   variables,
   tz,
+  night,
   onCenter,
   onAbout,
   onPlan,
@@ -42,6 +45,8 @@ export function TargetDetail({
   hardware: Hardware
   variables: SkyVariables
   tz: string
+  /** when the planned night gets dark */
+  night: Date
   onCenter: () => void
   onAbout: () => void
   onPlan: () => void
@@ -98,11 +103,11 @@ export function TargetDetail({
 
       <dl className="mt-4 grid grid-cols-3 gap-x-3 gap-y-3">
         <Stat label="Altitude now" value={`${Math.round(target.altNow)}°`} note={`Az ${Math.round(target.azNow)}°`} />
-        <Stat label="Best tonight" value={target.maxAlt > 0 ? formatTime(target.bestTime, tz) : '—'} note={target.maxAlt > 0 ? `peaks ${Math.round(target.maxAlt)}°` : 'not up while dark'} />
+        <Stat label={nightWord(night, tz) === 'tonight' ? 'Best tonight' : 'Best that night'} value={target.maxAlt > 0 ? formatTime(target.bestTime, tz) : '—'} note={target.maxAlt > 0 ? `peaks ${Math.round(target.maxAlt)}°` : 'not up while dark'} />
         <Stat label="Score" value={`${target.score}/100`} note={target.type === 'moon' ? undefined : `Moon ${Math.round(target.moonSepDeg)}° away`} />
         <Stat label="Magnitude" value={target.magKnown === false ? 'n/a' : target.mag.toFixed(1).replace('-', '−')} />
         <Stat label="Size" value={target.sizeKnown === false ? 'n/a' : fmtSize(target.sizeArcmin[0])} />
-        <Stat label="Hours > 30°" value={`${target.hoursUp.toFixed(1)} h`} />
+        <Stat label="Above 30°" value={`${target.hoursUp.toFixed(1)} h`} />
       </dl>
 
       {target.reasons.length > 0 && (
@@ -128,7 +133,7 @@ export function TargetDetail({
                 note={optics.sampling === 'well-sampled' ? 'Well sampled' : optics.sampling === 'oversampled' ? 'Oversampled' : 'Undersampled'}
               />
               <Stat label="Field" value={`${fmtDeg(optics.fovWidthDeg)}×${fmtDeg(optics.fovHeightDeg)}`} note={`f/${optics.focalRatio.toFixed(1)}`} />
-              <Stat label="Target fills" value={target.sizeKnown === false ? 'n/a' : `${fill < 1 ? fill.toFixed(1) : Math.round(fill)}%`} note={target.sizeKnown === false ? 'size not catalogued' : fill > 100 ? 'Bigger than the frame' : fill < 10 ? 'Small in frame' : 'of frame'} />
+              <Stat label="Target fills" value={target.sizeKnown === false ? 'n/a' : `${fill < 1 ? fill.toFixed(1) : Math.round(fill)}%`} note={target.sizeKnown === false ? 'size not listed' : fill > 100 ? 'Bigger than the frame' : fill < 10 ? 'Small in frame' : 'of frame'} />
             </>
           )}
           {optics.kind === 'visual' && (
@@ -149,6 +154,7 @@ export function TargetDetail({
           )}
         </dl>
         {tooBig && <p className="mt-3 text-[12.5px] text-pretty text-[var(--sp-text-2)]">{tooBig}</p>}
+        <Terms items={targetTerms(optics)} />
       </div>
     </section>
   )

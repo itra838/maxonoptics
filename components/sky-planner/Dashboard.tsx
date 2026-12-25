@@ -7,7 +7,7 @@ import { STARS } from '@/lib/astronomy/star-catalog'
 import { DEEP_SKY, TYPE_LABEL } from '@/lib/astronomy/catalog'
 import type { VisibilityContext } from '@/lib/astronomy/insights'
 import type { ScoredTarget } from '@/lib/astronomy/scoring'
-import { dateKeyIn, formatDate, formatTime, tonightNoon } from '@/lib/astronomy/time'
+import { dateKeyIn, formatDate, formatTime, inText, nightWord, tonightNoon } from '@/lib/astronomy/time'
 import type { PlannerProfile, SkyVariables } from '@/lib/astronomy/types'
 import type { SkyConditionsPayload } from '@/lib/astronomy/weather'
 import { buildSkyModel } from '@/lib/sky-planner/sky-model'
@@ -27,7 +27,7 @@ import { CROPS, frameOptions, withBarlow, withScope } from '@/lib/astronomy/fram
 import { quickTarget, refit, subjectOf } from '@/lib/sky-planner/saved-subject'
 import { decodePlanLink, newUid, saveTarget, useNightPlan, type SavedTarget } from '@/lib/sky-planner/target-list'
 import { useVisibleTabs } from '@/lib/sky-planner/features'
-import { hasPhotoStep, isPlannerStep, planSteps, type PlannerStep, type StepId } from '@/lib/sky-planner/plan-path'
+import { hasPhotoStep, isPlannerStep, outsideLabel, planSteps, type PlannerStep, type StepId } from '@/lib/sky-planner/plan-path'
 import { AfterSheet } from './AfterSheet'
 import { PathBar, PathContext, type PathState } from './PlanPath'
 import { bodySubject, isBodyId, placeForNight } from '@/lib/astronomy/bodies-tonight'
@@ -513,7 +513,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
   const workName = work?.name ?? null
   const path: PathState | null = shows('plan-path')
     ? {
-        steps: planSteps({ photos: hasPhotoStep(work, hardware, shows), telescope: telescopeTabs.length > 0, shows }),
+        steps: planSteps({ photos: hasPhotoStep(work, hardware, shows), telescope: telescopeTabs.length > 0, shows, outside: outsideLabel(hardware) }),
         done: new Set<StepId>([...(onList ? (['target', 'frame'] as const) : []), ...(timedId && timedId === workId ? (['time'] as const) : []), ...(onList?.shots.length ? (['photos'] as const) : []), ...(list.targets.length ? (['list'] as const) : [])]),
         target: workName,
         listed: list.targets.length,
@@ -521,7 +521,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
       }
     : null
   /** From the main page: frame the target, or once that is saved, look at the whole night. */
-  const nextStep = onList && shows('my-list') ? ({ id: 'list', label: 'See the whole night' } as const) : ({ id: 'frame', label: `Frame ${workName ?? 'it'}` } as const)
+  const nextStep = onList && shows('my-list') ? ({ id: 'list', label: 'See the whole night' } as const) : ({ id: 'frame', label: `Frame ${workName ? inText(workName) : 'it'}` } as const)
 
   const w = model.window
   const minT = Math.floor((w.darkStart.getTime() - 3600000) / STEP) * STEP
@@ -554,7 +554,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           {!path && telescopeTabs.length > 0 && (
             <button type="button" className="sp-btn" onClick={() => setSheet('telescope')} data-tour="telescope">
               <Telescope className="size-3.5" aria-hidden />
-              At the telescope
+              {outsideLabel(hardware)}
             </button>
           )}
           {solarTabs.length > 0 && (
@@ -602,6 +602,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
         viewingTime={viewingTime}
         onPickHour={(t) => setTime(t.getTime())}
         showHours={shows('conditions')}
+        telescope={hardware.mode !== 'naked-eye'}
       />
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -646,6 +647,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
             </div>
             <VariablesDrawer
               open={drawer}
+              imaging={hardware.mode === 'imaging'}
               auto={model.autoVariables}
               values={model.variables}
               overrides={overrides}
@@ -654,18 +656,18 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
               onClose={() => setDrawer(false)}
             />
           </section>
-          {desktop && shows('help') && <GearPanel input={gear} />}
+          {desktop && shows('help') && <GearPanel input={gear} night={nightWord(model.window.darkStart, tz)} />}
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col gap-3 lg:not-has-[#sp-more-filters]:max-h-[calc(100dvh-170px)]">
-          <TargetDetail variables={model.variables} target={selected} optics={model.optics} hardware={hardware} tz={tz} onCenter={() => {
+        <div className="group/side flex min-h-0 min-w-0 flex-col gap-3 lg:not-has-[:is(#sp-more-filters,[data-terms][open])]:max-h-[calc(100dvh-170px)]">
+          <TargetDetail night={model.window.darkStart} variables={model.variables} target={selected} optics={model.optics} hardware={hardware} tz={tz} onCenter={() => {
               if (!selected) return
               skyRef.current?.lookAt(selected.altNow, selected.azNow, fovFor(selected))
               showSky()
             }} onAbout={() => selected && setSheetId(selected.id)} onPlan={() => selected && frame(selected.id)} listed={!!selected && isListed(selected.id)} onList={shows('my-list') ? () => selected && toList(selected.id) : undefined} />
-          {!desktop && shows('help') && <GearPanel input={gear} />}
-          {/* With its filters open the panel grows, so the results stay in view below them. */}
-          <div className="flex max-h-[520px] min-h-0 flex-1 flex-col has-[#sp-more-filters]:max-h-none has-[#sp-more-filters]:flex-none lg:max-h-none">
+          {!desktop && shows('help') && <GearPanel input={gear} night={nightWord(model.window.darkStart, tz)} />}
+          {/* With its filters or an explanation open the column grows, so the results stay in view below them. */}
+          <div className="flex max-h-[520px] min-h-0 flex-1 flex-col has-[#sp-more-filters]:max-h-none has-[#sp-more-filters]:flex-none lg:max-h-none lg:group-has-[[data-terms][open]]/side:not-has-[#sp-more-filters]:max-h-[520px]">
             <TargetsPanel targets={model.targets} selectedId={effectiveId} tz={tz} ctx={visCtx} obs={obs} reach={reachOf(model.optics)} onVisitor={openAny} onSelect={pick} onOpen={(t) => setSheetId(t.id)} />
           </div>
         </div>

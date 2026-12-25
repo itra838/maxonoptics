@@ -217,10 +217,13 @@ export function photoTime(o: {
   const smart = o.hardware.telescopeId?.startsWith('smart') ?? false
   const rig: Rig = { hardware: o.hardware, qe: o.camera.qe, mono: o.camera.mono, filter: o.filter, nm: o.nm }
   const light = skyRate(rig, o.sky)
-  const photo = photoAdvice(o.modes, light, smart ? Math.min(SMART_PHOTO.longest, o.longest) : o.longest, smart ? SMART_PHOTO.shortest : undefined)
+  const advise = (rate: number) => photoAdvice(o.modes, rate, smart ? Math.min(SMART_PHOTO.longest, o.longest) : o.longest, smart ? SMART_PHOTO.shortest : undefined)
+  const photo = advise(light)
   const glow = targetGlow(o.target.type, o.target.mag, o.target.size, o.target.sharpless ?? null, o.target.id)
   if (!glow) return { light, photo, hours: null, never: false }
-  const one = Math.max(LEAST_HOURS[o.goal], hoursNeeded({ rig, type: o.target.type, glow: glow.mag, sky: o.darkSky, readNoiseE: photo.mode.readNoiseE, sec: photo.sec, goal: o.goal }))
+  // The hours are for a sky without the Moon, so they take the photos of such a night and don't change with tonight's Moon.
+  const calm = o.sky === o.darkSky ? photo : advise(skyRate(rig, o.darkSky))
+  const one = Math.max(LEAST_HOURS[o.goal], hoursNeeded({ rig, type: o.target.type, glow: glow.mag, sky: o.darkSky, readNoiseE: calm.mode.readNoiseE, sec: calm.sec, goal: o.goal }))
   return { light, photo, hours: neatHours(one * (o.panels ?? 1)), never: neatHours(one) > PRACTICAL_HOURS }
 }
 

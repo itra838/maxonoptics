@@ -6,6 +6,7 @@ import type { OpticsReadout } from '@/lib/astronomy/optics'
 import { clearAbove, colorBlur, fmtBytes, FPS, USB3_BYTES, videoPlan } from '@/lib/astronomy/planet-video'
 import { useFeature } from '@/lib/sky-planner/features'
 import { formatTime } from '@/lib/astronomy/time'
+import { solarSunLimit } from '@/lib/astronomy/night-plan'
 import { VIDEO } from '@/lib/sky-planner/session'
 import type { Shots } from '@/lib/sky-planner/target-list'
 import type { Hardware } from '@/lib/astronomy/types'
@@ -22,7 +23,8 @@ export function PlanetVideo({ name, body, alt, curve, viewingTime, hardware, opt
   const showVideo = useFeature('planet-video')
   const now = alt(viewingTime)
   const blur = colorBlur(now, hardware.apertureMm)
-  const up = useMemo(() => (curve ? curve.points.filter((p) => p.sunAlt < 0) : []), [curve])
+  const sunLimit = solarSunLimit(body.body.toLowerCase()) ?? -6
+  const up = useMemo(() => (curve ? curve.points.filter((p) => p.sunAlt <= sunLimit && !p.hidden) : []), [curve, sunLimit])
   const top = up.length ? up.reduce((a, b) => (b.alt > a.alt ? b : a)) : null
   const best = top ? colorBlur(top.alt, hardware.apertureMm) : null
   const limit = clearAbove(hardware.apertureMm)
@@ -43,6 +45,7 @@ export function PlanetVideo({ name, body, alt, curve, viewingTime, hardware, opt
     onAdvice(clips ? [{ filter: VIDEO, sec: clipSec, count: clips }] : null)
     return () => onAdvice(null)
   }, [clips, clipSec, onAdvice])
+  const smart = hardware.telescopeId?.startsWith('smart') ?? false
   const mono = hardware.cameraId?.startsWith('mono') ?? false
   const waits = blur && best && top && blur.level !== 'none' && top.alt > now + 5
   const blurOn = showBlur && hardware.apertureMm > 0
@@ -55,7 +58,7 @@ export function PlanetVideo({ name, body, alt, curve, viewingTime, hardware, opt
             Color blur from the air
           </h3>
           {!blur ? (
-            <p className="mt-1 text-[13px] text-pretty text-[var(--sp-text-2)]">{It} is {now < 0 ? 'below' : 'almost on'} the horizon at {formatTime(viewingTime, tz)}, so there is nothing to sharpen yet.{top && top.alt > 10 ? ` It is highest while the Sun is down at ${formatTime(top.t, tz)}, ${Math.round(top.alt)}° up.` : ''}</p>
+            <p className="mt-1 text-[13px] text-pretty text-[var(--sp-text-2)]">{It} is {now < 0 ? 'below' : 'almost on'} the horizon at {formatTime(viewingTime, tz)}, so there is no color blur to show yet.{top && top.alt > 10 ? ` It is highest while the Sun is down at ${formatTime(top.t, tz)}, ${Math.round(top.alt)}° up.` : ''}</p>
           ) : (
             <>
               <p className="mt-1 text-[14px]">
@@ -70,7 +73,7 @@ export function PlanetVideo({ name, body, alt, curve, viewingTime, hardware, opt
                   ? 'The spread is smaller than the detail your telescope can show, so it costs you nothing.'
                   : waits
                     ? `First, wait: at ${formatTime(top!.t, tz)} it stands ${Math.round(top!.alt)}° high and the spread drops to ${fmtAngle(best!.arcsec / 3600)}. ${best!.level === 'none' ? 'Then you need no corrector.' : `An atmospheric dispersion corrector${imaging && !mono ? ', or aligning the red, green and blue layers after stacking,' : ''} still helps.`}`
-                    : `This is about as high as it gets tonight. An atmospheric dispersion corrector (ADC) puts the colors back together. ${imaging ? (mono ? 'With single-color filters on your mono camera the effect is much smaller.' : 'Aligning the red, green and blue layers after stacking, for free, fixes part of it.') : 'A light yellow or orange filter also helps, for much less.'}`}
+                    : `This is about as high as it gets on this night. ${smart ? '' : 'An atmospheric dispersion corrector (ADC) puts the colors back together. '}${imaging ? (mono ? 'With single-color filters on your mono camera the effect is much smaller.' : 'Aligning the red, green and blue layers after stacking, for free, fixes part of it.') : 'A light yellow or orange filter also helps, for much less.'}`}
                 {limit < 90 && blur.level !== 'none' ? ` With this telescope it stops mattering above about ${limit}°.` : ''}
               </p>
             </>

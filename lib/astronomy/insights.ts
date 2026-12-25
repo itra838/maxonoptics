@@ -175,6 +175,7 @@ export function visibilityNow(t: ScoredTarget, ctx: VisibilityContext): Visibili
   const solar = t.type === 'planet' || t.type === 'moon'
   const later = t.upFrom && t.upFrom.getTime() > ctx.viewingTime.getTime() ? t.upFrom : null
   const night = nightWord(ctx.window.darkStart, ctx.tz, ctx.now) === 'tonight' ? 'Tonight' : 'That night'
+  const now = night === 'Tonight' ? 'right now' : 'at the chosen time'
   const tonight = later ? `${night} from ${fmt(later)}${t.upUntil ? ` to ${fmt(t.upUntil)}` : ''}` : null
   const seasonal = t.ra != null && t.dec != null ? `Evenings around ${bestEveningMonth(t.ra)}` : null
   const maxPossible = t.dec != null ? 90 - Math.abs(ctx.latitude - t.dec) : 90
@@ -182,21 +183,21 @@ export function visibilityNow(t: ScoredTarget, ctx: VisibilityContext): Visibili
   if (t.altNow < 0) {
     if (maxPossible < 5) return { visible: false, headline: 'Never rises from your latitude', details: [`Declination ${Math.round(t.dec ?? 0)}° stays below your horizon`], when: 'Only from farther south (or north)' }
     const earlier = t.upFrom && t.upUntil && t.upUntil <= ctx.viewingTime ? (t.upFrom < t.upUntil ? `Earlier that night, from ${fmt(t.upFrom)} to ${fmt(t.upUntil)}` : `Earlier that night, around ${fmt(t.upFrom)}`) : null
-    return { visible: false, headline: 'Below the horizon right now', details: [`${Math.round(-t.altNow)}° below the horizon`], when: tonight ?? earlier ?? (t.upFrom ? `${night} from ${fmt(t.upFrom)}` : seasonal ?? `Not during darkness ${night.toLowerCase()}`) }
+    return { visible: false, headline: `Below the horizon ${now}`, details: [`${Math.round(-t.altNow)}° below the horizon`], when: tonight ?? earlier ?? (t.upFrom ? `${night} from ${fmt(t.upFrom)}` : seasonal ?? `Not during darkness ${night.toLowerCase()}`) }
   }
   if (ctx.sunAlt > (solarSunLimit(t.id) ?? -6)) {
     const start = t.upFrom && t.upFrom > ctx.window.darkStart ? t.upFrom : ctx.window.darkStart
     const when = solar ? tonight : ctx.viewingTime > ctx.window.darkStart && ctx.viewingTime < ctx.window.darkEnd ? `Not ${night.toLowerCase()}: the sky stays this bright all night` : t.upFrom && start > ctx.viewingTime ? `From ${fmt(start)}` : seasonal
-    return { visible: false, headline: ctx.sunAlt > 0 ? 'The Sun is up' : 'Sky still too bright (twilight)', details: [`Sun ${Math.round(ctx.sunAlt)}° ${ctx.sunAlt > 0 ? 'above' : 'below'} the horizon`], when }
+    return { visible: false, headline: ctx.sunAlt > 0 ? 'The Sun is up' : 'Sky still too bright (twilight)', details: [`Sun ${Math.abs(Math.round(ctx.sunAlt))}° ${ctx.sunAlt > 0 ? 'above' : 'below'} the horizon`], when }
   }
   if (t.altNow < 10) {
-    return { visible: false, headline: t.altNow < 1.5 ? 'Just rising above the horizon' : `Too low: only ${Math.round(t.altNow)}° above the horizon`, details: ['Thick, hazy air and trees near the horizon hide it'], when: tonight ?? (t.maxAlt > 15 ? `Best at ${fmt(t.bestTime)} (${Math.round(t.maxAlt)}° up)` : seasonal) }
+    return { visible: false, headline: t.altNow < 1.5 ? 'Right on the horizon' : `Too low: only ${Math.round(t.altNow)}° above the horizon`, details: ['Thick, hazy air and trees near the horizon hide it'], when: tonight ?? (t.maxAlt > 15 ? `Best at ${fmt(t.bestTime)} (${Math.round(t.maxAlt)}° up)` : seasonal) }
   }
-  if (t.hidden) return { visible: false, headline: 'Behind your own horizon right now', details: [`${Math.round(t.altNow)}° up, but lower than what stands in that direction`], when: tonight ?? (t.maxAlt > 15 ? `Clear of it at ${fmt(t.bestTime)}` : `Not above your horizon ${night.toLowerCase()}`) }
+  if (t.hidden) return { visible: false, headline: `Behind your own horizon ${now}`, details: [`${Math.round(t.altNow)}° up, but lower than what stands in that direction`], when: tonight ?? (t.maxAlt > 15 ? `Clear of it at ${fmt(t.bestTime)}` : `Not above your horizon ${night.toLowerCase()}`) }
   const cloudLevel = ctx.variables.cloudinessLevel
   if (cloudLevel >= 8) {
     const clear = ctx.hours.find((h) => h.t.getTime() > ctx.viewingTime.getTime() && h.cloud != null && h.cloud < 50 && h.t.getTime() <= ctx.window.darkEnd.getTime())
-    return { visible: false, headline: 'Clouds will hide it', details: ['Forecast cloud cover is too thick right now'], when: clear ? `Clearer around ${fmt(clear.t)}` : `Not ${night.toLowerCase()}: check another night` }
+    return { visible: false, headline: 'Clouds will hide it', details: [`Forecast cloud cover is too thick ${now}`], when: clear ? `Clearer around ${fmt(clear.t)}` : `Not ${night.toLowerCase()}: check another night` }
   }
   const reach = reachMag(ctx.optics, ctx.apertureMm, ctx.variables)
   const effMag = effectiveMag(t)

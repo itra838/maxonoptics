@@ -33,9 +33,12 @@ export function hasPhotoStep(s: Pick<PlanSubject, 'kind' | 'type' | 'body'> | nu
   return shows('exposure') && (!s || (s.kind === 'dso' && s.type !== 'double-star'))
 }
 
-export function planSteps({ photos, telescope, shows }: { photos: boolean; /** any tab of "At the telescope" is showing */ telescope: boolean; shows: (id: string) => boolean }): PlanStep[] {
+/** What the outdoor step is called: people without a telescope are not at one. */
+export const outsideLabel = (h: Pick<Hardware, 'mode'>): string => (h.mode === 'naked-eye' ? 'Outside' : 'At the telescope')
+
+export function planSteps({ photos, telescope, shows, outside = 'At the telescope' }: { photos: boolean; /** any tab of "At the telescope" is showing */ telescope: boolean; shows: (id: string) => boolean; outside?: string }): PlanStep[] {
   const on: Record<StepId, boolean> = { target: true, frame: true, time: true, photos, list: shows('my-list'), telescope, after: shows('projects') }
-  return PLAN_STEPS.filter((s) => on[s.id])
+  return PLAN_STEPS.filter((s) => on[s.id]).map((s) => (s.id === 'telescope' ? { ...s, label: outside, next: outside } : s))
 }
 
 export const stepAfter = (steps: readonly PlanStep[], id: StepId): PlanStep | null => steps[steps.findIndex((s) => s.id === id) + 1] ?? null

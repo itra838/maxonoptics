@@ -1,6 +1,8 @@
 'use client'
 // "How long to expose": the length of each photo, the camera setting, and the hours and nights the
 // target needs, from the visitor's telescope, camera, sky and tonight's Moon.
+import { FILTER_TERMS } from '@/lib/sky-planner/explain'
+import { Terms } from './Terms'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useCatalogue } from '@/components/store/client'
@@ -67,6 +69,7 @@ export function ExposurePlan({
   planned,
   room,
   gapSec,
+  wet = false,
   gear,
   onShots,
   onAdvice,
@@ -88,6 +91,8 @@ export function ExposurePlan({
   room: { sec: number; why: NoTime | 'bright' | null }
   /** seconds lost after every photo */
   gapSec: number
+  /** the forecast rules the whole night out */
+  wet?: boolean
   gear: Omit<SkyInput, 'target'>
   /** what the button to the next step takes along; null when there is nothing to plan tonight */
   onAdvice: (shots: Shots[] | null) => void
@@ -272,7 +277,7 @@ export function ExposurePlan({
 
       {core && <p className="mt-3 max-w-[80ch] text-[13px] text-pretty text-[var(--sp-text-2)]">Photos of {fmtLength(photo.sec)} burn out {core.what}. Take {core.count} short ones of {core.sec} s as well, and blend them in when you process.</p>}
       {rgb.length > 0 && !never && <p className="mt-3 max-w-[80ch] text-[13px] text-pretty text-[var(--sp-text-2)]">These hours are for L alone. For a color photo add about {fmtHours(rgb[0].hours ?? 1)} each of R, G and B.</p>}
-      {!wrong && (canPlan ? <p className="mt-3 text-[12.5px] text-[var(--sp-text-3)]">This night has {fmtDuration(room.sec)} for it beside the rest of your list, counting a pause of {gapSec} s after each photo.</p> : <p className="mt-3 text-[13px] text-[var(--sp-text-2)]">{NO_ROOM[room.why ?? 'never']} Pick another night in the Time step.</p>)}
+      {!wrong && (canPlan ? <p className="mt-3 text-[12.5px] text-[var(--sp-text-3)]">This night has {fmtDuration(room.sec)} for it beside the rest of your list, counting a pause of {gapSec} s after each photo.{wet ? ' The forecast is too bad for it, though: another night may be better.' : ''}</p> : <p className="mt-3 text-[13px] text-[var(--sp-text-2)]">{NO_ROOM[room.why ?? 'never']} Pick another night in the Time step.</p>)}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {canPlan && color && <button type="button" className="sp-btn sp-btn-sm" onClick={() => put(lrgb)}>Plan {lrgb.map(shotText).join(', ')}</button>}
         {canPlan && <button type="button" className="sp-btn sp-btn-sm" onClick={() => put(mainPlan)}>Plan {mainPlan.map(shotText).join(' and ')}{color ? ' only' : ' for this night'}</button>}
@@ -283,11 +288,12 @@ export function ExposurePlan({
       {said && <p role="status" className="mt-2 text-[12.5px] text-[var(--sp-text-2)]">{said}</p>}
       {help.length > 0 && <div className="sp-panel mt-4"><Suggestions list={help} heading="What would help here" /></div>}
 
+      <Terms title="What do the filters and settings mean?" items={FILTER_TERMS} />
       <details className="mt-3 text-[12px] text-[var(--sp-text-3)]">
         <summary className="cursor-pointer text-[var(--sp-text-2)]">Where these numbers come from</summary>
         <div className="mt-1.5 max-w-[80ch] space-y-1.5 text-pretty">
           <p>
-            Sky behind the target in its best hours tonight: {sky.toFixed(1)} magnitudes per square arcsecond{moonUp ? ', Moon included' : ''}. That gives {light < 0.1 ? light.toFixed(3) : light.toFixed(2)} electrons per pixel per second. Read noise: {photo.mode.readNoiseE.toFixed(1)} electrons
+            Sky behind the target in its best hours of the night: {sky.toFixed(1)} magnitudes per square arcsecond{moonUp ? ', Moon included' : ''}. That gives {light < 0.1 ? light.toFixed(3) : light.toFixed(2)} electrons per pixel per second. Read noise: {photo.mode.readNoiseE.toFixed(1)} electrons
             {mine.length ? ', from your own test.' : <>, typical for this kind of camera. <Link href="/tools/photo-check" className="underline underline-offset-2">Test your own camera</Link> for exact values.</>}
           </p>
           <p>Each photo is as long as it takes for read noise to add no more than 5% to the noise of the sky. <Link href="/articles/swamp-read-noise" className="underline underline-offset-2">Why that is enough</Link></p>

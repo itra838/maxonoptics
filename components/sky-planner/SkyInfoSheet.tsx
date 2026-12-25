@@ -4,6 +4,7 @@
 // photograph it with your own gear, links to what is in and around it, and a Wikipedia summary.
 // Facts come from the d3-celestial catalogue (see lib/astronomy/sky-index.ts); values the catalogue
 // does not have are left out rather than guessed.
+import { decText, raText } from '@/lib/photo-check/position'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import type { Observer } from 'astronomy-engine'
@@ -84,17 +85,17 @@ function visibilityOf(ra: number, dec: number, ctx: SkyInfoContext, noun: string
   const circumpolar = lat >= 0 ? dec >= 90 - lat : dec <= -90 - lat
   const month = bestEveningMonth(ra)
   if (maxAlt <= 0) return { up: false, headline: `Never rises from your latitude`, detail: `${noun} stays below the horizon all year at ${fmt(Math.abs(lat), 1)}°${lat >= 0 ? 'N' : 'S'}; it needs a trip ${dec < 0 ? 'south' : 'north'}.` }
-  const curve = nightCurve((d) => horToAltAz(rotate(eqjToHorMatrix(d, ctx.obs), eqjVector(ra, dec))).alt, ctx.window, ctx.obs, 30, 20, clearFnFor({ id: '', ra, dec }, ctx.obs, ctx.horizon))
+  const curve = nightCurve((d) => horToAltAz(rotate(eqjToHorMatrix(d, ctx.obs), eqjVector(ra, dec))).alt, ctx.window, ctx.obs, 30, 5, clearFnFor({ id: '', ra, dec }, ctx.obs, ctx.horizon))
   // Only the dark hours count: an object can be highest in daylight, which is no use to anyone.
   const dark = curve.points.filter((p) => p.sunAlt <= -12 && !p.hidden)
   const peak = dark.reduce((a, p) => (p.alt > a.alt ? p : a), dark[0] ?? curve.peak)
   const first = dark[0]
   const last = dark.at(-1)
-  let peakText = 'Not up during tonight’s dark hours'
+  let peakText = 'Not up during the dark hours'
   if (peak.alt > 0) {
     if (peak === first && last && last.alt < peak.alt - 2) peakText = `Highest as darkness falls (${Math.round(peak.alt)}° at ${formatTime(peak.t, ctx.tz)}), then sinking`
     else if (peak === last && first && first.alt < peak.alt - 2) peakText = `Climbing all night, ${Math.round(peak.alt)}° by ${formatTime(peak.t, ctx.tz)}`
-    else peakText = `Highest tonight ${formatTime(peak.t, ctx.tz)} at ${Math.round(peak.alt)}°`
+    else peakText = `Highest at ${formatTime(peak.t, ctx.tz)}, ${Math.round(peak.alt)}° up`
   }
   const extra = circumpolar ? 'Never sets from here.' : `Best evenings around ${month}.`
   if (alt > 0)
@@ -217,7 +218,7 @@ function starTips(f: StarFacts, h: Hardware, optics: OpticsReadout): string[] {
   }
   if (s.mag <= 2.2) out.push('Bright enough to focus on: put a Bahtinov mask on it, or zoom live view to the star, then move to your real target.')
   if (s.bv >= 1.2 || s.bv <= -0.05)
-    out.push(`Its ${colourName(s.bv).toLowerCase()} colour shows best in short exposures or slightly out of focus; long exposures burn the core white.`)
+    out.push(`Its ${colourName(s.bv).toLowerCase()} color shows best in short exposures or slightly out of focus; long exposures burn the core white.`)
   if (s.mag <= 1) out.push('Very bright: it may cause halos or diffraction spikes in frames with fainter targets, so leave it just outside the frame when you can.')
   return out
 }
@@ -392,7 +393,7 @@ export function SkyInfoSheet({
               Wikipedia (CC BY-SA) <ExternalLink className="size-3" aria-hidden />
             </a>
           ) : (
-            <span className="text-[11px] text-[var(--sp-text-3)]">Catalogue: d3-celestial / Hipparcos</span>
+            <span className="text-[11px] text-[var(--sp-text-3)]">Catalog: d3-celestial / Hipparcos</span>
           )}
           <span className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
             <button
@@ -428,7 +429,7 @@ export function SkyInfoSheet({
 function StarBody({ f, ctx, onOpen }: { f: StarFacts; ctx: SkyInfoContext; onOpen: (id: string) => void }) {
   const s = f.star
   const temp = temperatureFromBV(s.bv)
-  const near = deepSkyNear(s.ra, s.dec, 8).slice(0, 6)
+  const near = deepSkyNear(s.ra, s.dec, 8).filter((x) => x.d.name !== f.display).slice(0, 6)
   const con = f.con ? CONSTELLATION_FACTS.get(f.con) : null
   return (
     <>
@@ -436,9 +437,9 @@ function StarBody({ f, ctx, onOpen }: { f: StarFacts; ctx: SkyInfoContext; onOpe
         rows={[
           ['Brightness', <>mag {fmt(s.mag, 2)}</>],
           ['Rank', <>{ordinal(f.brightnessRank)} brightest of {fmt(STARS.length)} on this map</>],
-          ['Colour', <>{colourName(s.bv)} · B–V {fmt(s.bv, 2)}</>],
-          ['Surface temp.', <>≈ {fmt(Math.round(temp / 100) * 100)} K <span className="text-[var(--sp-text-3)]">from colour</span></>],
-          ['Position (J2000)', <>RA {fmt(s.ra, 2)}h · Dec {s.dec >= 0 ? '+' : '−'}{fmt(Math.abs(s.dec), 1)}°</>],
+          ['Color', <>{colourName(s.bv)} · B–V {fmt(s.bv, 2)}</>],
+          ['Surface temp.', <>≈ {fmt(Math.round(temp / 100) * 100)} K <span className="text-[var(--sp-text-3)]">from color</span></>],
+          ['Position (J2000)', <>RA {raText(s.ra * 15)} · Dec {decText(s.dec)}</>],
           ['Best evenings', bestEveningMonth(s.ra)],
         ]}
       />

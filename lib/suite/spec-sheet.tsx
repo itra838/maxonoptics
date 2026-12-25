@@ -126,7 +126,7 @@ const FRAME: readonly Row[] = [
   ['Camera angle', '0° to 179° in the frame, counted from north through east'],
   ['Mosaics', `Up to ${MAX_PANELS_PER_SIDE} panels a side and ${MAX_PANELS} in all. Overlap ${pct(OVERLAP_RANGE[0])} to ${pct(OVERLAP_RANGE[1])}, starting at ${pct(DEFAULT_OVERLAP)}. Each panel gets its own center and angle.`],
   ['Planets and Moon', `NASA photos at true size, tilt and phase, with Barlows up to ${BARLOWS.at(-1)}× and crops of ${list(CROPS.map(([w, h]) => `${w} × ${h}`))} pixels`],
-  ['Readouts', 'Field, pixel scale, focal ratio, sampling for the seeing, share of the frame filled. For eyepieces: magnification, exit pupil and true field'],
+  ['Readouts', 'Field, pixel scale, focal ratio, sampling for the seeing, share of the frame filled. For eyepieces: magnification, exit pupil and true field. All explained on the spot'],
 ]
 const EXPOSE: readonly Row[] = [
   ['Photo length', `Long enough that read noise adds no more than ${pct(EXTRA_NOISE)} to the noise of the sky`],

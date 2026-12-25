@@ -201,7 +201,7 @@ function finish(base: Base, track: number[], times: Date[], now: { alt: number; 
   // 2. Darkness-window coverage
   const windowHours = Math.max(1, (darkEnd - darkStart) / 3600000)
   score += POINTS.hours * clamp(hoursUp / Math.min(windowHours, 5), 0, 1)
-  if (hoursUp >= 4) reasons.push(`${Math.round(hoursUp)} h above 30° tonight`)
+  if (hoursUp >= 4) reasons.push(`${Math.round(hoursUp)} h above 30° in the dark`)
 
   // 3. Moon
   // The bright heart of Orion's nebula stands out from any city.

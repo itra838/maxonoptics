@@ -48,7 +48,10 @@ export function planSubject(id: string, targets: readonly ScoredTarget[]): PlanS
     const min = (o.min ?? o.maj ?? 0) / 60
     const facts: [string, string][] = []
     if (o.mag != null) facts.push(['Brightness', `mag ${o.mag.toFixed(1)}`])
-    if (o.maj) facts.push(['Size', o.min && o.min !== o.maj ? `${o.maj.toFixed(1)}′ × ${o.min.toFixed(1)}′` : `${o.maj.toFixed(1)}′`])
+    if (o.maj) {
+      const size = (m: number) => (o.maj! >= 60 ? `${(m / 60).toFixed(1)}°` : `${m.toFixed(1)}′`)
+      facts.push(['Size', o.min && o.min !== o.maj ? `${size(o.maj)} × ${size(o.min)}` : size(o.maj)])
+    }
     if (o.surfBr != null) facts.push(['Surface brightness', `${o.surfBr.toFixed(1)} mag/arcsec²`])
     const names = [o.name !== ngcDisplay(o) ? o.name : null, ...o.other, ...o.common.slice(1)].filter(Boolean) as string[]
     if (names.length) facts.push(['Also known as', names.slice(0, 4).join(', ')])
@@ -122,6 +125,10 @@ export function planSubject(id: string, targets: readonly ScoredTarget[]): PlanS
     mag: t.mag,
     type: t.type,
     shape,
+    facts: [
+      ...(t.magKnown === false ? [] : [['Brightness', `mag ${t.mag.toFixed(1)}`] as [string, string]]),
+      ...(t.sizeKnown === false || !maj ? [] : [['Size', maj >= 1 ? `${maj.toFixed(1)}°${min !== maj ? ` × ${min.toFixed(1)}°` : ''}` : `${(maj * 60).toFixed(1)}′${min !== maj ? ` × ${(min * 60).toFixed(1)}′` : ''}`] as [string, string]]),
+    ],
   }
 }
 

@@ -21,7 +21,7 @@ export function SunWarning() {
     <div role="note" className="flex gap-3 rounded-xl border border-[color-mix(in_srgb,var(--sp-warn)_55%,transparent)] bg-[color-mix(in_srgb,var(--sp-warn)_10%,transparent)] p-3.5">
       <TriangleAlert className="mt-0.5 size-5 shrink-0 text-[var(--sp-warn)]" aria-hidden />
       <div className="text-[13.5px] text-pretty">
-        <p className="font-semibold">Never point a telescope at the Sun without a certified solar filter over the front.</p>
+        <p className="font-semibold">Never look at the Sun without certified eclipse glasses, and never point a telescope, binoculars or a camera at it without a certified solar filter over the front.</p>
         <p className="mt-1 text-[var(--sp-text-2)]">One look can blind you for good, and a camera burns out in seconds. Check the filter for holes and fix it so wind can’t lift it. Cap the finder or take it off. Never use a filter that screws into an eyepiece, and never leave the telescope alone.</p>
       </div>
     </div>

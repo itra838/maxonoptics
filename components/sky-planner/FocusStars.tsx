@@ -9,6 +9,7 @@ import { useCatalogue } from '@/components/store/client'
 import { Suggestions } from '@/components/suite/Suggestions'
 import { suggestFocus } from '@/lib/suggest/sun'
 import { compassText } from '@/lib/astronomy/star-hop'
+import { inText } from '@/lib/astronomy/time'
 import type { SkyPlace } from './TelescopeSheet'
 import { Note } from './FeatureSheet'
 
@@ -21,7 +22,7 @@ export function FocusStars({ place, time, obs, horizon, hardware, onShow }: { pl
   return (
     <div className="space-y-4">
       <p className="text-[14px] text-pretty">
-        {stars.length ? <>Focus on one of these before you go to {place.name}. They are bright, high enough for steady air and single stars, best first.</> : <>No bright star is well placed near {place.name} at this time. Any bright star above about 35° will do.</>}
+        {stars.length ? <>Focus on one of these before you go to {inText(place.name)}. They are bright, high enough for steady air and single stars, best first.</> : <>No bright star is well placed near {inText(place.name)} at this time. Any bright star above about 35° will do.</>}
       </p>
       {stars.length > 0 && (
         <ol className="divide-y divide-[var(--sp-border)] rounded-xl border border-[var(--sp-border)]">
@@ -32,7 +33,7 @@ export function FocusStars({ place, time, obs, horizon, hardware, onShow }: { pl
                   {s.name} <span className="sp-num font-normal text-[var(--sp-text-3)]">mag {s.mag.toFixed(1)}</span>
                 </p>
                 <p className="sp-num text-[12.5px] text-pretty text-[var(--sp-text-2)]">
-                  {Math.round(s.sep)}° from {place.name} · {Math.round(s.alt)}° high in the {compassText(s.az)}
+                  {Math.round(s.sep)}° from {inText(place.name)} · {Math.round(s.alt)}° high in the {compassText(s.az)}
                 </p>
                 {!s.sameSide && <p className="text-[12px] text-[var(--sp-text-3)]">On the other side of the meridian: an equatorial mount may flip on the way.</p>}
               </div>

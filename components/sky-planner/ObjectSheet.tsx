@@ -2,6 +2,7 @@
 // Pop-up card for an object tapped in the sky: Wikipedia lead image and summary, how hard it is to
 // photograph, how rare a good view is from here, and a flair saying why it is visible right now
 // (or why not, and when). Native <dialog>: focus trap, Esc and backdrop close come for free.
+import { nightWord } from "@/lib/astronomy/time";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
@@ -222,7 +223,7 @@ export function ObjectSheet({
           <div className="min-w-0 text-[13px]">
             <p className="font-medium">
               {vis.visible
-                ? `Why you can see it now: ${vis.headline.charAt(0).toLowerCase()}${vis.headline.slice(1)}`
+                ? `Why you can see it ${nightWord(ctx.window.darkStart, ctx.tz, ctx.now) === "tonight" ? "now" : "then"}: ${vis.headline.charAt(0).toLowerCase()}${vis.headline.slice(1)}`
                 : vis.headline}
             </p>
             <p className="mt-0.5 text-[12px] text-[var(--sp-text-2)]">

@@ -42,7 +42,7 @@ import {
   upcomingNights,
   type NightSummary,
 } from "@/lib/astronomy/session-plan";
-import { formatTime, tonightNoon, wallTimeIn } from "@/lib/astronomy/time";
+import { formatTime, inText, startText, tonightNoon, wallTimeIn } from "@/lib/astronomy/time";
 import type { Hardware } from "@/lib/astronomy/types";
 import {
   altitudeFnFor,
@@ -59,6 +59,8 @@ import {
 } from "@/lib/sky-planner/aladin";
 import { angleText, decText, raText } from "@/lib/sky-planner/export-plan";
 import { frameRecord, startAngle } from "@/lib/sky-planner/saved-subject";
+import { frameTerms, smallTargetTip } from "@/lib/sky-planner/explain";
+import { Terms } from "./Terms";
 import { PHOTO_FRAME, photoOption } from "@/lib/sky-planner/photo-frame";
 import { newUid, saveTarget, type NightPlanDoc, type SavedTarget, type Shots } from "@/lib/sky-planner/target-list";
 import { VIDEO } from "@/lib/sky-planner/session";
@@ -301,7 +303,7 @@ export function TargetPlanner({
   /** the Moon and planets show before the night is fully dark */
   const sunLimit = solarSunLimit(subject.id) ?? -18;
   const curve = useMemo(
-    () => (altFn ? nightCurve(altFn, window, obs, minAlt, 10, clear, { sun: sunLimit, cloudy }) : null),
+    () => (altFn ? nightCurve(altFn, window, obs, minAlt, 5, clear, { sun: sunLimit, cloudy }) : null),
     [altFn, window, obs, minAlt, clear, sunLimit, cloudy],
   );
   // How well each part of the night suits it, with the Moon and this sky counted in.
@@ -310,6 +312,11 @@ export function TargetPlanner({
   const showNights = useFeature("nights");
   const showMosaics = useFeature("mosaic");
   const showList = useFeature("my-list");
+  // Where it would stand high and dark, had the forecast left any of it.
+  const anyway = useMemo(
+    () => (altFn && cloudy && curve && !curve.windows.length ? nightCurve(altFn, window, obs, minAlt, 5, clear, { sun: sunLimit }).windows : []),
+    [altFn, cloudy, curve, window, obs, minAlt, clear, sunLimit],
+  );
   const night = useMemo(() => {
     if (!curve || subject.kind === "solar" || subject.ra == null || subject.dec == null) return null;
     const { ra: r, dec: d } = subject;
@@ -317,12 +324,17 @@ export function TargetPlanner({
     const points = nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), clear: usable, from: curve.start, to: curve.end, obs, sqm });
     // The best hours are part of the best window named above, where there is one.
     const high = curve.windows.length ? points.map((p) => (curve.windows.some((w) => p.t >= w.from && p.t < w.to) ? p : { ...p, pace: 0 })) : points;
-    const best = bestStretch(high);
+    // High and dark counts, however strong the Moon: the pace then says how little it gathers.
+    const stretch = bestStretch(high, 2, curve.windows.length ? 0 : undefined);
+    // Its steps don't fall on the edges of that window, so it is trimmed to them.
+    const shared = (w: { from: Date; to: Date }) => (stretch ? Math.min(+w.to, +stretch.to) - Math.max(+w.from, +stretch.from) : 0);
+    const inside = curve.windows.filter((w) => shared(w) > 0).sort((a, b) => shared(b) - shared(a))[0];
+    const best = anyway.length ? null : stretch && inside ? { ...stretch, from: stretch.from < inside.from ? inside.from : stretch.from, to: stretch.to > inside.to ? inside.to : stretch.to } : stretch;
     // With nothing left, say whether it is the sky or the visitor's own trees and roofs.
     const hidden = !best && !!horizon && !!bestStretch(nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), from: curve.start, to: curve.end, obs, sqm }));
-    const wet = !best && !!cloudy && !!bestStretch(nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), clear, from: curve.start, to: curve.end, obs, sqm }));
+    const wet = !best && !!cloudy && (anyway.length > 0 || !!bestStretch(nightPace({ at: (t) => fixedAltAz(r, d, eqjToHorMatrix(t, obs)), clear, from: curve.start, to: curve.end, obs, sqm })));
     return { points, best, hidden, wet };
-  }, [curve, subject, obs, clear, horizon, sqm, cloudy]);
+  }, [curve, subject, obs, clear, horizon, sqm, cloudy, anyway]);
   const year = wallTimeIn(viewingTime, tz).year;
   const months = useMemo(
     () => (altFn && fixed && !subject.placedFor ? bestMonths(altFn, obs, tz, year, minAlt, clear) : null),
@@ -368,7 +380,7 @@ export function TargetPlanner({
     const top = dark.reduce((a, b) => (b.alt > a.alt ? b : a));
     return top.t.getTime() === curve.peak.t.getTime() ? null : top;
   }, [curve, sunLimit]);
-  // Worked out exactly for what stands still among the stars; the curve only has a point every 10 minutes.
+  // Worked out exactly for what stands still among the stars; the curve only has a point every 5 minutes.
   const transit = useMemo(() => {
     if (!curve?.transit || subject.ra == null || subject.dec == null || subject.body) return curve?.transit ?? null;
     return transitNear(subject.ra, subject.dec, curve.transit, obs);
@@ -398,13 +410,13 @@ export function TargetPlanner({
   const filterTip = filterAdvice(subject.type, imaging, bortle, moonBright);
   if (fits && ratio > 0.85 && !frame.circular && subject.kind !== "solar")
     tips.unshift("It only just fits, edge to edge. For room to crop, use a focal reducer or a slightly shorter focal length, or shoot two overlapping panels along its length.");
-  if (filterTip) tips.push(filterTip);
+  if (filterTip && optics.kind !== "naked-eye") tips.push(filterTip);
   if (frame.kind === "scope" && optics.kind === "visual" && (subject.kind === "dso" || (subject.kind === "solar" && subject.body !== "Moon"))) {
     const diffuse = ["galaxy", "emission", "reflection", "snr"].includes(subject.type ?? "") || (subject.type == null && subject.kind === "dso" && big > 0);
     const ep = eyepieceFor(subject.shape?.maj ?? big, plainHardware, diffuse);
     if (ep)
       tips.push(
-        `Try about ${Math.round(ep.mag)}× (a ${ep.eyepieceMm < 10 ? ep.eyepieceMm.toFixed(1) : Math.round(ep.eyepieceMm)} mm eyepiece in your ${Math.round(plainHardware.focalLengthMm)} mm telescope, ${ep.exitPupilMm.toFixed(1)} mm exit pupil), ${ep.seeingCapped ? "and drop lower if the view looks soft" : ep.diffuseCapped ? "no higher: faint glow shows best with an exit pupil of 2 mm or more" : "then go up or down"}. ${ep.seeingCapped ? "The air rarely allows more than about 250×, even though this aperture could take " + ep.maxUseful + "× on a perfect night." : "About " + ep.maxUseful + "× is the most this aperture shows well."}`,
+        `Try about ${Math.round(ep.mag)}× (${/^(8|11|18)/.test(ep.eyepieceMm < 10 ? ep.eyepieceMm.toFixed(1) : String(Math.round(ep.eyepieceMm))) ? "an" : "a"} ${ep.eyepieceMm < 10 ? ep.eyepieceMm.toFixed(1) : Math.round(ep.eyepieceMm)} mm eyepiece in your ${Math.round(plainHardware.focalLengthMm)} mm telescope, ${ep.exitPupilMm.toFixed(1)} mm exit pupil), ${ep.seeingCapped ? "and drop lower if the view looks soft" : ep.diffuseCapped ? "no higher: faint glow shows best with an exit pupil of 2 mm or more" : "then go up or down"}. ${ep.seeingCapped ? "The air rarely allows more than about 250×, even though this aperture could take " + ep.maxUseful + "× on a perfect night." : "About " + ep.maxUseful + "× is the most this aperture shows well."}`,
       );
     if ((subject.mag ?? 0) > 8 && subject.type !== "double-star")
       tips.push(
@@ -477,11 +489,6 @@ export function TargetPlanner({
     );
   };
 
-  /** stretches it would have if the weather held */
-  const anyway = useMemo(
-    () => (altFn && cloudy && curve && !curve.windows.length ? nightCurve(altFn, window, obs, minAlt, 10, clear, { sun: sunLimit }).windows : []),
-    [altFn, cloudy, curve, window, obs, minAlt, clear, sunLimit],
-  );
   const middle = new Date((window.darkStart.getTime() + window.darkEnd.getTime()) / 2);
   const darkest = { t: middle, alt: altFn?.(middle) ?? -90 };
   const flips = optics.kind === "imaging" && gearKind(plainHardware).equatorial;
@@ -508,28 +515,29 @@ export function TargetPlanner({
                   {anyway.length
                     ? `High enough from ${anyway.map((w) => `${formatTime(w.from, tz)} to ${formatTime(w.to, tz)}`).join(", ")}, but the forecast is too bad then.`
                     : window.darkness !== "astronomical" && sunLimit === -18
-                      ? `The sky never gets fully dark on this night. It is darkest around ${formatTime(darkest.t, tz)}, with ${subject.name} ${darkest.alt > 0 ? `${Math.round(darkest.alt)}° up` : "below the horizon"}.`
+                      ? `The sky never gets fully dark on this night. It is darkest around ${formatTime(darkest.t, tz)}, with ${inText(subject.name)} ${darkest.alt > 0 ? `${Math.round(darkest.alt)}° up` : "below the horizon"}.`
                       : `Not above ${minAlt}°${horizon ? " and clear of your own horizon" : ""} ${sunLimit === -18 ? "in full darkness" : "with the Sun far enough down"} ${thatNight}.`}
                 </p>
               )}
               <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
                 {darkPeak
-                  ? <>Highest in darkness: {Math.round(darkPeak.alt)}° at {formatTime(darkPeak.t, tz)}</>
-                  : <>Peaks {Math.round(curve.peak.alt)}° at {formatTime(curve.peak.t, tz)}</>}
+                  ? <>{sunLimit === -18 ? "Highest in darkness" : "Highest with the Sun down"}: {Math.round(darkPeak.alt)}° at {formatTime(darkPeak.t, tz)}</>
+                  : <>{curve.peak.alt < 0 ? "Below the horizon all night" : `Peaks ${Math.round(curve.peak.alt)}° at ${formatTime(curve.peak.t, tz)}`}</>}
+                {!curve.windows.length && !anyway.length && minAlt > 20 && (darkPeak ?? curve.peak).alt >= 20 && window.darkness === "astronomical" ? `. Choose ≥${(darkPeak ?? curve.peak).alt >= 30 ? 30 : 20}° below the chart to plan it lower down` : ""}
                 {best ? ` · best month ${MONTH_NAMES[best[0].month]}` : ""}
               </p>
               {transit && transitDark && (
                 <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
                   Crosses the meridian (due {(dec ?? 0) > obs.latitude ? "north" : "south"}, highest) at{" "}
                   {formatTime(transit, tz)}
-                  {flips
+                  {flips && (!curve.windows.length || curve.windows.some((w) => transit > w.from && transit < w.to))
                     ? ": on an equatorial mount, plan the meridian flip around then."
                     : "."}
                 </p>
               )}
               {moonNear && !body && (
                 <p className="mt-0.5 text-[12px] text-[var(--sp-text-3)]">
-                  Moon at that time: {Math.round(moonNear.sep)}° away,{" "}
+                  When {inText(subject.name)} {/^(Pleiades|Hyades)$/.test(subject.name) ? "are" : "is"} highest, the Moon is {Math.round(moonNear.sep)}° away,{" "}
                   {Math.round(moonNear.illum * 100)}% lit,{" "}
                   {moonNear.alt > 0 ? "above" : "below"} the horizon.
                 </p>
@@ -598,7 +606,7 @@ export function TargetPlanner({
             tabIndex={-1}
             className="truncate text-[18px] font-semibold tracking-[-0.01em] outline-none"
           >
-            {at === "time" ? "Best time for" : at === "photos" ? "Photos of" : "Frame"} {subject.name}
+            {at === "time" ? "Best time for" : at === "photos" ? "Photos of" : "Frame"} {inText(subject.name)}
           </h2>
           <p className="text-[12.5px] sm:truncate text-[var(--sp-text-3)]">
             {subject.subtitle}
@@ -649,7 +657,7 @@ export function TargetPlanner({
               <p className="mt-1.5 text-[11px] text-[var(--sp-text-3)]">
                 Drag to look around, scroll or pinch to zoom, tap a name to frame it instead.{" "}
                 {body
-                  ? `${subject.name} is at its true size${body.phaseFraction < 0.995 ? ", tilt and phase" : " and tilt"} for ${formatTime(viewingTime, tz)}${body.moons.length ? ", with Jupiter’s four large moons" : ""}. Photo: ${BODY_PHOTO[body.body].credit}. `
+                  ? `${startText(subject.name)} is at its true size${body.phaseFraction < 0.995 ? ", tilt and phase" : " and tilt"} for ${formatTime(viewingTime, tz)}${body.moons.length ? ", with Jupiter’s four large moons" : ""}. Photo: ${BODY_PHOTO[body.body].credit}. `
                   : ""}
                 {view === "photo"
                   ? `Sky photo: ${SURVEYS[survey].credit}, via CDS Aladin Lite v${ALADIN_VERSION}.`
@@ -679,7 +687,7 @@ export function TargetPlanner({
             </>
           ) : (
             <div className="grid aspect-[4/3] place-items-center rounded-xl border border-[var(--sp-border)] bg-[var(--sp-panel-2)] p-6 text-center text-[13px] text-[var(--sp-text-2)]">
-              No position is available for {subject.name}.
+              No position is available for {inText(subject.name)}.
             </div>
           )}
         </div>
@@ -747,12 +755,12 @@ export function TargetPlanner({
             </div>
           )}
 
-          {subject.body && frame.kind === "scope" && (
+          {subject.body && frame.kind === "scope" && !gearKind(plainHardware).smart && (
             <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-2.5">
               <div>
                 <span className="sp-label block">Barlow lens</span>
                 <div className="sp-seg mt-1" role="radiogroup" aria-label="Barlow lens">
-                  {[1, 2, 3, 5].map((b) => (
+                  {[1, ...BARLOWS].map((b) => (
                     <button key={b} type="button" role="radio" aria-checked={barlow === b} onClick={() => setBarlow(b)}>
                       {b === 1 ? "None" : `${b}×`}
                     </button>
@@ -773,7 +781,9 @@ export function TargetPlanner({
               )}
               <p className="w-full text-[11px] text-[var(--sp-text-3)]">
                 {optics.kind === "imaging"
-                  ? "Planets are tiny, so imagers enlarge them with a Barlow and record only the middle of the sensor."
+                  ? subject.body === "Moon"
+                    ? "Without a Barlow more of the Moon fits. With one, single craters fill the picture."
+                    : "Planets are tiny, so imagers enlarge them with a Barlow and record only the middle of the sensor."
                   : "A Barlow multiplies the magnification of the eyepiece you have."}
               </p>
             </div>
@@ -922,7 +932,7 @@ export function TargetPlanner({
                   label="Lit"
                   value={`${Math.round(body.phaseFraction * 100)}%`}
                 />
-                <Row label="Brightness" value={`mag ${body.mag.toFixed(1)}`} />
+                <Row label="Brightness" value={`mag ${body.mag.toFixed(1).replace("-", "−")}`} />
                 <Row
                   label="Distance"
                   value={
@@ -959,6 +969,7 @@ export function TargetPlanner({
               />
             )}
           </dl>
+          <Terms className="mt-2" items={frameTerms({ optics, smart: gearKind(plainHardware).smart, scope: frame.kind === "scope", planet: !!subject.body, deepSky: subject.kind === "dso" && subject.type !== "double-star", circular: frame.circular, surface: !!subject.facts?.some(([k]) => k === "Surface brightness") })} />
 
           {!frame.circular && (
             <label className="mt-3 block">
@@ -1080,13 +1091,13 @@ export function TargetPlanner({
       {at === "time" && (
         <div className="space-y-3 p-4 sm:p-5">
           <NightPicker {...choice} viewingTime={viewingTime} tz={tz} showTime={false} className="-ml-1.5" />
-          {windowCard || <p className="text-[13px] text-[var(--sp-text-2)]">No position is available for {subject.name}, so there are no times to show.</p>}
+          {windowCard || <p className="text-[13px] text-[var(--sp-text-2)]">No position is available for {inText(subject.name)}, so there are no times to show.</p>}
         </div>
       )}
       {at === "photos" && (body ? frame.kind !== "scope" : !canExpose) && (
         <div className="p-4 sm:p-5">
           <p className="max-w-[60ch] text-[13.5px] text-pretty text-[var(--sp-text-2)]">
-            This is worked out for your telescope, and you are framing with {frame.kind === "photo" ? "your photo" : frame.label.charAt(0).toLowerCase() + frame.label.slice(1)}. Switch to your telescope to see it, or go on to the next step.
+            This is worked out for your telescope, and you are framing with {frame.kind === "photo" ? "your photo" : (/lens/.test(frame.label) ? "the " : "") + frame.label.charAt(0).toLowerCase() + frame.label.slice(1)}. Switch to your telescope to see it, or go on to the next step.
           </p>
           {options.some((o) => o.id === "scope") && <button type="button" className="sp-btn sp-btn-sm mt-3" onClick={() => { setFrameId("scope"); setMosaicOn(false); setGrid(null); }}>Use my telescope</button>}
         </div>
@@ -1104,21 +1115,21 @@ export function TargetPlanner({
                 {night.best.pace >= 0.9
                   ? ", about as good as your sky gets."
                   : optics.kind === "imaging"
-                    ? `. ${Math.round(night.best.pace * 60)} minutes in a dark, Moonless sky straight overhead would gather as much as an hour then.`
+                    ? `. An hour of photos then is worth about ${Math.round(night.best.pace * 60)} minutes in ideal conditions: straight overhead, with no Moon.`
                     : `, at ${Math.round(night.best.pace * 100)}% of the best your sky can offer.`}
-                {night.best.moonUp ? " The Moon is up during it." : ""}
+                {night.best.moonUp ? ` The Moon is up during it${night.best.pace < 0.35 ? ", so a Moon-free night does much better" : ""}.` : ""}
               </>
             ) : (
               night.wet
-                ? `The forecast is too bad for ${subject.name} on this night. Another night in the chart below may do.`
+                ? `The forecast is too bad for ${inText(subject.name)} on this night. Another night in the chart below may do.`
                 : night.hidden
-                ? `Your horizon hides ${subject.name} for all the time it would be well placed ${thatNight}.`
-                : `${subject.name} never stands high enough in a dark enough sky ${thatNight}.`
+                ? `Your horizon hides ${inText(subject.name)} for all the time it would be well placed ${thatNight}.`
+                : `${startText(subject.name)} never stands high enough in a dark enough sky ${thatNight}.${!body && (subject.type === "globular" || subject.type === "open-cluster" || subject.type === "double-star") && darkest.alt >= minAlt ? ` It is bright enough to try anyway around ${formatTime(darkest.t, tz)}, against a brighter sky.` : ""}`
             )}
           </p>
           <PaceChart points={night.points} best={night.best} now={viewingTime} tz={tz} />
           <p className="mt-1 max-w-[80ch] text-[11px] text-pretty text-[var(--sp-text-3)]">
-            100% is a target straight overhead in full darkness without the Moon, under your own light pollution ({sqm.toFixed(1)} magnitudes per square arcsecond). Height, twilight and moonlight bring it down. Worked out for clear air and unfiltered light; narrowband filters lose far less to the Moon. {cloudy ? "Hours with clouds, strong gusts or rain in the forecast count as zero." : "The forecast doesn’t reach this night, so clouds are not in it."}
+            100% is a target straight overhead in full darkness without the Moon, under your own light pollution ({sqm.toFixed(1)} magnitudes per square arcsecond). Height, twilight and moonlight bring it down. Worked out for clear air{optics.kind === "imaging" ? " and photos without a filter; narrowband filters lose far less to the Moon" : ""}. {cloudy ? "Hours with clouds, strong gusts or rain in the forecast count as zero." : "The forecast doesn’t reach this night, so clouds are not in it."}
           </p>
         </section>
       )}
@@ -1136,6 +1147,7 @@ export function TargetPlanner({
           planned={saved?.shots ?? []}
           room={night?.best || night?.wet || night?.hidden ? room : { sec: 0, why: room.why ?? "bright" }}
           gapSec={list.settings.gapSec}
+          wet={!!night?.wet}
           gear={gear}
           onShots={(shots) => put({ shots })}
           onAdvice={setAdvice}
@@ -1153,8 +1165,8 @@ export function TargetPlanner({
           </h3>
           <p className="mb-2 text-[11.5px] text-[var(--sp-text-3)]">
             {body
-              ? `Hours after dusk with ${subject.name} above ${minAlt}°. Moonlight doesn’t matter to it.`
-              : `Hours of full darkness with ${subject.name} above ${minAlt}°. Bright bars are Moon-free time (Moon down or under 10% lit).`}{" "}
+              ? `Hours between dusk and dawn with ${inText(subject.name)} above ${minAlt}°. Moonlight doesn’t matter to it.`
+              : `Hours of full darkness with ${inText(subject.name)} above ${minAlt}°. Bright bars are Moon-free time (Moon down or under 10% lit).`}{" "}
             Tap a bar to plan that night.
           </p>
           <NightsChart nights={nights} tz={tz} moon={!body} onNight={choice.onNight} />
@@ -1307,7 +1319,9 @@ function NightsChart({ nights: all, tz, moon, onNight }: { nights: NightSummary[
         {runs.length
           ? `Best ${moon ? "Moon-free " : ""}nights: ${runText}.`
           : nights.every((n) => n.darkHours === 0)
-            ? "It is never this high in full darkness in these 30 nights."
+            ? `It is never this high in ${moon ? "full darkness" : "the dark"} in these 30 nights.`
+            : bestFree > 0
+              ? `Under an hour ${moon ? "of Moon-free time " : ""}a night in these 30 nights.`
             : "No Moon-free dark time with it this high in these 30 nights."}
       </p>
     </div>
@@ -1351,6 +1365,10 @@ function planTips({
       out.push(
         `${fitted > 1 ? `With the ${fitted}× Barlow` : "At your focal length"} the disk is about ${px < 10 ? px.toFixed(1) : Math.round(px)} pixels across.`,
       );
+      if (gearKind(hardware).smart) {
+        out.push("Planets stay tiny in a smart telescope, and it takes no Barlow to enlarge them. It is at its best on nebulae, galaxies, star clusters and the Moon. For planets, a longer telescope with a small video camera does far better.");
+        return out;
+      }
       // Advice starts from the bare telescope, then checks the Barlow being tried against it.
       const bare = optics.focalRatio / fitted;
       const { target, barlow } = planetaryFRatio(hardware.pixelUm, bare);
@@ -1392,12 +1410,12 @@ function planTips({
     if (body.moons.length) {
       const shown = body.moons.filter((m) => !m.hidden).length;
       out.push(
-        `${shown} of the four large moons are beside the disk now${body.moons.some((m) => m.transit) ? "; one is crossing in front of it, so look for its shadow too" : ""}. They show in binoculars held steady.`,
+        `${shown === 4 ? "All four large moons are" : shown === 1 ? "One of the four large moons is" : `${shown} of the four large moons are`} beside the disk at this time${optics.kind !== "naked-eye" && body.moons.some((m) => m.transit) ? "; one is crossing in front of it, so look for its shadow too" : ""}. They show in binoculars held steady.`,
       );
     }
     if (body.ringTilt != null && Math.abs(body.ringTilt) < 4)
       out.push(
-        "The rings are nearly edge-on right now, so they look like a thin line or vanish.",
+        "The rings are nearly edge-on around this date, so they look like a thin line or vanish.",
       );
     return out;
   }
@@ -1417,7 +1435,11 @@ function planTips({
       `It is bigger than this frame: show the ${panelCount}-panel mosaic, or pick a shorter lens from the list.`,
     );
   else if (!fits && !frame.circular)
-    out.push("Far bigger than this frame: pick a camera lens from the list.");
+    out.push(
+      panelCount > MAX_PANELS
+        ? "Far bigger than this frame: pick a camera lens from the list."
+        : "It fills this frame edge to edge, with no room to crop: pick a shorter lens from the list, or plan a mosaic.",
+    );
   else if (!fits)
     out.push("Bigger than this field of view: pick a wider option from the list.");
   if (
@@ -1427,9 +1449,9 @@ function planTips({
     big < Math.min(frame.w, frame.h) * 0.12
   )
     out.push(
-      optics.kind === "visual"
-        ? "It is small in this view: a shorter eyepiece (more magnification) shows it larger."
-        : "It is small in this frame: a longer focal length or a Barlow shows more detail, or crop the result.",
+      optics.kind === "imaging"
+        ? smallTargetTip(optics, subject.type)
+        : "It is small in this view: a shorter eyepiece (more magnification) shows it larger.",
     );
   if (frame.kind === "lens")
     out.push(
@@ -1441,7 +1463,7 @@ function planTips({
     optics.kind === "imaging"
   )
     out.push(
-      "A bright single star is a good focus target: use a Bahtinov mask, then slew to your subject.",
+      "A bright star like this is good to focus on: use a Bahtinov mask, then move to your target.",
     );
   return out;
 }
