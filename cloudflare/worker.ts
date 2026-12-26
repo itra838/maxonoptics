@@ -1,11 +1,12 @@
 // Cloudflare Worker for the live preview. Static pages come straight from out/ (see wrangler.jsonc);
-// only /api/* reaches this file, which reuses the Next.js route handlers unchanged.
+// only /api/* and /videos/* reach this file. The API reuses the Next.js route handlers unchanged.
 import { GET as forecastHistory } from '../app/api/forecast-history/route'
 import { GET as geocode } from '../app/api/geocode/route'
 import { GET as objectInfo } from '../app/api/object-info/route'
 import { GET as satellites } from '../app/api/satellites/route'
 import { GET as skyConditions } from '../app/api/sky-conditions/route'
 import { GET as smallBodies } from '../app/api/small-bodies/route'
+import { serveVideo, type Assets } from './video'
 
 const routes: Record<string, (request: Request) => Promise<Response>> = {
   '/api/forecast-history': forecastHistory,
@@ -21,8 +22,10 @@ interface Context {
 }
 
 const worker = {
-  async fetch(request: Request, _env: unknown, ctx: Context): Promise<Response> {
-    const handler = routes[new URL(request.url).pathname]
+  async fetch(request: Request, env: { ASSETS: Assets }, ctx: Context): Promise<Response> {
+    const { pathname } = new URL(request.url)
+    if (pathname.startsWith('/videos/')) return serveVideo(request, env.ASSETS)
+    const handler = routes[pathname]
     if (!handler) return Response.json({ error: 'Not found' }, { status: 404 })
     if (request.method !== 'GET') return Response.json({ error: 'Method not allowed' }, { status: 405 })
 

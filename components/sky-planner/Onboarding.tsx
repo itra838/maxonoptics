@@ -8,6 +8,7 @@ import type { PlannerLocation, PlannerProfile } from '@/lib/astronomy/types'
 import { skyDarknessAt } from '@/lib/sky-planner/sky-glow'
 import { unnamed } from '@/lib/sky-planner/setups'
 import { useFeature } from '@/lib/sky-planner/features'
+import { IntroVideo } from '@/components/suite/IntroVideo'
 import { BrandLockup } from './BrandLockup'
 import { HorizonEditor } from './HorizonEditor'
 import { PlaceMap } from './PlaceMap'
@@ -122,6 +123,7 @@ export function Onboarding({
         {!initial && step === 0 && (
           <section className="mt-8 border-t border-[var(--sp-border)] pt-5" aria-labelledby="sp-about-h">
             <h2 id="sp-about-h" className="text-[14px] font-semibold">What Sky Explorer shows you</h2>
+            <div className="mt-3 mb-4"><IntroVideo /></div>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--sp-text-2)]">{about} It is free, with no account.</p>
           </section>
         )}

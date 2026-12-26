@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import type { Metadata } from 'next'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -72,7 +72,7 @@ describe('upkeep', () => {
   })
   it('lists every tool that has a page', async () => {
     const { SUITE_TOOLS } = await import('@/lib/suite/tools')
-    expect(SUITE_TOOLS.map((t) => t.href).sort()).toEqual(FILES.map(routeOf).filter((r) => r.startsWith('/tools/')).sort())
+    expect(SUITE_TOOLS.map((t) => t.href).sort()).toEqual(FILES.map(routeOf).filter((r) => /^\/tools\/[^/]+$/.test(r)).sort())
   })
 })
 
@@ -113,6 +113,18 @@ describe('structured data', () => {
       expect((a.updated ?? a.published) >= a.published, a.slug).toBe(true)
       expect(articleLd(a)).toMatchObject({ datePublished: `${a.published}T12:00:00Z`, image: [expect.stringMatching(/^https:.*\/articles\/[a-z0-9-]+\.webp$/), expect.stringMatching(/^https:.*\.png$/)] })
     }
+  })
+  it('describes the intro video on its own page and in the sitemap', async () => {
+    const { videoLd } = await get('')
+    const { INTRO_VIDEO: v } = await import('@/lib/suite/intro-video')
+    for (const f of [v.src, v.small, v.poster, v.thumb, v.share]) expect(existsSync(`public${f}`), f).toBe(true)
+    // Cloudflare refuses to publish a file over 25 MiB.
+    for (const f of [v.src, v.small]) expect(statSync(`public${f}`).size, f).toBeLessThan(25 * 1024 * 1024)
+    const ld = videoLd(v) as { hasPart: { startOffset: number; endOffset: number }[] }
+    expect(ld).toMatchObject({ '@type': 'VideoObject', uploadDate: v.published, duration: 'PT43S', contentUrl: expect.stringMatching(/^https:.*\.mp4$/) })
+    for (const c of ld.hasPart) expect(c.endOffset).toBeGreaterThan(c.startOffset)
+    const entries = (await (await import('@/lib/seo/sitemap')).sitemapEntries()).filter((e) => e.videos)
+    expect(entries.map((e) => e.url)).toEqual([expect.stringMatching(/\/tools\/sky-planner\/intro$/)])
   })
   it('leaves page sections out of breadcrumbs', async () => {
     const { breadcrumbLd } = await import('@/lib/seo/breadcrumb')

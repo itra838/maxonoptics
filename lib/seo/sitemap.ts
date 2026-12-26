@@ -5,6 +5,7 @@ import { getCommerce } from '@/lib/commerce'
 import { BRANDS } from '@/lib/store/brands'
 import { toItem } from '@/lib/store/item'
 import { buildSetups } from '@/lib/store/setups'
+import { INTRO_VIDEO } from '@/lib/suite/intro-video'
 import { SUITE_TOOLS } from '@/lib/suite/tools'
 import { mayList, PAGE_LISTING } from './meta'
 import { absolute } from './site'
@@ -30,5 +31,12 @@ export async function sitemapEntries(): Promise<MetadataRoute.Sitemap> {
     ...setups.filter((s) => !s.parts.some((p) => p.item.placeholder)).map((s) => ({ path: `/setups/${s.slug}` })),
     ...items.filter((i) => !i.placeholder).map((i) => ({ path: `/products/${i.handle}` })),
   ]
-  return pages.filter((p) => mayList(p.path)).map(({ path, date }) => ({ url: absolute(path), ...(date && { lastModified: date }) }))
+  const v = INTRO_VIDEO
+  const videos = [{
+    title: v.name, description: v.description, thumbnail_loc: absolute(v.share), content_loc: absolute(v.src),
+    duration: v.seconds, publication_date: v.published,
+  }]
+  return pages.filter((p) => mayList(p.path)).map(({ path, date }) => ({
+    url: absolute(path), ...(date && { lastModified: date }), ...(path === v.path && { videos }),
+  }))
 }

@@ -32,6 +32,7 @@ export const PAGE_LISTING: Record<string, Listing> = {
   '/tools/backfocus': 'always',
   '/tools/power-check': 'always',
   '/tools/sky-planner': 'always',
+  '/tools/sky-planner/intro': 'always',
   '/tools/weather-scorecard': 'always',
   '/tools/photo-check': 'always',
 }

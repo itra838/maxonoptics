@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, BadgeCheck, PackageCheck, ShieldCheck, Truck } from 'lucide-react'
+import { ArrowRight, BadgeCheck, PackageCheck, Play, ShieldCheck, Truck } from 'lucide-react'
 import { ProductCard, Stars } from '@/components/store/bits'
 import { BrandLogo } from '@/components/store/BrandLogo'
 import { getItems, slim } from '@/components/store/data'
@@ -22,6 +22,7 @@ import { FEATURED_ARTICLES, TOOLS } from '@/lib/store/site'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { pageMeta } from '@/lib/seo/meta'
 import { siteLd } from '@/lib/seo/schema'
+import { INTRO_VIDEO } from '@/lib/suite/intro-video'
 import './home.css'
 
 export const metadata = pageMeta({
@@ -179,7 +180,10 @@ export default async function Home() {
         <div className="wrap sec">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div><h2 id="tools-h" className="h-page">Free tools for a better night out</h2><p className="mt-1.5 text-[var(--night-ink)]">No account, and nothing to buy first.</p></div>
-            <Link href="/tools" className="btn !bg-[#f3c36b] !text-[#1c1503]">See all tools</Link>
+            <div className="flex flex-wrap gap-2.5">
+              <Link href={`${INTRO_VIDEO.path}#play`} className="btn btn-night"><Play className="size-4" strokeWidth={2} aria-hidden />Watch Sky Explorer in {INTRO_VIDEO.seconds} seconds</Link>
+              <Link href="/tools" className="btn !bg-[#f3c36b] !text-[#1c1503]">See all tools</Link>
+            </div>
           </div>
           <div className="tools">
             {TOOLS.map((t, k) => (

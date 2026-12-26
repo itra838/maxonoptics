@@ -6,6 +6,7 @@ import { hasLiveStock, isConceptStore } from '@/lib/commerce'
 import type { Listing, StoreItem } from '@/lib/store/item'
 import { RETURN_DAYS } from '@/lib/store/shipping'
 import { CONTACT_EMAIL } from '@/lib/store/site'
+import type { INTRO_VIDEO } from '@/lib/suite/intro-video'
 import type { SuiteTool } from '@/lib/suite/tools'
 import { absolute, SITE_NAME, SITE_URL } from './site'
 
@@ -50,6 +51,16 @@ export const toolLd = (t: SuiteTool): Ld => ({
   image: absolute(`/og/tools/${t.slug}.png`), applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
   isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: org,
   ...(t.specSheet ? { softwareHelp: { '@type': 'CreativeWork', name: `Maxon ${t.name}: technical specification`, url: absolute(t.specSheet), encodingFormat: 'application/pdf' } } : {}),
+})
+
+/** For the page where the video is the main content. The chapters open at their own time through ?t=. */
+export const videoLd = (v: typeof INTRO_VIDEO): Ld => ({
+  '@context': CONTEXT, '@type': 'VideoObject', name: v.name, description: v.description, inLanguage: 'en-US',
+  thumbnailUrl: [absolute(v.share), absolute(v.poster)], uploadDate: v.published, duration: `PT${v.seconds}S`,
+  contentUrl: absolute(v.src), url: absolute(v.path), width: v.width, height: v.height, publisher: org, creator: org, isFamilyFriendly: true,
+  hasPart: v.chapters.map((c, i) => ({
+    '@type': 'Clip', name: c.title, startOffset: c.at, endOffset: v.chapters[i + 1]?.at ?? v.seconds, url: `${absolute(v.path)}?t=${c.at}`,
+  })),
 })
 
 const STOCK: Record<StoreItem['stock']['mode'], string> = {
