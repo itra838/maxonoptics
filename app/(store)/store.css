@@ -135,15 +135,17 @@ select.field { appearance: none; padding-right: 36px; background-image: url("dat
 .nav { display: none; }
 .menu-btn { display: inline-flex; }
 @media (min-width: 1000px) {
-  .head-top { grid-template-columns: auto minmax(260px, 640px) 1fr; gap: 28px; padding-block: 14px 8px; }
+  .head-top { grid-template-columns: auto auto minmax(260px, 640px) 1fr; gap: 28px; padding-block: 14px 8px; }
   .head-search { grid-column: auto; order: 0; }
-  .menu-btn { display: none; }
   .nav { display: flex; align-items: stretch; gap: 2px; }
   .nav > li:first-child { margin-left: -12px; }
   .nav > li:last-child { margin-right: 0; }
   .nav > li > :is(a, button) { display: inline-flex; min-height: 42px; align-items: center; gap: 5px; white-space: nowrap; padding: 0 clamp(8px, 0.95vw, 12px); font-size: clamp(14px, 1.2vw, 14.5px); font-weight: 550; color: #dfe6f6; border-radius: 6px 6px 0 0; }
   .nav > li > [aria-expanded='true'] { background: #fff; color: var(--ink); }
 }
+/* The whole row fits from 1240px. Below that, Sale and Help me choose are in the menu button, which stays. */
+@media (max-width: 1239px) { .nav > .nav-wide { display: none; } }
+@media (min-width: 1240px) { .menu-btn { display: none; } .head-top { grid-template-columns: auto minmax(260px, 640px) 1fr; } }
 .mega { position: absolute; left: 0; right: 0; top: 100%; background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); box-shadow: 0 18px 30px -18px rgb(6 9 19 / 0.45); }
 .mega a { display: flex; min-height: 32px; align-items: center; justify-content: space-between; gap: 12px; border-radius: 4px; padding: 3px 8px; margin-inline: -8px; }
 .mega a span { color: var(--ink-2); font-size: 13px; }

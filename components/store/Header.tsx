@@ -168,8 +168,8 @@ function MainNav({ pillars, reads }: { pillars: MenuPillar[]; reads: PosterData[
         ))}
         <li><Link href="/setups" onPointerEnter={() => later(null, 100)}>Complete setups</Link></li>
         <li><Link href="/brands" onPointerEnter={() => later(null, 100)}>Brands</Link></li>
-        <li><Link href="/sale" onPointerEnter={() => later(null, 100)}>Sale</Link></li>
-        <li className="nav-choose"><Link href="/choose" onPointerEnter={() => later(null, 100)}>Help me choose</Link></li>
+        <li className="nav-wide"><Link href="/sale" onPointerEnter={() => later(null, 100)}>Sale</Link></li>
+        <li className="nav-wide"><Link href="/choose" onPointerEnter={() => later(null, 100)}>Help me choose</Link></li>
         <li className="ml-auto nav-hot nav-read">
           <Trigger id="articles" open={open} onHover={hover} onToggle={toggle}><BookOpen className="size-4" strokeWidth={2} aria-hidden />Articles</Trigger>
           <div id="mega-articles" className="mega" hidden={open !== 'articles'} onPointerEnter={hold}>
