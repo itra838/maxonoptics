@@ -19,7 +19,7 @@ export function CardFit({ item }: { item: StoreItem }) {
 
 export function QuickAdd({ item }: { item: StoreItem }) {
   const [busy, setBusy] = useState(false)
-  if (item.variants.length > 1) return <Link href={`/products/${item.handle}`} tabIndex={-1} aria-hidden className="btn btn-line btn-sm above">Choose {(item.optionName ?? 'version').toLowerCase()}</Link>
+  if (item.variants.length > 1) return <Link href={`/products/${item.handle}`} tabIndex={-1} aria-hidden className="btn btn-line btn-sm above">See options</Link>
   const v = item.variants[0]
   if (!v.stock.canBuy) return <span className="small dim">Not available now</span>
   return (

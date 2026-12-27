@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createCommerce } from '@/lib/commerce'
 import { cardFacts, firstLine, goodFor, HELP, similar, TILES } from '@/lib/store/browse'
 import { BRANDS } from '@/lib/store/brands'
-import { applyFacets, facetsFor, readSelection, searchItems, sortItems } from '@/lib/store/facets'
+import { applyFacets, facetsFor, readSelection, sortItems } from '@/lib/store/facets'
+import { searchItems } from '@/lib/store/search'
 import { toItem } from '@/lib/store/item'
 
 const all = (await createCommerce({}).getProducts()).map(toItem)

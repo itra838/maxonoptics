@@ -6,6 +6,9 @@ export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'arti@maxo
 /** A made-up number from the range reserved for fiction. Shown as text, never as a call link. */
 export const CONTACT_PHONE = '(555) 555-0142'
 
+/** A price that falls this soon after delivery is refunded down to the new one. */
+export const PRICE_DROP_DAYS = 14
+
 export interface PolicySection { title?: string; text?: string[]; list?: string[] }
 /** `short` shows at the buy box, `full` on the help page. */
 export interface Policy { id: string; title: string; short: string | null; full: PolicySection[] }
@@ -16,7 +19,7 @@ export const POLICIES: Policy[] = [
     full: [
       { text: [`Orders of ${usd(FREE_OVER)} or more ship free in the 48 contiguous states, in any number of boxes up to 50 lb each. Below that, one flat rate covers the whole order, by total packed weight.`] },
       { title: 'Large and heavy items', text: [`A box from 50 to 100 lb ships for ${usd(OVERSIZE_RATE)}. Anything over 100 lb travels by freight for ${usd(FREIGHT_RATE)}, delivered to the curb with a lift gate and an appointment. Both are free as part of a complete rig.`] },
-      { title: 'When it leaves', list: ['In-stock orders placed before 1 pm Eastern on a weekday leave the same day. Others leave the next business day.', 'Ground takes 1 to 5 business days. Freight takes 5 to 10.', 'Orders over $500 need a signature.', 'An order with a part we are waiting for ships in stages at no extra cost, so the rest is not held up.'] },
+      { title: 'When it leaves', list: ['In-stock orders placed before 1 pm Eastern on a weekday leave the same day. Others leave the next business day.', 'Ground takes 1 to 5 business days. Freight takes 5 to 10. Product pages and the cart turn that into dates, and skip weekends and carrier holidays.', `We email you a tracking link when the order leaves. If you can't find it, write to ${CONTACT_EMAIL} with your order number.`, 'Orders over $500 need a signature.', 'An order with a part we are waiting for ships in stages at no extra cost, so the rest is not held up.'] },
       { title: 'If something is late', text: ['When a shipping date slips, we email you the new one. You can accept it or cancel for a full refund. If we cannot reach you, we cancel and refund.'] },
       { title: 'Batteries, Alaska, Hawaii and abroad', text: ['Lithium batteries over 100 Wh ship by ground only, within the 48 contiguous states. For Alaska, Hawaii and US territories, email us for a quote before you order. We do not ship outside the US.'] },
       { title: 'Damaged on arrival', text: ['Keep the box and send photos within 7 days. We send a replacement, or a refund if we have none, and we deal with the carrier.'] },
@@ -48,7 +51,7 @@ export const POLICIES: Policy[] = [
     id: 'payment', title: 'Payment and sales tax', short: null,
     full: [
       { text: ['The plan is to take major credit cards, Apple Pay, Google Pay and monthly payments, with the lender\'s rate and total shown before you agree. We charge your card when the order ships, not before. Pre-orders are charged when they are ready to leave.'] },
-      { text: ['Sales tax depends on your address and is added at checkout. If a price drops within 14 days of delivery, email us and we refund the difference.'] },
+      { text: [`Sales tax depends on your address and is added at checkout. If a price drops within ${PRICE_DROP_DAYS} days of delivery, email us and we refund the difference.`] },
     ],
   },
 ]
@@ -60,6 +63,15 @@ export const RIG_OFFER: PolicySection[] = [
   { title: 'What you get', list: ['Free shipping on everything, including oversize boxes and freight.', `${RIG_RETURN_DAYS} days to return any part instead of ${RETURN_DAYS}.`] },
   { text: ['It applies by itself, with no code. Every complete setup already qualifies. If you return part of a rig, you keep the free shipping on the rest.'] },
 ]
+
+/** The return promise, in the words used wherever something can be bought. */
+export const PROMISE = {
+  title: `Take it outside for ${RETURN_DAYS} days. If it isn't right, send it back.`,
+  opened: 'Opened is fine, and there is no restocking fee.',
+  short: `Try it outside for ${RETURN_DAYS} days. Opened is fine, with no restocking fee.`,
+  rig: `Try it all outside for ${RIG_RETURN_DAYS} days. Opened is fine, with no restocking fee.`,
+  warranty: 'Two-year warranty from us, not the maker.',
+}
 
 /** Where setup checks and reviews are sent. Without one, the setup check opens the shopper's email app. */
 export const SETUP_CHECK_ENDPOINT = process.env.NEXT_PUBLIC_SETUP_CHECK_ENDPOINT ?? ''
@@ -75,16 +87,26 @@ export const PILLARS = [
 
 export interface MenuLink { label: string; params: string }
 /** Mega-menu links are filters, so they can never point at an empty or made-up page. Empty ones are dropped. */
-export const MENU: Record<string, { title: string; links: MenuLink[] }[]> = {
+export interface MenuGroup { title: string; links: MenuLink[]; /** For shoppers who know the number they need: one compact row under the rest */ expert?: boolean }
+export const MENU: Record<string, MenuGroup[]> = {
   telescopes: [
-    { title: 'By design', links: [
+    { title: 'Who is it for?', links: [
+      { label: 'Beginners', params: 'for=beginners' }, { label: 'Kids and families', params: 'for=kids-and-families' }, { label: 'Travelers', params: 'for=travel' }, { label: 'Photographers', params: 'for=photography' },
+    ] },
+    { title: 'What do you want to see?', links: [
+      { label: 'The Moon and planets', params: 'for=moon-and-planets' }, { label: 'Galaxies and nebulae', params: 'for=galaxies-and-nebulae' }, { label: 'Pictures on your phone', params: 'design=smart-telescope' },
+    ] },
+    { title: 'What do you want to spend?', links: [
+      { label: 'Under $300', params: 'price=under-100&price=100-to-299' }, { label: '$300 to $749', params: 'price=300-to-749' }, { label: '$750 to $1,499', params: 'price=750-to-1-499' }, { label: '$1,500 and up', params: 'price=1-500-to-2-999&price=3-000-and-up' },
+    ] },
+    { title: 'By design', expert: true, links: [
       { label: 'Flat-field refractors', params: 'design=flat-field-refractor' }, { label: 'Refractors', params: 'design=refractor' }, { label: 'Dobsonians', params: 'design=dobsonian' },
       { label: 'Newtonians', params: 'design=newtonian' }, { label: 'Schmidt-Cassegrains', params: 'design=schmidt-cassegrain' }, { label: 'Maksutovs', params: 'design=maksutov' }, { label: 'Smart telescopes', params: 'design=smart-telescope' },
     ] },
-    { title: 'By aperture', links: [
+    { title: 'By aperture', expert: true, links: [
       { label: 'Under 60 mm', params: 'aperture=under-60-mm' }, { label: '60 to 80 mm', params: 'aperture=60-to-80-mm' }, { label: '81 to 110 mm', params: 'aperture=81-to-110-mm' }, { label: '111 to 160 mm', params: 'aperture=111-to-160-mm' }, { label: 'Over 160 mm', params: 'aperture=over-160-mm' },
     ] },
-    { title: 'By what your mount carries', links: [
+    { title: 'By weight', expert: true, links: [
       { label: 'Tubes up to 5 lb', params: 'weight=up-to-5-lb' }, { label: 'Tubes from 5 to 10 lb', params: 'weight=5-to-10-lb' }, { label: 'Tubes from 10 to 20 lb', params: 'weight=10-to-20-lb' },
     ] },
   ],

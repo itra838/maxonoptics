@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { getItems, slim } from '@/components/store/data'
 import { choose, isComplete, QUESTIONS, readAnswers } from '@/lib/store/choose'
 import { findConflicts } from '@/lib/store/conflicts'
-import { applyFacets, facetsFor, onSale, searchItems, sortItems } from '@/lib/store/facets'
+import { applyFacets, discount, facetsFor, onSale, sortItems } from '@/lib/store/facets'
+import { readBudget, search, searchItems } from '@/lib/store/search'
 import { buildKits, KITS } from '@/lib/store/groups'
 import { decodeList, encodeList, LIST_MAX, listHref, readRows } from '@/lib/store/parts-list'
 import { buildSetups } from '@/lib/store/setups'
@@ -83,12 +84,61 @@ describe('search', () => {
   })
 })
 
+describe('product search', () => {
+  const run = (q: string) => search(items, q)
+  const top = (q: string) => run(q).items[0]?.handle ?? ''
+  it('reads through spelling mistakes and says what it searched for', () => {
+    for (const [typed, meant] of [['dobsonain', 'dobsonian'], ['refracter', 'refractor'], ['eyepeice', 'eyepiece'], ['telescpoe', 'telescope']]) {
+      expect(run(typed).items.map((i) => i.handle), typed).toEqual(run(meant).items.map((i) => i.handle))
+      expect(run(typed).note).toContain(meant)
+      expect(run(meant).note).toBeNull()
+    }
+    expect(run('zzzz').items).toEqual([])
+  })
+  it('keeps to a budget, and leaves sizes alone', () => {
+    const under = run('telescope under 300')
+    expect(under.items.length).toBeGreaterThan(2)
+    expect(under.items.every((i) => i.price <= 300)).toBe(true)
+    expect(under.items[0].kind).toBe('scope')
+    expect(run('camera between $200 and $600').items.every((i) => i.price >= 200 && i.price <= 600)).toBe(true)
+    expect(run('telescope under 20').note).toContain('Nothing we have')
+    expect(readBudget('telescope over 160 mm').budget).toBeNull()
+    expect(readBudget('mount under 20 lb').budget).toBeNull()
+    expect(readBudget('8in dobsonian').budget).toBeNull()
+    expect(readBudget('camera under 1,500')).toMatchObject({ budget: { max: 1500 } })
+    expect(readBudget('camera under 1.5k')).toMatchObject({ budget: { max: 1500 } })
+  })
+  it('knows everyday words', () => {
+    expect(top('solar glasses')).toBe('osterfell-eclipse-viewers')
+    expect(top('red flashlight')).toBe('brackwater-red-headlamp')
+    expect(run('reflector').items.length).toBeGreaterThan(3)
+  })
+  it('answers products of other stores with the closest ones, and says so', () => {
+    expect(run('seestar s50').items.every((i) => i.kind === 'smart')).toBe(true)
+    expect(run('asi533mc pro').items.every((i) => i.o.sensor_model?.includes('533'))).toBe(true)
+    expect(run('celestron eyepiece').items.slice(0, 4).every((i) => i.kind === 'eyepiece')).toBe(true)
+    for (const q of ['seestar', 'asi533', 'celestron', 'nexstar 8se', 'eq6-r pro']) expect(run(q).note, q).toMatch(/^We don't carry/)
+    // My rig asks what the shopper owns: a different product would be a wrong answer there.
+    expect(searchItems(items, 'seestar')).toEqual([])
+  })
+  it('sends used gear and orders to an answer', () => {
+    expect(searchSite('used', setups)[0].title).toMatch(/new gear only/)
+    expect(searchSite('track my order', setups)[0].title).toBe('Where is my order?')
+  })
+})
+
 describe('sale', () => {
-  it('has a filter that shows only real reductions, and sorts by saving', () => {
+  it('stays the exception: few crossed-out prices, and affordable ones first', () => {
+    const list = sortItems(items.filter(onSale), 'saving')
+    expect(list.length).toBeGreaterThan(5)
+    expect(list.length / items.length).toBeLessThan(0.15)
+    expect(list.slice(0, 4).every((i) => i.price < 500)).toBe(true)
+  })
+  it('has a filter that shows only real reductions, and sorts by percent off', () => {
     const list = applyFacets(items, facetsFor('all'), { sale: ['reduced-price'] })
     expect(list.length).toBeGreaterThan(0)
     expect(list.every((i) => i.was! > i.price)).toBe(true)
-    const cuts = sortItems(items.filter(onSale), 'saving').map((i) => i.was! - i.price)
+    const cuts = sortItems(items.filter(onSale), 'saving').map(discount)
     expect(cuts).toEqual([...cuts].sort((a, b) => b - a))
     expect(facetsFor('sale').some((f) => f.id === 'sale')).toBe(false)
   })

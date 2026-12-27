@@ -46,14 +46,12 @@ export function ProductCard({ item, rating }: { item: StoreItem; rating?: Review
       <div className="plate"><Drawing item={item} /></div>
       <div className="card-body">
         <h3 className="card-title !font-stretch-normal !tracking-normal"><Link href={`/products/${item.handle}`}>{item.title}</Link></h3>
+        <Price item={item} />
         {rating && <p className="flex flex-wrap items-center gap-x-1.5 small dim"><Stars value={rating.average} />{rating.average.toFixed(1)} ({rating.count} sample)</p>}
         {item.blurb && <p className="card-line">{item.blurb}</p>}
         {facts.length > 0 && <p className="small dim">{facts.join(', ')}</p>}
         <CardFit item={item} />
-        <div className="mt-auto grid gap-1 pt-1">
-          <Price item={item} />
-          <StockLine stock={item.stock} />
-        </div>
+        <p className="mt-auto pt-1"><StockLine stock={item.stock} /></p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <QuickAdd item={item} />
           <CompareToggle handle={item.handle} title={item.title} />

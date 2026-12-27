@@ -13,6 +13,7 @@ import { getArticle, getArticles } from '@/lib/articles/content'
 import { isConceptStore } from '@/lib/commerce'
 import { BRANDS } from '@/lib/store/brands'
 import { BEST_SELLER_NOTE, BEST_SELLERS, TOP_PICKS } from '@/lib/store/featured'
+import { discount } from '@/lib/store/facets'
 import { isCooled, payload, usd, type StoreItem } from '@/lib/store/item'
 import { photo, SETUP_PHOTO, type PhotoId } from '@/lib/store/photos'
 import { getSampleRatings, getSampleReviews } from '@/lib/store/reviews'
@@ -64,9 +65,8 @@ export default async function Home() {
   const start = [scopes, mounts, cameras].map((l) => (opener?.items.find((i) => l.includes(i)) ?? l[0]).handle) as [string, string, string]
 
   const pick = (handles: string[]) => handles.map((h) => all.find((i) => i.handle === h)).filter((i) => i !== undefined)
-  const saved = (i: StoreItem) => (i.was ?? 0) - i.price
-  // The biggest saving in each kind of product under $1,500, so the row has variety and stays within reach.
-  const deals = all.filter((i) => saved(i) > 0 && i.price < 1500 && i.stock.mode === 'in_stock').sort((a, b) => saved(b) - saved(a)).filter((i, k, l) => l.findIndex((j) => j.kind === i.kind) === k).slice(0, 5)
+  // The biggest discount on each kind of product under $1,500, so the row has variety and stays within reach.
+  const deals = all.filter((i) => discount(i) > 0 && i.price < 1500 && i.stock.mode === 'in_stock').sort((a, b) => discount(b) - discount(a)).filter((i, k, l) => l.findIndex((j) => j.kind === i.kind) === k).slice(0, 5)
   const shelves = [
     { id: 'top', title: 'Most popular', items: pick(TOP_PICKS) },
     { id: 'telescopes', title: 'Telescopes', more: '/collections/telescopes', items: pick(BEST_SELLERS.telescopes) },
@@ -92,7 +92,7 @@ export default async function Home() {
         <div className="wrap hero-text">
           <div>
             <h1 className="h-hero">Know it fits before you buy it.</h1>
-            <p className="mt-5 max-w-[44ch] text-[17px] text-[var(--night-ink)]">Telescopes, mounts, cameras and everything between them. Shop freely, and we check that the parts work together.</p>
+            <p className="mt-5 max-w-[44ch] text-[17px] text-[var(--night-ink)]">Telescopes, mounts, cameras and everything between them. Shop freely, and we check that the parts work together. <b className="font-[650] text-white">Use it for {RETURN_DAYS} days, and return it opened with no restocking fee.</b></p>
             <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row">
               <Link href="/collections/telescopes" className="btn btn-act">Shop telescopes</Link>
               <Link href="/choose" className="btn btn-night">Help me choose</Link>

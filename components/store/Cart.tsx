@@ -7,7 +7,9 @@ import { FINAL_SALE_LABEL, formatMoney, getComplianceFlags, getInventoryStatus, 
 import { findConflicts, findMissing, rigFillers } from '@/lib/store/advice'
 import { usd, type StoreItem } from '@/lib/store/item'
 import { cartLines, quoteShipping, rigOffer, FREE_OVER, RIG_RETURN_DAYS } from '@/lib/store/shipping'
+import { CartDelivery } from './Delivery'
 import { FreeShipping } from './FreeShipping'
+import { PromiseLines } from './Promise'
 import { cartActions, useCart, useCatalogue, useRig } from './client'
 import { Drawing } from './Drawing'
 
@@ -97,12 +99,19 @@ export function CartTotals({ cart }: { cart: Cart }) {
   const heavy = s.oversize + s.freight
   const rig = useRig()
   const fillers = all && !offer.earned ? rigFillers(items, subtotal, s.total, all, rig.items) : []
+  const parts = all ? cart.lines.nodes.flatMap((l) => {
+    const item = all.find((i) => i.handle === l.merchandise.product.handle)
+    const v = item?.variants.find((x) => x.id === l.merchandise.id) ?? item?.variants[0]
+    return v ? [{ stock: v.stock, grams: v.grams }] : []
+  }) : []
+  const final = cart.lines.nodes.filter((l) => getComplianceFlags(l.merchandise.product.optics).finalSale).length
   return (
     <div className="grid gap-1.5">
       <p className="flex justify-between"><span>Subtotal</span><span>{formatMoney(cart.cost.subtotalAmount)}</span></p>
       {all && <>
         <p className="flex justify-between"><span>{s.freight ? 'Freight shipping' : s.oversize ? 'Oversize shipping' : 'Shipping'}, estimated</span><span>{s.total ? money(s.total) : 'Free'}</span></p>
-        <p className="flex justify-between border-t border-[var(--line)] pt-1.5 text-[17px] font-[650]"><span>Total before tax</span><span>{money(subtotal + s.total)}</span></p>
+        <p className="flex justify-between border-t border-[var(--line)] pt-1.5 text-[17px] font-[650]"><span>Delivered, before tax</span><span>{money(subtotal + s.total)}</span></p>
+        <CartDelivery parts={parts} />
         {offer.earned
           ? <p className="fit fit-fits small"><Check strokeWidth={2.25} aria-hidden />Complete rig: it all ships free, with {RIG_RETURN_DAYS} days to return.</p>
           : <>
@@ -110,7 +119,8 @@ export function CartTotals({ cart }: { cart: Cart }) {
             {fillers.length > 0 ? <FreeShipping fillers={fillers} fee={s.total} /> : offer.next && <p className="small">{offer.next} to make it a <Link href="/help#rig-offer" className="link">complete rig</Link>. Then {heavy ? 'the freight is free too' : 'everything ships free'} and returns run {RIG_RETURN_DAYS} days.</p>}
           </>}
       </>}
-      <p className="small dim">Rates are for the 48 contiguous states.</p>
+      <p className="small dim">Rates and dates are for the 48 contiguous states.</p>
+      <PromiseLines rig={offer.earned} finalSale={!final ? 'none' : final === cart.lines.nodes.length ? 'all' : 'some'} />
     </div>
   )
 }

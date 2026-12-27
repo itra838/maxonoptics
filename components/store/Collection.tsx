@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useDeferredValue, useRef, useState } from 'react'
 import { ChevronDown, LayoutGrid, Rows3, SlidersHorizontal, X } from 'lucide-react'
-import { applyFacets, facetCounts, facetsFor, readSelection, searchItems, SORTS, sortItems, type FacetValue, type Facet } from '@/lib/store/facets'
+import { applyFacets, facetCounts, facetsFor, readSelection, SORTS, sortItems, type FacetValue, type Facet } from '@/lib/store/facets'
+import { search } from '@/lib/store/search'
 import { HELP, TILES } from '@/lib/store/browse'
 import { photo } from '@/lib/store/photos'
 import { checkRig, worst } from '@/lib/store/fit'
@@ -120,7 +121,8 @@ function View({ collection, items, ratings, query, push }: Props & { query: stri
   const params = new URLSearchParams(query)
   const facets = facetsFor(collection)
   const q = params.get('q') ?? ''
-  const pool = collection === 'search' ? searchItems(items, q) : items
+  const found = collection === 'search' ? search(items, q) : null
+  const pool = found?.items ?? items
   const selection = readSelection(facets, params)
   const rig = useRig()
   const rigOnly = params.get('rig') === '1'
@@ -175,6 +177,7 @@ function View({ collection, items, ratings, query, push }: Props & { query: stri
             <button type="button" aria-pressed={table} aria-label="Spec table" onClick={() => set('view', 'table')}><Rows3 className="size-[18px]" strokeWidth={1.75} aria-hidden /></button>
           </div>
         </div>
+        {found?.note && !bare && <p className="mb-4 rounded-md bg-[var(--wash)] px-3.5 py-2.5">{found.note}</p>}
         {active.length > 0 && (
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {active.map((v) => <button key={v.facet.id + v.slug} type="button" className="pill" onClick={() => toggle(v.facet.id, v.slug)} aria-label={`Remove filter ${v.facet.label}: ${v.value}`}>{v.value}<X className="size-3.5" strokeWidth={2.25} aria-hidden /></button>)}
@@ -184,7 +187,8 @@ function View({ collection, items, ratings, query, push }: Props & { query: stri
         {list.length === 0 ? (
           <div className="grid justify-items-start gap-3 border-t border-[var(--line)] py-12">
             <p className="h-sub font-[650]">{collection === 'search' ? `No products match “${q}”` : 'Nothing matches all of those filters'}</p>
-            <p className="dim">{rigOnly ? 'Your rig may rule everything out. Turn that switch off to see the rest.' : collection === 'search' ? 'Try a shorter word, such as telescope, Moon or eyepiece. Anything else we found is on this page too.' : 'Remove one to widen the list.'}</p>
+            <p className="dim">{rigOnly ? 'Your rig may rule everything out. Turn that switch off to see the rest.' : collection === 'search' ? 'Try a plain word such as telescope, Moon or eyepiece, or a price such as “telescope under 300”. Anything else we found is on this page too.' : 'Remove one to widen the list.'}</p>
+            {collection === 'search' && <Link href="/choose" className="btn btn-line">Help me choose</Link>}
             {(active.length > 0 || rigOnly) && <button type="button" className="btn btn-line" onClick={clear}>Clear filters</button>}
           </div>
         ) : table ? <SpecTable items={list} /> : (

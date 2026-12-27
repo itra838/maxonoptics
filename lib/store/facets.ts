@@ -2,7 +2,7 @@
 import { GOOD_FOR, goodFor } from './browse'
 import { BEST_SELLERS } from './featured'
 import { DESIGN_LABEL } from './fit'
-import { diagonal, isCooled, isMono, n, payload, threads, type StoreItem } from './item'
+import { diagonal, isCooled, isMono, payload, threads, type StoreItem } from './item'
 import { kindPlural } from './sheet'
 
 export interface Facet {
@@ -121,7 +121,7 @@ export function facetCounts(items: StoreItem[], facets: Facet[], sel: Selection)
 export const SORTS = [
   { id: 'featured', label: 'Featured' },
   { id: 'stock', label: 'In stock first' },
-  { id: 'saving', label: 'Largest saving' },
+  { id: 'saving', label: 'Biggest discount' },
   { id: 'price-asc', label: 'Price, low to high' },
   { id: 'price-desc', label: 'Price, high to low' },
   { id: 'spec', label: 'Main spec, high to low' },
@@ -133,17 +133,18 @@ const RANK: Record<StoreItem['stock']['mode'], number> = { in_stock: 0, more_on_
 const main = (i: StoreItem) => payload(i) ?? i.o.aperture_mm ?? diagonal(i) ?? i.o.battery_capacity_wh ?? i.o.optical_path_length_mm ?? 0
 /** Categories in the order people build a rig, so the default view isn't a pile of spacers. */
 const KIND_FIRST: StoreItem['kind'][] = ['scope', 'smart', 'mount', 'camera', 'solar-scope', 'wedge', 'filter', 'controller', 'corrector', 'eyepiece', 'power', 'drawer', 'wheel', 'guide-camera', 'guide-scope', 'oag']
-const kindRank = (i: StoreItem) => { const at = KIND_FIRST.indexOf(i.kind); return at < 0 ? 99 : at }
+export const kindRank = (i: StoreItem) => { const at = KIND_FIRST.indexOf(i.kind); return at < 0 ? 99 : at }
 
 /** Hand-picked products first: every category's top pick, then every second pick, and so on. */
 const PICK = new Map(Object.values(BEST_SELLERS).flatMap((l) => l.map((h, k) => [h, k] as const)))
 const pick = (i: StoreItem) => (i.stock.canBuy ? (PICK.get(i.handle) ?? 99) : 100)
 
-const saving = (i: StoreItem) => (onSale(i) ? i.was! - i.price : 0)
+/** By percent, so a few dollars off a headlamp can come before a big number on an expensive mount. */
+export const discount = (i: StoreItem) => (onSale(i) ? 1 - i.price / i.was! : 0)
 
 export function sortItems(items: StoreItem[], sort: string): StoreItem[] {
   const by: Record<string, (a: StoreItem, b: StoreItem) => number> = {
-    saving: (a, b) => saving(b) - saving(a) || a.price - b.price,
+    saving: (a, b) => discount(b) - discount(a) || a.price - b.price,
     'price-asc': (a, b) => a.price - b.price,
     'price-desc': (a, b) => b.price - a.price,
     spec: (a, b) => kindRank(a) - kindRank(b) || main(b) - main(a),
@@ -152,27 +153,4 @@ export function sortItems(items: StoreItem[], sort: string): StoreItem[] {
   const stock = (a: StoreItem, b: StoreItem) => Number(a.stock.mode === 'sold_out') - Number(b.stock.mode === 'sold_out') || kindRank(a) - kindRank(b) || RANK[a.stock.mode] - RANK[b.stock.mode]
   by.featured = (a, b) => pick(a) - pick(b) || stock(a, b)
   return [...items].sort(by[sort] ?? stock)
-}
-
-/** Words people type that say nothing about the product. */
-const FILLER = new Set(['a', 'an', 'and', 'the', 'for', 'of', 'to', 'with', 'my', 'best', 'good', 'buy'])
-
-/** Ranks by how well the words match. Every word that means something has to appear somewhere. */
-export function searchItems(items: StoreItem[], q: string, max = Infinity): StoreItem[] {
-  const words = q.toLowerCase().replace(/(\d) ?-?(?:inch(?:es)?\b|in\b|["″])/g, '$1in').split(/[^a-z0-9./]+/).filter((w) => w && !FILLER.has(w))
-  if (!words.length) return []
-  const scored = items.flatMap((i) => {
-    const title = i.title.toLowerCase().replace(/["″]/g, 'in')
-    const more = [i.type, goodFor(i).join(' '), kindPlural(i.kind), i.tags.join(' ').replace(/-/g, ' '), i.o.sensor_model, i.o.optical_design, i.o.mount_drive, threads(i).join(' '), i.x.filterSizes?.join(' '), i.variants.map((v) => `${v.sku ?? ''} ${v.title}`).join(' '),
-      i.o.focal_ratio && `f/${n(i.o.focal_ratio)}`, i.o.aperture_mm && `${i.o.aperture_mm}mm`].join(' ').toLowerCase()
-    let score = 0
-    for (const w of words) {
-      if (title.split(/[\s-]+/).some((t) => t.startsWith(w))) score += 5
-      else if (title.includes(w)) score += 3
-      else if (more.includes(w)) score += 1
-      else return []
-    }
-    return [{ i, score: score - Number(i.stock.mode === 'sold_out') - kindRank(i) / 200 }]
-  })
-  return scored.sort((a, b) => b.score - a.score).slice(0, max).map((s) => s.i)
 }

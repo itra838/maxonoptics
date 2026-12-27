@@ -2,12 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
-import { Check, ChevronDown, PackageCheck, RotateCcw, ShieldAlert, ShieldCheck, Wrench, X } from 'lucide-react'
+import { Check, ChevronDown, ShieldAlert, Wrench, X } from 'lucide-react'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { Crumbs, FitLabel, ProductCard, Stars } from '@/components/store/bits'
 import { BuyBox, SetupPicker } from '@/components/store/BuyBox'
 import { getItems, slim } from '@/components/store/data'
 import { Drawing, drawingNote } from '@/components/store/Drawing'
+import { ProductPictures } from '@/components/store/ProductPictures'
+import { BuyPromise } from '@/components/store/Promise'
 import { ReviewForm } from '@/components/store/ReviewForm'
 import { Fold } from '@/components/store/Fold'
 import { ToolReason } from '@/components/store/ToolReason'
@@ -26,9 +28,7 @@ import { getSampleRatings, getSampleReviews, summarize } from '@/lib/store/revie
 import { completeSetup, fitMatrix, fitSheet, warning, type Line } from '@/lib/store/sheet'
 import { rigFillers } from '@/lib/store/advice'
 import { shippingFee } from '@/lib/store/shipping'
-import { PILLARS, POLICIES } from '@/lib/store/site'
-
-const POLICY_ICON: Record<string, typeof Check> = { returns: RotateCcw, warranty: ShieldCheck }
+import { PILLARS } from '@/lib/store/site'
 
 export async function generateStaticParams() {
   return (await getItems()).map((i) => ({ handle: i.handle }))
@@ -83,7 +83,7 @@ async function ProductPage({ handle }: { handle: string }) {
   const pillar = PILLARS.find((p) => p.handle === item.pillar)
   const note = drawingNote(item)
   const stand = Boolean(item.image?.small)
-  const policies = POLICIES.filter((p) => p.short)
+  const photoNote = item.image?.loose ? `The photo shows similar gear, not this product: ${item.image.alt.charAt(0).toLowerCase()}${item.image.alt.slice(1)}.` : 'Representative photo of this type of product, not this exact model.'
   const reads = articlesFor(handle)
   const finalSale = item.o.final_sale === true
   const uses = goodFor(item)
@@ -98,25 +98,27 @@ async function ProductPage({ handle }: { handle: string }) {
       <div className="pdp">
         <div className="min-w-0 self-start min-[960px]:sticky min-[960px]:top-[124px]">
           <figure>
-            <div className="plate aspect-[4/3] rounded-lg"><Drawing item={item} detail /></div>
-            {stand ? <figcaption className="small dim mt-2">{item.image?.loose ? `The photo shows similar gear, not this product: ${item.image.alt.charAt(0).toLowerCase()}${item.image.alt.slice(1)}.` : 'Representative photo of this type of product, not this exact model.'} <Link href="/help/photos" className="link">Photo credits</Link></figcaption> : note && <figcaption className="small dim mt-2">{note}</figcaption>}
+            <ProductPictures item={item} box={listing.box} more={product.images.nodes.filter((p) => p.url !== product.featuredImage?.url)} />
+            {stand ? <figcaption className="small dim mt-2 max-[959px]:hidden">{photoNote} <Link href="/help/photos" className="link">Photo credits</Link></figcaption> : note && <figcaption className="small dim mt-2">{note}</figcaption>}
           </figure>
         </div>
-        <div className="min-w-0">
+        <div className="pdp-buy min-w-0">
           <h1 className="h-page">{item.title}</h1>
           <p className="small dim mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             {rating && <a href="#reviews" className="tlink inline-flex min-h-6 items-center gap-1.5"><Stars value={rating.average} />{rating.average.toFixed(1)} from {rating.count} sample reviews</a>}
             <span>By {brand ? <Link href={`/brands/${brand.slug}`} className="link">{item.vendor}</Link> : item.vendor}</span>
           </p>
-          <p className="prose mt-3 text-[16.5px]">{listing.intro}</p>
-          {uses.length > 0 && <div className="mt-4 flex flex-wrap items-center gap-2"><span className="small font-[600]">Good for</span>{GOOD_FOR.filter((g) => uses.includes(g)).map((g) => <Link key={g} href={`/collections/${item.pillar || 'all'}?for=${slug(g)}`} className="pill">{g}</Link>)}</div>}
+          <div className="pdp-about">
+            <p className="prose text-[16.5px]">{listing.intro}</p>
+            {uses.length > 0 && <div className="mt-4 flex flex-wrap items-center gap-2"><span className="small font-[600]">Good for</span>{GOOD_FOR.filter((g) => uses.includes(g)).map((g) => <Link key={g} href={`/collections/${item.pillar || 'all'}?for=${slug(g)}`} className="pill">{g}</Link>)}</div>}
+            {stand && <p className="small dim mt-4 min-[960px]:hidden">{photoNote} <Link href="/help/photos" className="link">Photo credits</Link></p>}
+          </div>
           {warn && <p className="tint-no mt-4 flex gap-2.5 rounded-md p-3 font-[600] text-[var(--bad)]"><ShieldAlert className="mt-0.5 size-5 shrink-0" strokeWidth={2} aria-hidden />{warn}</p>}
           <ToolReason handle={item.handle} />
-          <div className="mt-5">
+          <div className="pdp-box">
             <BuyBox item={slim(item)} required={picks.filter((p) => p.need)} fillers={fillers}>
-              <div className="grid gap-2 border-t border-[var(--line)] pt-4">
-                {policies.filter((p) => !(finalSale && p.id === 'returns')).map((p) => { const Icon = POLICY_ICON[p.id] ?? PackageCheck; return <p key={p.id} className="flex gap-2 small"><Icon className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden /><span><b className="font-[650]">{p.title}.</b> {p.short} <Link href={`/help#${p.id}`} className="link">Details</Link></span></p> })}
-                <p className="flex gap-2 small"><PackageCheck className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden /><span><b className="font-[650]">Fit promise.</b> If we say it fits and it doesn&apos;t, we pay the return both ways. <Link href="/help#returns" className="link">Details</Link></span></p>
+              <div className="grid gap-2.5">
+                <BuyPromise finalSale={finalSale} />
                 {(item.kind === 'scope' || item.kind === 'smart') && <p className="small flex flex-wrap items-center gap-x-1.5"><PlanTonight items={[slim(item)]} label="See what it shows tonight" className="link inline-flex items-center gap-2 font-[600]" /><span className="dim">Free, in Sky Explorer.</span></p>}
                 <p className="small">Not sure it&apos;s the right one? <Link href={`/setup-check?product=${item.handle}`} className="link">Ask us</Link> before you order.</p>
               </div>

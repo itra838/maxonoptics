@@ -17,6 +17,7 @@ export async function getMenu(): Promise<MenuPillar[]> {
     const facets = facetsFor(p.handle)
     const groups = (MENU[p.handle] ?? []).map((g) => ({
       title: g.title,
+      expert: g.expert ?? false,
       links: g.links.map((l) => ({ ...l, count: applyFacets(items, facets, readSelection(facets, new URLSearchParams(l.params))).length })).filter((l) => l.count > 0),
     })).filter((g) => g.links.length)
     return { handle: p.handle, title: p.title, line: p.line, count: items.length, groups }

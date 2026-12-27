@@ -25,7 +25,7 @@ export const RIG_PARTS = 3
 export const RETURN_DAYS = 30
 export const RIG_RETURN_DAYS = 60
 
-const pounds = (grams: number | null) => (grams === null ? 5 : grams / LB) // an unlisted weight ships as a mid-size parcel
+export const pounds = (grams: number | null) => (grams === null ? 5 : grams / LB) // an unlisted weight ships as a mid-size parcel
 const cents = (v: number) => Math.round(v * 100) / 100
 
 function parcelRate(lb: number): number {

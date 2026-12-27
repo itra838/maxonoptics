@@ -3,8 +3,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { ArrowRight, BookOpen, ChevronDown, Menu, Search, ShoppingCart, SlidersHorizontal, Telescope, X } from 'lucide-react'
-import { searchItems } from '@/lib/store/facets'
+import { ArrowRight, BookOpen, ChevronDown, Compass, Menu, Search, ShoppingCart, SlidersHorizontal, Telescope, X } from 'lucide-react'
+import { search } from '@/lib/store/search'
 import { buildSetups } from '@/lib/store/setups'
 import { searchSite } from '@/lib/store/site-search'
 import { usd } from '@/lib/store/item'
@@ -14,7 +14,7 @@ import { Drawing } from './Drawing'
 import { Poster, type PosterData } from './Poster'
 import { ToolArt } from './ToolArt'
 
-export interface MenuPillar { handle: string; title: string; line: string; count: number; groups: { title: string; links: { label: string; params: string; count: number }[] }[] }
+export interface MenuPillar { handle: string; title: string; line: string; count: number; groups: { title: string; expert: boolean; links: { label: string; params: string; count: number }[] }[] }
 
 const href = (handle: string, params?: string) => `/collections/${handle}${params ? `?${params}` : ''}`
 
@@ -27,7 +27,8 @@ function SearchBox() {
   const box = useRef<HTMLFormElement>(null)
   const items = useCatalogue(open)
   const setups = useMemo(() => (items ? buildSetups(items) : []), [items])
-  const hits = open && items && q.trim().length > 1 ? searchItems(items, q, 7) : []
+  const found = open && items && q.trim().length > 1 ? search(items, q) : null
+  const hits = found?.items.slice(0, 7) ?? []
   const show = open && q.trim().length > 1 && items !== null
   const pages = show ? searchSite(q, setups, hits.length ? 3 : 5) : []
   // Products first, then pages, as one list for the arrow keys.
@@ -57,6 +58,7 @@ function SearchBox() {
       />
       <button type="submit" aria-label="Search" className="absolute inset-y-0 right-0 grid w-12 place-items-center text-[#46516b]"><Search className="size-5" strokeWidth={1.75} aria-hidden /></button>
       <div id={`${id}-list`} role="listbox" aria-label="Matching products and pages" className="suggest" hidden={!show}>
+        {found?.note && <p role="presentation" className="px-2 pb-1.5 pt-1 small dim">{found.note}</p>}
         {hits.map((i, k) => (
           <div key={i.handle} id={`${id}-${k}`} role="option" aria-selected={k === at} onPointerDown={(e) => e.preventDefault()} onClick={() => go(`/products/${i.handle}`)} className="cursor-pointer">
             <span className="plate block h-12 w-16 rounded"><Drawing item={i} /></span>
@@ -73,9 +75,9 @@ function SearchBox() {
             </div>
           )
         })}
-        {show && !urls.length && <p className="px-3 py-4 small dim">Nothing matches “{q.trim()}”. Try a thread such as M48, a sensor such as IMX571, or a type such as Dobsonian.</p>}
+        {show && !urls.length && <p className="px-3 py-4 small dim">Nothing matches “{q.trim()}”. Try a plain word such as telescope, Moon or eyepiece, or a price such as “telescope under 300”.</p>}
       </div>
-      <p className="sr" role="status">{show ? `${hits.length} matching products and ${pages.length} pages` : ''}</p>
+      <p className="sr" role="status">{show ? `${found?.note ?? ''} ${hits.length} matching products and ${pages.length} pages` : ''}</p>
     </form>
   )
 }
@@ -93,6 +95,7 @@ function MobileMenu({ pillars }: { pillars: MenuPillar[] }) {
           <div className="flex items-center justify-between border-b border-[var(--line)] py-2 pl-4 pr-2"><p className="h-sub font-[650]">Shop</p><button type="button" className="grid size-11 place-items-center" aria-label="Close menu" onClick={close}><X className="size-5" strokeWidth={1.75} aria-hidden /></button></div>
           <nav aria-label="Menu" className="flex-1 overflow-y-auto px-4 pb-8">
             <div className="grid grid-cols-2 gap-2 py-4">
+              <Link href="/choose" onClick={close} className="menu-tile menu-tile-choose"><Compass className="size-5" strokeWidth={1.75} aria-hidden />Help me choose</Link>
               <Link href="/articles" onClick={close} className="menu-tile menu-tile-read"><BookOpen className="size-5" strokeWidth={1.75} aria-hidden />Articles</Link>
               <Link href="/tools" onClick={close} className="menu-tile menu-tile-tool"><Telescope className="size-5" strokeWidth={1.75} aria-hidden />Free tools</Link>
             </div>
@@ -101,12 +104,17 @@ function MobileMenu({ pillars }: { pillars: MenuPillar[] }) {
                 <summary className="!min-h-[52px] !text-base">{p.title}<ChevronDown className="size-4" strokeWidth={1.75} aria-hidden /></summary>
                 <ul className="pb-3">
                   <li><Link href={href(p.handle)} onClick={close} className="link flex min-h-11 items-center font-[600]">All {p.title.toLowerCase()} ({p.count})</Link></li>
-                  {p.groups.flatMap((g) => g.links).map((l) => <li key={l.label}><Link href={href(p.handle, l.params)} onClick={close} className="flex min-h-11 items-center justify-between">{l.label}<span className="dim small">{l.count}</span></Link></li>)}
+                  {p.groups.map((g) => (
+                    <li key={g.title}>
+                      <p className="small dim pt-3 font-[600]">{g.title}</p>
+                      <ul>{g.links.map((l) => <li key={l.label}><Link href={href(p.handle, l.params)} onClick={close} className="flex min-h-11 items-center justify-between">{l.label}<span className="dim small">{l.count}</span></Link></li>)}</ul>
+                    </li>
+                  ))}
                 </ul>
               </details>
             ))}
             <ul>
-              {[['/choose', 'Help me choose'], ['/setups', 'Complete setups'], ['/sale', 'Sale'], ['/brands', 'Shop by brand'], ['/rig', 'My rig'], ['/setup-check', 'Ask for a setup check'], ['/schools-and-clubs', 'Schools, clubs and businesses'], ['/help', 'Help and policies']].map(([h, l]) => <li key={h} className="border-b border-[var(--line)]"><Link href={h} onClick={close} className="flex min-h-[52px] items-center font-[600]">{l}</Link></li>)}
+              {[['/setups', 'Complete setups'], ['/sale', 'Sale'], ['/brands', 'Shop by brand'], ['/rig', 'My rig'], ['/setup-check', 'Ask for a setup check'], ['/schools-and-clubs', 'Schools, clubs and businesses'], ['/help', 'Help and policies']].map(([h, l]) => <li key={h} className="border-b border-[var(--line)]"><Link href={h} onClick={close} className="flex min-h-[52px] items-center font-[600]">{l}</Link></li>)}
             </ul>
           </nav>
         </div>
@@ -138,6 +146,8 @@ function MainNav({ pillars, reads }: { pillars: MenuPillar[]; reads: PosterData[
     return () => { document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', away); document.removeEventListener('focusin', away) }
   }, [open])
 
+  // One bright link at a time: help with choosing on store pages, articles and tools where people read and plan.
+  const reading = /^\/(articles|tools)(\/|$)/.test(path)
   const hover = (id: string) => later(id, open ? 60 : 130)
   const toggle = (id: string) => { clearTimeout(timer.current); setOpen(open === id ? null : id) }
   const hold = () => clearTimeout(timer.current)
@@ -145,32 +155,37 @@ function MainNav({ pillars, reads }: { pillars: MenuPillar[]; reads: PosterData[
 
   return (
     <nav aria-label="Main" ref={root} onPointerLeave={(e) => { if (e.pointerType === 'mouse') later(null, 180) }}>
-      <ul className="nav wrap !mx-auto">
+      <ul className={`nav wrap !mx-auto ${reading ? 'nav-reading' : 'nav-shopping'}`}>
         {pillars.map((p) => (
           <li key={p.handle}>
             <Trigger id={p.handle} open={open} onHover={hover} onToggle={toggle}>{p.title}<ChevronDown className="size-3.5" strokeWidth={2} aria-hidden /></Trigger>
             <div id={`mega-${p.handle}`} className="mega" hidden={open !== p.handle} onPointerEnter={hold}>
-              <div className="wrap grid grid-cols-4 gap-10 py-7">
+              <div className="wrap grid grid-cols-4 gap-x-10 gap-y-6 py-7">
                 <div>
                   <p className="h-sec font-[650]">{p.title}</p>
                   <p className="dim mt-1">{p.line}</p>
                   <Link href={href(p.handle)} onClick={() => setOpen(null)} className="btn btn-act mt-4 !mx-0 !inline-flex !min-h-11 !justify-center !px-[18px] hover:!bg-[var(--act-deep)]">See all {p.count}</Link>
                 </div>
-                {p.groups.map((g) => (
+                {p.groups.filter((g) => !g.expert).map((g) => (
                   <div key={g.title}>
                     <p className="mb-2 font-[650]">{g.title}</p>
                     <ul>{g.links.map((l) => <li key={l.label}><Link href={href(p.handle, l.params)} onClick={() => setOpen(null)}>{l.label}<span>{l.count}</span></Link></li>)}</ul>
                   </div>
                 ))}
+                {p.groups.some((g) => g.expert) && (
+                  <dl className="mega-expert">
+                    {p.groups.filter((g) => g.expert).map((g) => <div key={g.title}><dt>{g.title}</dt><dd>{g.links.map((l) => <Link key={l.label} href={href(p.handle, l.params)} onClick={() => setOpen(null)}>{l.label}<span>{l.count}</span></Link>)}</dd></div>)}
+                  </dl>
+                )}
               </div>
             </div>
           </li>
         ))}
-        <li><Link href="/setups" onPointerEnter={() => later(null, 100)}>Complete setups</Link></li>
-        <li><Link href="/brands" onPointerEnter={() => later(null, 100)}>Brands</Link></li>
+        <li className="nav-mid"><Link href="/setups" onPointerEnter={() => later(null, 100)}>Complete setups</Link></li>
+        <li className="nav-wide"><Link href="/brands" onPointerEnter={() => later(null, 100)}>Brands</Link></li>
         <li className="nav-wide"><Link href="/sale" onPointerEnter={() => later(null, 100)}>Sale</Link></li>
-        <li className="nav-wide"><Link href="/choose" onPointerEnter={() => later(null, 100)}>Help me choose</Link></li>
-        <li className="ml-auto nav-hot nav-read">
+        <li className="ml-auto nav-choose"><Link href="/choose" onPointerEnter={() => later(null, 100)}>Help me choose</Link></li>
+        <li className="nav-hot nav-read">
           <Trigger id="articles" open={open} onHover={hover} onToggle={toggle}><BookOpen className="size-4" strokeWidth={2} aria-hidden />Articles</Trigger>
           <div id="mega-articles" className="mega" hidden={open !== 'articles'} onPointerEnter={hold}>
             <div className="wrap grid grid-cols-[1fr_3.4fr] gap-10 py-7">

@@ -17,7 +17,8 @@ const TOOL_WORDS: Record<ToolId, string> = {
   photo: 'photo picture image check analyze stars soft blurry trailing tilt collimation bahtinov focus fits histogram',
 }
 const PAGES: Entry[] = [
-  { href: '/help#shipping', title: 'Shipping', text: `Free from ${usd(FREE_OVER)} in the 48 contiguous states. Rates for large items.`, kind: 'Help', words: 'shipping delivery freight postage ship cost free arrive tracking alaska hawaii international damaged late' },
+  { href: '/help#shipping', title: 'Shipping', text: `Free from ${usd(FREE_OVER)} in the 48 contiguous states. Rates for large items.`, kind: 'Help', words: 'shipping delivery freight postage ship cost free arrive tracking alaska hawaii international damaged late dates' },
+  { href: '/help#shipping', title: 'Where is my order?', text: 'We email a tracking link when it leaves. Write to us if you can\'t find it.', kind: 'Help', words: 'track tracking order orders status where package parcel late arrive' },
   { href: '/help#returns', title: 'Returns', text: `${RETURN_DAYS} days, opened or not, with no restocking fee.`, kind: 'Help', words: 'return returns return policy refund refunds money back exchange send back cancel cancellation restocking' },
   { href: '/help#warranty', title: 'Warranty', text: 'Two years against defects, from us.', kind: 'Help', words: 'warranty guarantee repair broken defect faulty replacement claim' },
   { href: '/help#payment', title: 'Payment and sales tax', text: 'How you will be able to pay, and how tax works.', kind: 'Help', words: 'payment pay card credit paypal apple google installments financing monthly tax price match' },
@@ -30,6 +31,7 @@ const PAGES: Entry[] = [
   { href: '/rig', title: 'My rig', text: 'Save your gear, and every product says whether it fits.', kind: 'Help', words: 'my rig my gear saved wishlist favorites list equipment' },
   { href: '/schools-and-clubs', title: 'Schools, clubs and businesses', text: 'Ready kits, and totals you can print.', kind: 'Help', words: 'school schools teacher classroom education educational discount library club outreach business hotel bulk order group quote invoice purchase order' },
   { href: '/sale', title: 'Sale', text: 'Everything with a reduced price.', kind: 'Help', words: 'sale sales deals deal discount reduced clearance offers black friday cheap' },
+  { href: '/sale', title: 'We sell new gear only', text: 'No used or open-box products. These are the ones with a reduced price.', kind: 'Help', words: 'used second hand secondhand refurbished renewed open box pre owned preowned' },
   { href: '/setups', title: 'Complete setups', text: 'Telescope, mount, camera and every small part, checked together.', kind: 'Complete setup', words: 'complete setup setups kit kits package bundle rig starter' },
 ]
 

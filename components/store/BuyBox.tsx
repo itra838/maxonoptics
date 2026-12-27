@@ -10,6 +10,7 @@ import type { Pick } from '@/lib/store/sheet'
 import { VERSION_PARAM } from '@/lib/suggest/core'
 import type { Filler } from '@/lib/store/advice'
 import { FitLabel, StockLine } from './bits'
+import { Delivered } from './Delivery'
 import { FreeShipping } from './FreeShipping'
 import { RigButton } from './actions'
 import { cartActions, useCart, useRig } from './client'
@@ -46,7 +47,7 @@ export function BuyBox({ item, required, fillers = [], children }: { item: Store
   const [stuck, setStuck] = useState(false)
   useEffect(() => {
     if (!add.current) return
-    const o = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 0))
+    const o = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting))
     o.observe(add.current)
     return () => o.disconnect()
   }, [])
@@ -61,6 +62,7 @@ export function BuyBox({ item, required, fillers = [], children }: { item: Store
         {v.was !== null && v.was > v.price && <p className="dim"><s>{usd(v.was)}</s> <span className="font-[600] text-[var(--ok)]">Save {usd(Math.round((v.was - v.price) * 100) / 100)}</span></p>}
         <StockLine stock={v.stock} detail />
       </div>
+      <Delivered variant={v} />
       {item.optionName && (
         <fieldset>
           <legend className="label">{item.optionName}</legend>
@@ -92,7 +94,7 @@ export function BuyBox({ item, required, fillers = [], children }: { item: Store
         <button ref={add} type="button" disabled={!v.stock.canBuy || busy} className="btn btn-act min-w-[200px] flex-1 !min-h-[50px] !text-[16px]" onClick={buy}>{label}{extras.length > 0 && ` with ${extras.length} more, ${usd(total)}`}</button>
       </div>
       {error && <p role="alert" className="small text-[var(--bad)]">{error}</p>}
-      <p className="flex gap-2 small"><Truck className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden /><span>{shippingLine(v.price, v.grams)} <Link href="/help#shipping" className="link">Shipping rates</Link></span></p>
+      <p className="flex gap-2 small"><Truck className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden /><span>{shippingLine(v.price, v.grams)} <Link href="/help#shipping" className="link">Shipping rates</Link><span className="dim block">For the 48 contiguous states, before sales tax.</span></span></p>
       {fillers.length > 0 && v.stock.canBuy && <FreeShipping fillers={fillers} fee={shippingFee(v.price, v.grams)} also={v.id} />}
       {flags.finalSale && <p className="flex gap-2 small"><RotateCcwSquare className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden /><span><b className="font-[650]">{FINAL_SALE_LABEL}.</b> Check the size before ordering.</span></p>}
       {flags.hazmatGroundOnly && <p className="flex gap-2 small"><BatteryWarning className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />Lithium battery over 100 Wh{flags.unNumber ? ` (${flags.unNumber})` : ''}. Ships by ground only.</p>}
