@@ -3,12 +3,12 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { ArrowRight, BookOpen, ChevronDown, Compass, Menu, Search, ShoppingCart, SlidersHorizontal, Telescope, X } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronDown, Compass, Mail, Menu, Phone, Search, ShoppingCart, SlidersHorizontal, Telescope, X } from 'lucide-react'
 import { search } from '@/lib/store/search'
 import { buildSetups } from '@/lib/store/setups'
 import { searchSite } from '@/lib/store/site-search'
 import { usd } from '@/lib/store/item'
-import { TOOLS } from '@/lib/store/site'
+import { CONTACT_EMAIL, CONTACT_PHONE, TOOLS } from '@/lib/store/site'
 import { cartActions, loadCatalogue, useCart, useCatalogue, useRig } from './client'
 import { Drawing } from './Drawing'
 import { Poster, type PosterData } from './Poster'
@@ -116,6 +116,11 @@ function MobileMenu({ pillars }: { pillars: MenuPillar[] }) {
             <ul>
               {[['/setups', 'Complete setups'], ['/sale', 'Sale'], ['/brands', 'Shop by brand'], ['/rig', 'My rig'], ['/setup-check', 'Ask for a setup check'], ['/schools-and-clubs', 'Schools, clubs and businesses'], ['/help', 'Help and policies']].map(([h, l]) => <li key={h} className="border-b border-[var(--line)]"><Link href={h} onClick={close} className="flex min-h-[52px] items-center font-[600]">{l}</Link></li>)}
             </ul>
+            <div className="mt-6 rounded-lg bg-[var(--wash)] p-4">
+              <p className="font-[650]">Need help?</p>
+              <p className="mt-2"><Link href="/help#about" onClick={close} className="flex min-h-11 items-center gap-2.5"><Phone className="size-5 text-[var(--act)]" strokeWidth={1.75} aria-hidden /><span>Call us <b className="font-[650]">{CONTACT_PHONE}</b></span></Link></p>
+              <p><a href={`mailto:${CONTACT_EMAIL}`} className="flex min-h-11 items-center gap-2.5"><Mail className="size-5 text-[var(--act)]" strokeWidth={1.75} aria-hidden />{CONTACT_EMAIL}</a></p>
+            </div>
           </nav>
         </div>
       </dialog>
@@ -230,6 +235,7 @@ export function Header({ pillars, reads }: { pillars: MenuPillar[]; reads: Poste
         <Link href="/" aria-label="MaxonOptics home" className="inline-flex min-h-11 items-center"><Image src="/brand/maxon-wordmark-white.png" alt="" width={1409} height={216} loading="eager" className="h-[19px] w-auto sm:h-[22px]" /></Link>
         <div className="head-search"><SearchBox /></div>
         <div className="flex items-center justify-self-end gap-1">
+          <Link href="/help#about" className="icon-btn head-phone"><Phone className="size-5" strokeWidth={1.75} aria-hidden /><span className="grid text-left leading-tight"><span>Need help? Call us</span> <b>{CONTACT_PHONE}</b></span></Link>
           <Link href="/rig" className="icon-btn"><SlidersHorizontal className="size-5" strokeWidth={1.75} aria-hidden /><span className="max-[420px]:sr-only">My rig</span>{rig.count > 0 && <span className="count">{rig.count}</span>}</Link>
           <button type="button" className="icon-btn" onClick={cartActions.open} aria-haspopup="dialog"><ShoppingCart className="size-5" strokeWidth={1.75} aria-hidden /><span className="max-[420px]:sr-only">Cart</span>{inCart > 0 && <span className="count">{inCart}</span>}</button>
         </div>

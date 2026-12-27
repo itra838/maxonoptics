@@ -134,6 +134,10 @@ select.field { appearance: none; padding-right: 36px; background-image: url("dat
 .count { display: inline-grid; min-width: 20px; height: 20px; place-items: center; border-radius: 10px; background: #fff; color: var(--night); padding: 0 5px; font-size: 12px; font-weight: 700; }
 .nav { display: none; }
 .menu-btn { display: inline-flex; }
+.head-phone span > span { font-size: 12px; font-weight: 500; color: var(--night-ink); }
+.head-phone b { font-size: 15px; font-weight: 650; color: #fff; }
+/* The phone number needs room. On a phone it is at the end of the menu. */
+@media (max-width: 639px) { .head-phone { display: none; } }
 @media (min-width: 1000px) {
   .head-top { grid-template-columns: auto auto minmax(260px, 640px) 1fr; gap: 28px; padding-block: 14px 8px; }
   .head-search { grid-column: auto; order: 0; }
