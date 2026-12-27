@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { zlibSync } from 'fflate'
 import { encode } from 'fast-png'
 import { describe, expect, it } from 'vitest'
-import { bortle, cornerText, gapOf, readMaskText, readPhoto, readRingText, towards } from '@/lib/photo-check/advice'
+import { bortle, cornerText, gapOf, gapsOf, readMaskText, readPhoto, readRingText, towards } from '@/lib/photo-check/advice'
 import { readCamera, readSky } from '@/lib/photo-check/camera'
 import { parseCameras, withCamera, type SavedCamera } from '@/lib/photo-check/cameras'
 import { checkCorners } from '@/lib/photo-check/corners'
@@ -250,5 +250,7 @@ describe('the report on the example photo', () => {
     expect(report.stars.count).toBeGreaterThan(1500)
     expect(readPhoto(report).list[0].text).toMatch(/longer than wide/)
     expect(gapOf(report)).toBeNull()
+    // Movement hides everything else, so nothing but movement may be named.
+    expect(gapsOf(report).every((g) => g.kind === 'moved')).toBe(true)
   })
 })

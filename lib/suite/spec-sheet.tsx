@@ -89,6 +89,7 @@ const PATH: readonly Row[] = [
   ['Observing modes', 'Naked eye, eyepiece, or camera'],
   ['Gear', `${gear.telescopes.length} typical telescopes and lenses, ${gear.cameras.length} cameras and ${gear.eyepieces.length} eyepieces, or your own numbers: aperture, focal length, eyepiece field, pixel size and sensor size`],
   ['Saved setups', `Up to ${MAX_SETUPS} telescopes and ${MAX_SETUPS} places. Each place keeps its own darkness and horizon.`],
+  ['Gear and the store', 'Gear saved in My rig opens here with its own numbers, and your setup here opens in My rig to see what fits it'],
 ]
 const SKY: readonly Row[] = [
   ['Deep-sky objects', `${n(NGC + NEBULAE)}: ${n(NGC)} from OpenNGC and ${n(NEBULAE)} more nebulae`],

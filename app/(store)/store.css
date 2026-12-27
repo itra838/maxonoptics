@@ -149,6 +149,7 @@ select.field { appearance: none; padding-right: 36px; background-image: url("dat
 .mega a span { color: var(--ink-2); font-size: 13px; }
 .suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 50; max-height: min(70dvh, 560px); overflow: auto; background: #fff; color: var(--ink); border-radius: 8px; border: 1px solid var(--line); box-shadow: 0 20px 40px -16px rgb(6 9 19 / 0.5); padding: 6px; }
 .suggest [role='option'] { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; border-radius: 5px; padding: 6px 8px; }
+.suggest .suggest-page { grid-template-columns: 1fr auto; padding-block: 8px; }
 .suggest [aria-selected='true'] { background: #e6edfc; }
 @media (hover: hover) and (pointer: fine) {
   .icon-btn:hover { background: #14203f; }
@@ -300,3 +301,28 @@ select.field { appearance: none; padding-right: 36px; background-image: url("dat
   .store *, .drawer, .drawer::backdrop { transition-duration: 1ms !important; animation-duration: 1ms !important; }
 }
 @media print { .head, .foot, .stickybar { display: none !important; } }
+
+/* A long section on a phone: the start, then a button for the rest */
+@media (max-width: 759px) {
+  .fold:not([data-open]) .fold-in { max-height: var(--fold); overflow: hidden; mask-image: linear-gradient(#000 calc(100% - 72px), transparent); }
+  .fold-btn { margin-top: 12px; width: 100%; }
+  /* Cards say less, so more of them fit on the screen */
+  .grid-cards .card-line { display: none; }
+  .grid-cards .card { contain-intrinsic-size: auto 350px; }
+  .grid-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 58%; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+  .grid-row > .card { scroll-snap-align: start; content-visibility: visible; }
+}
+@media (min-width: 760px) { .fold-btn { display: none; } }
+
+/* The four questions */
+.ask-opt { position: relative; display: inline-flex; min-height: 44px; cursor: pointer; align-items: center; border: 1px solid var(--line-2); border-radius: 22px; padding: 0 16px; font-weight: 550; transition: border-color 140ms ease, background 140ms ease; }
+.ask-opt:has(:checked) { border-color: var(--act); background: var(--act); color: #fff; }
+.ask-opt:has(:focus-visible) { outline: 2px solid var(--act); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .ask-opt:not(:has(:checked)):hover { border-color: var(--ink); } }
+
+/* A parts list on paper: the list and nothing else */
+@media print {
+  .store:has(.plist) > :not(main) { display: none !important; }
+  .store:has(.plist) nav { display: none; }
+  .plist .plate { display: none !important; }
+}

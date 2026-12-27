@@ -63,7 +63,11 @@ const price = bands('price', 'Price', (i) => i.price, [['Under $100', 99.99], ['
 const brand: Facet = { id: 'brand', label: 'Brand', values: (i) => [i.vendor] }
 const stock: Facet = { id: 'stock', label: 'Availability', values: (i) => [i.stock.label], order: ['In stock', 'On its way to us', 'Built to order', 'Pre-order', 'Out of stock'] }
 
-const COMMON = [price, brand, stock]
+/** A lower price than before, on the version the card shows. */
+export const onSale = (i: StoreItem) => i.was !== null && i.was > i.price && i.stock.canBuy
+const sale: Facet = { id: 'sale', label: 'Offers', values: (i) => (onSale(i) ? ['Reduced price'] : []) }
+
+const COMMON = [price, sale, brand, stock]
 const expert = (...f: Facet[]) => f.map((x) => ({ ...x, expert: true }))
 const FACETS: Record<string, Facet[]> = {
   telescopes: [uses, design, ...COMMON, ...expert(aperture, ratio, weight)],
@@ -72,7 +76,7 @@ const FACETS: Record<string, Facet[]> = {
   solar: [category, uses, ...COMMON, ...expert(safeOn, light, aperture)],
   accessories: [category, uses, ...COMMON, ...expert(filterSize, thread, bandpass, length, barrel)],
 }
-export const facetsFor = (collection: string): Facet[] => FACETS[collection] ?? [uses, category, ...COMMON]
+export const facetsFor = (collection: string): Facet[] => FACETS[collection] ?? [uses, category, ...COMMON.filter((f) => collection !== 'sale' || f !== sale)]
 
 export type Selection = Record<string, string[]>
 
@@ -117,6 +121,7 @@ export function facetCounts(items: StoreItem[], facets: Facet[], sel: Selection)
 export const SORTS = [
   { id: 'featured', label: 'Featured' },
   { id: 'stock', label: 'In stock first' },
+  { id: 'saving', label: 'Largest saving' },
   { id: 'price-asc', label: 'Price, low to high' },
   { id: 'price-desc', label: 'Price, high to low' },
   { id: 'spec', label: 'Main spec, high to low' },
@@ -134,8 +139,11 @@ const kindRank = (i: StoreItem) => { const at = KIND_FIRST.indexOf(i.kind); retu
 const PICK = new Map(Object.values(BEST_SELLERS).flatMap((l) => l.map((h, k) => [h, k] as const)))
 const pick = (i: StoreItem) => (i.stock.canBuy ? (PICK.get(i.handle) ?? 99) : 100)
 
+const saving = (i: StoreItem) => (onSale(i) ? i.was! - i.price : 0)
+
 export function sortItems(items: StoreItem[], sort: string): StoreItem[] {
   const by: Record<string, (a: StoreItem, b: StoreItem) => number> = {
+    saving: (a, b) => saving(b) - saving(a) || a.price - b.price,
     'price-asc': (a, b) => a.price - b.price,
     'price-desc': (a, b) => b.price - a.price,
     spec: (a, b) => kindRank(a) - kindRank(b) || main(b) - main(a),
@@ -151,7 +159,7 @@ const FILLER = new Set(['a', 'an', 'and', 'the', 'for', 'of', 'to', 'with', 'my'
 
 /** Ranks by how well the words match. Every word that means something has to appear somewhere. */
 export function searchItems(items: StoreItem[], q: string, max = Infinity): StoreItem[] {
-  const words = q.toLowerCase().replace(/["″]/g, 'in').split(/[^a-z0-9./]+/).filter((w) => w && !FILLER.has(w))
+  const words = q.toLowerCase().replace(/(\d) ?-?(?:inch(?:es)?\b|in\b|["″])/g, '$1in').split(/[^a-z0-9./]+/).filter((w) => w && !FILLER.has(w))
   if (!words.length) return []
   const scored = items.flatMap((i) => {
     const title = i.title.toLowerCase().replace(/["″]/g, 'in')

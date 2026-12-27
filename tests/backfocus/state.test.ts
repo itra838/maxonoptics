@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import raw from '@/data/astronomy/backfocus-catalog.json'
@@ -155,13 +156,8 @@ describe('matchStarter', () => {
 })
 
 describe('reference shelf', () => {
-  it('lists the five titles exactly', () => {
-    expect(REFERENCE_SHELF.map((r) => r.title)).toEqual([
-      'Why 55 mm Backfocus Is a Starting Line, Not a Guarantee',
-      'Filter Glass Thickness: When the 1/3 Rule Applies and When It Doesn’t',
-      'Measuring Mechanical Zero vs. Caliper Guesswork on Reducers',
-      'Backfocus vs. Sensor Tilt: Reading Corner Stars Without Chasing Shims',
-      'Filter Wheels, Drawers, and OAGs: Auditing Stack Discrepancies Before Imaging',
-    ])
+  it('lists only articles that are published', () => {
+    expect(REFERENCE_SHELF.length).toBeGreaterThan(3)
+    for (const r of REFERENCE_SHELF) expect(existsSync(`content${r.href}.mdx`), r.href).toBe(true)
   })
 })

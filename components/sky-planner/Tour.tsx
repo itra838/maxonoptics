@@ -166,7 +166,7 @@ function buildSteps({ object: focus, star, con }: TourFocuses, hidden: ReadonlyS
       },
       { anchor: 'simulator', parts: ['simulator'], title: 'Try a different sky', body: 'See what a darker site, a full Moon or a clear night would change.' },
       { anchor: 'gear', parts: ['help'], title: 'What would help tonight', body: 'If something would improve this target with your setup, it shows here with the reason and what to try first for free. When nothing would, it says so. Hide any you don’t need.' },
-      { anchor: 'setups', title: 'Your gear and places', body: 'Keep several telescopes and observing places and switch with one tap. A backup file moves everything to another device.' },
+      { anchor: 'setups', title: 'Your gear and places', body: 'Keep several telescopes and observing places and switch with one tap. The same menu opens your gear in the store, to see what fits it. A backup file moves everything to another device.' },
       { anchor: 'edit', title: 'Make it yours', body: 'Change your location, time or equipment here. You can also pick your place on a map of light pollution.' },
       { anchor: 'features', title: 'Keep only what you use', body: 'Hide the parts you don’t need, or pick Just the basics. Everything can come back here.' },
     ],

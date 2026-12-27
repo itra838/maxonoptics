@@ -1,8 +1,9 @@
 'use client'
 // Tabs over rows of products. The rows are rendered on the server and arrive as children.
+import Link from 'next/link'
 import { useId, useRef, useState } from 'react'
 
-export function Shelves({ label, shelves }: { label: string; shelves: { id: string; title: string; body: React.ReactNode }[] }) {
+export function Shelves({ label, shelves }: { label: string; shelves: { id: string; title: string; body: React.ReactNode; more?: string }[] }) {
   const [at, setAt] = useState(0)
   const id = useId()
   const tabs = useRef<HTMLDivElement>(null)
@@ -17,7 +18,7 @@ export function Shelves({ label, shelves }: { label: string; shelves: { id: stri
           >{s.title}</button>
         ))}
       </div>
-      {shelves.map((s, k) => <div key={s.id} role="tabpanel" id={`${id}-p${k}`} aria-labelledby={`${id}-t${k}`} hidden={k !== at}>{s.body}</div>)}
+      {shelves.map((s, k) => <div key={s.id} role="tabpanel" id={`${id}-p${k}`} aria-labelledby={`${id}-t${k}`} hidden={k !== at}>{s.body}{s.more && <p className="mt-2"><Link href={s.more} className="link inline-flex min-h-11 items-center">{s.id === 'sale' ? 'See everything on sale' : `See all in ${s.title}`}</Link></p>}</div>)}
     </>
   )
 }

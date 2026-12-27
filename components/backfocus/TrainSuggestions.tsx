@@ -4,13 +4,16 @@ import { useCatalogue } from '@/components/store/client'
 import { Suggestions } from '@/components/suite/Suggestions'
 import type { TrainAnalysis } from '@/lib/astronomy/backfocus'
 import type { TrainState } from '@/lib/backfocus/catalog'
+import { matchStarter } from '@/lib/backfocus/permalink'
 import { signed } from '@/lib/backfocus/records'
 import { updateTrain } from '@/lib/backfocus/train-store'
 import { suggestTrain, trainHasGap } from '@/lib/suggest/backfocus'
 
 export function TrainSuggestions({ state, analysis }: { state: TrainState; analysis: TrainAnalysis }) {
-  const items = useCatalogue(trainHasGap(analysis))
-  const list = useMemo(() => (items ? suggestTrain(state, analysis, items) : []), [state, analysis, items])
+  // Products answer the visitor's own numbers, so an untouched example gets none.
+  const example = matchStarter(state) !== null
+  const items = useCatalogue(!example && trainHasGap(analysis))
+  const list = useMemo(() => (items && !example ? suggestTrain(state, analysis, items) : []), [state, analysis, items, example])
   const [tried, setTried] = useState<{ before: TrainState; after: TrainState; name: string } | null>(null)
   // Undo is offered only while the train is exactly as the suggestion left it.
   const fresh = tried !== null && tried.after === state

@@ -69,10 +69,10 @@ export default async function Home() {
   const deals = all.filter((i) => saved(i) > 0 && i.price < 1500 && i.stock.mode === 'in_stock').sort((a, b) => saved(b) - saved(a)).filter((i, k, l) => l.findIndex((j) => j.kind === i.kind) === k).slice(0, 5)
   const shelves = [
     { id: 'top', title: 'Most popular', items: pick(TOP_PICKS) },
-    { id: 'telescopes', title: 'Telescopes', items: pick(BEST_SELLERS.telescopes) },
-    { id: 'cameras', title: 'Astrophotography', items: pick(BEST_SELLERS.astrophotography) },
-    { id: 'mounts', title: 'Mounts', items: pick(BEST_SELLERS.mounts) },
-    { id: 'sale', title: 'On sale', items: deals },
+    { id: 'telescopes', title: 'Telescopes', more: '/collections/telescopes', items: pick(BEST_SELLERS.telescopes) },
+    { id: 'cameras', title: 'Astrophotography', more: '/collections/astrophotography', items: pick(BEST_SELLERS.astrophotography) },
+    { id: 'mounts', title: 'Mounts', more: '/collections/mounts', items: pick(BEST_SELLERS.mounts) },
+    { id: 'sale', title: 'On sale', more: '/sale', items: deals },
   ].filter((s) => s.items.length)
 
   const goals = GOALS.map((slug) => setups.find((s) => s.slug === slug)).filter((s) => s !== undefined)
@@ -95,7 +95,7 @@ export default async function Home() {
             <p className="mt-5 max-w-[44ch] text-[17px] text-[var(--night-ink)]">Telescopes, mounts, cameras and everything between them. Shop freely, and we check that the parts work together.</p>
             <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row">
               <Link href="/collections/telescopes" className="btn btn-act">Shop telescopes</Link>
-              <Link href="/setups" className="btn btn-night">See complete setups</Link>
+              <Link href="/choose" className="btn btn-night">Help me choose</Link>
             </div>
           </div>
         </div>
@@ -132,7 +132,7 @@ export default async function Home() {
 
       <section className="wrap pb-[clamp(32px,4.5vw,56px)]" aria-labelledby="best-h">
         <div className="mb-4"><h2 id="best-h" className="h-sec">Best sellers</h2>{isConceptStore() && <p className="small dim mt-1">{BEST_SELLER_NOTE}</p>}</div>
-        <Shelves label="Best sellers by type" shelves={shelves.map((s) => ({ id: s.id, title: s.title, body: <div className="shelf">{s.items.map((i) => <ProductCard key={i.handle} item={i} rating={ratings[i.handle]} />)}</div> }))} />
+        <Shelves label="Best sellers by type" shelves={shelves.map((s) => ({ id: s.id, title: s.title, more: s.more, body: <div className="shelf">{s.items.map((i) => <ProductCard key={i.handle} item={i} rating={ratings[i.handle]} />)}</div> }))} />
       </section>
 
       {goals.length > 0 && (
@@ -140,7 +140,7 @@ export default async function Home() {
           <div className="wrap sec">
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div><h2 id="goals-h" className="h-sec">Not sure where to start? Pick what you want to see</h2><p className="dim mt-1">Each one is a complete setup, with every part already checked against the others.</p></div>
-              <Link href="/setups" className="link inline-flex min-h-11 items-center">All {setups.length} setups</Link>
+              <div className="flex flex-wrap items-center gap-x-5"><Link href="/choose" className="link inline-flex min-h-11 items-center font-[600]">Answer four questions instead</Link><Link href="/setups" className="link inline-flex min-h-11 items-center">All {setups.length} setups</Link></div>
             </div>
             <ul className="goals">
               {goals.map((s) => (
@@ -208,7 +208,7 @@ export default async function Home() {
         <section className="rule" aria-labelledby="reviews-h">
           <div className="wrap sec">
             <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2"><h2 id="reviews-h" className="h-sec">What reviews will look like here</h2><p className="tint-needs rounded-md px-3 py-1.5 small font-[600] text-[var(--warn)]">Sample reviews, written for invented products</p></div>
-            <ul className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="quotes">
               {quotes.map(({ item, review: r }) => (
                 <li key={item.handle} className="flex flex-col">
                   <Stars value={r.rating} size={18} />

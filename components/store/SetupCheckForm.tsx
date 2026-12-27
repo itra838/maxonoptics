@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { CONTACT_EMAIL, SETUP_CHECK_ENDPOINT } from '@/lib/store/site'
 import { useCatalogue, useRig } from './client'
 
-type State = 'idle' | 'sending' | 'sent' | 'failed' | 'copied' | 'manual'
+type State = 'idle' | 'sending' | 'sent' | 'failed' | 'copied' | 'manual' | 'opened'
 
 export function SetupCheckForm() {
   const id = useId()
@@ -34,6 +34,7 @@ export function SetupCheckForm() {
     if (first) { document.getElementById(`${id}-${first}`)?.focus(); return }
     if (!live) {
       window.location.assign(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Setup check')}&body=${encodeURIComponent(summary)}`)
+      setState('opened')
       return
     }
     setState('sending')
@@ -56,14 +57,14 @@ export function SetupCheckForm() {
   )
   return (
     <form noValidate onSubmit={submit} className="grid max-w-[640px] gap-5">
+      {!live && <p className="rounded-md bg-[var(--wash)] p-3">This form writes an email for you. The button at the end opens your own email app with everything filled in, and nothing is sent until you press send there. No email app on this device? Copy the text instead.</p>}
       {area('own', 'What do you have?', gear ? 'Filled in from My rig. Change anything.' : 'Telescope, mount, camera and any adapters. One per line.', v.own, setOwn, 4)}
       {area('want', 'What are you thinking of buying?', 'Names or links are fine.', v.want, setWant, 2)}
       <div><label htmlFor={`${id}-q`} className="label">Anything specific? <span className="dim font-[500]">Optional</span></label><textarea id={`${id}-q`} rows={3} className="field" value={question} onChange={(e) => setQuestion(e.target.value)} /></div>
       {live && <div><label htmlFor={`${id}-email`} className="label">Your email</label><input id={`${id}-email`} type="email" autoComplete="email" className="field" value={email} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? `${id}-email-e` : undefined} onChange={(e) => setEmail(e.target.value)} />{errors.email && <p id={`${id}-email-e`} className="small mt-1 font-[600] text-[var(--bad)]">{errors.email}</p>}</div>}
-      <div className="flex flex-wrap items-center gap-4"><button type="submit" className="btn btn-act" disabled={state === 'sending'}>{live ? (state === 'sending' ? 'Sending' : 'Send my setup') : 'Email my setup'}</button>{!live && <button type="button" className="btn btn-line" onClick={copy}>Copy it instead</button>}<p role="status" className="small">{state === 'copied' ? `Copied. Paste it into an email to ${CONTACT_EMAIL}.` : state === 'manual' ? 'Your browser blocked copying. Select the text below.' : ''}</p></div>
+      <div className="flex flex-wrap items-center gap-4"><button type="submit" className="btn btn-act" disabled={state === 'sending'}>{live ? (state === 'sending' ? 'Sending' : 'Send my setup') : 'Open it in my email app'}</button>{!live && <button type="button" className="btn btn-line" onClick={copy}>Copy the text</button>}<p role="status" className="small">{state === 'opened' ? `Your email app should be open now. If nothing happened, copy the text and send it to ${CONTACT_EMAIL}.` : state === 'copied' ? `Copied. Paste it into an email to ${CONTACT_EMAIL}.` : state === 'manual' ? 'Your browser blocked copying. Select the text below.' : ''}</p></div>
       {state === 'failed' && <p role="alert" className="tint-no rounded-md p-3 small text-[var(--bad)]">That didn&apos;t send. Your text is still here, so try again in a moment.</p>}
       {state === 'manual' && <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-[var(--wash)] p-4 small">{summary}</pre>}
-      {!live && <p className="small dim">This opens your email app with your setup filled in, addressed to {CONTACT_EMAIL}. Nothing is sent until you press send.</p>}
     </form>
   )
 }

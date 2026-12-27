@@ -276,7 +276,6 @@
 .bf-shelf h2 { scroll-margin-top: 32px; }
 .bf-shelf ul { margin-top: 16px; }
 .bf-shelf li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 32px; }
-.bf-shelf .soon { flex: none; font-size: 13.5px; color: var(--ink-3); }
 .bf-jump { white-space: nowrap; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--edge); }
 .bf-shelf li { padding-block: 13px; border-top: 1px solid var(--hair); font-size: 17px; color: var(--ink-2); text-wrap: pretty; }
 .bf-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; padding-block: 28px 36px; color: var(--ink-3); font-size: 13.5px; }

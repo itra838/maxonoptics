@@ -2,9 +2,10 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { analyzeTrain } from '@/lib/astronomy/backfocus'
 import { computeOptics } from '@/lib/astronomy/optics'
 import { CUSTOM, resolveTrain, starterState, type SlotState, type TrainState } from '@/lib/backfocus/catalog'
-import { decodeTrain, encodeTrain } from '@/lib/backfocus/permalink'
+import { decodeTrain, encodeTrain, matchStarter } from '@/lib/backfocus/permalink'
+import { parseReasons } from '@/lib/suggest/reason'
 import { createCommerce } from '@/lib/commerce'
-import { DEFAULT_STATE, evaluate, withLabel, type PowerState } from '@/lib/power-check/state'
+import { DEFAULT_STATE, evaluate, isExample, withLabel, type PowerState } from '@/lib/power-check/state'
 import { labelOf, toStorePack, type StorePack } from '@/lib/power-check/store-packs'
 import { DEFAULT_DRAFT, hardwareFromDraft, type HardwareDraft } from '@/lib/sky-planner/hardware'
 import { toItem, type StoreItem } from '@/lib/store/item'
@@ -275,5 +276,40 @@ describe('check my photo', () => {
       expect(s.free).toBeTruthy()
     }
     expect(suggestPhoto({ kind: 'soft', arcsec: 8, apertureMm: 100 }, items)[0].picks[0].version).toMatch(/\d+[–-]\d+ mm/)
+  })
+})
+
+describe('check my photo: tilt, corners and movement', () => {
+  it('names the numbers, a free fix, and one part that settles it', () => {
+    const [tilt] = suggestPhoto({ kind: 'tilt', percent: 34.4 }, items)
+    expect(tilt.why).toMatch(/34% wider/)
+    expect(tilt.why).toMatch(/M54/)
+    for (const [tube, handle] of [['refractor', 'flattener'], ['newtonian', 'coma-corrector'], ['sct', 'sct-reducer']] as const) {
+      const [s] = suggestPhoto({ kind: 'corners', percent: 40, tube }, items)
+      expect(s.picks[0].handle).toContain(handle)
+      expect(s.free).toBeTruthy()
+    }
+  })
+  it('offers a guide camera with a scope it fits, and only for long exposures', () => {
+    const gap = { kind: 'moved', longerPercent: 45, exposureSec: 300, focalMm: 480 } as const
+    expect(suggestPhoto(gap, items)[0].picks.map((p) => p.handle)).toEqual(['quorvane-q290m-mini-guide-camera', 'quorvane-guide-scope-30-f-4'])
+    expect(suggestPhoto({ ...gap, focalMm: 1500 }, items)[0].picks[1].handle).toBe('quorvane-guide-scope-50-f-4')
+    expect(suggestPhoto({ ...gap, exposureSec: 30 }, items)).toEqual([])
+  })
+})
+
+describe('on the way to the store', () => {
+  it('an untouched example is recognized, and stops being one with the first change', () => {
+    expect(isExample(DEFAULT_STATE)).toBe(true)
+    expect(isExample({ ...DEFAULT_STATE, hours: 9 })).toBe(false)
+    expect(isExample({ ...DEFAULT_STATE, capacity: 81000 })).toBe(false)
+    expect(matchStarter(starterState('color'))).toBe('color')
+  })
+  it('keeps a reason for a day, and only one that leads back to a tool', () => {
+    const r = { handle: 'a', tool: 'Backfocus calculator', title: 't', why: 'w', back: '/tools/backfocus?x=1', tab: false, at: 1000 }
+    expect(parseReasons(JSON.stringify([r]), 2000)).toEqual([r])
+    expect(parseReasons(JSON.stringify([r]), 1000 + 86_400_001)).toEqual([])
+    expect(parseReasons(JSON.stringify([{ ...r, back: 'https://example.com' }]), 2000)).toEqual([])
+    expect(parseReasons('nonsense')).toEqual([])
   })
 })

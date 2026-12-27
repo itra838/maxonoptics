@@ -4,7 +4,7 @@ import { Camera, Crosshair, Eye, Loader2, LocateFixed, MapPin, Mountain, Search 
 import { CAMERAS, EYEPIECES, TELESCOPES } from '@/lib/astronomy/catalog'
 import { defaultViewingTime, makeObserver } from '@/lib/astronomy/ephemeris'
 import { tonightNoon, formatDate, formatTime, fromLocalInputValue, isValidTimeZone, toLocalInputValue } from '@/lib/astronomy/time'
-import type { PlannerLocation, PlannerProfile } from '@/lib/astronomy/types'
+import type { Hardware, PlannerLocation, PlannerProfile } from '@/lib/astronomy/types'
 import { skyDarknessAt } from '@/lib/sky-planner/sky-glow'
 import { unnamed } from '@/lib/sky-planner/setups'
 import { useFeature } from '@/lib/sky-planner/features'
@@ -38,12 +38,15 @@ type Method = 'zip' | 'city' | 'gps' | 'map'
 
 export function Onboarding({
   initial,
+  sent = null,
   about,
   initialStep = 0,
   onDone,
   onCancel,
 }: {
   initial: PlannerProfile | null
+  /** Gear chosen in the store, filled in on a first visit */
+  sent?: Hardware | null
   /** What the tool does, shown on the first visit */
   about: string
   /** 0 location, 1 date & time, 2 hardware */
@@ -54,7 +57,7 @@ export function Onboarding({
   const [step, setStep] = useState(initial ? initialStep : 0)
   const [location, setLocation] = useState<PlannerLocation | null>(initial?.location ?? null)
   const [viewing, setViewing] = useState<string | null>(initial?.viewingTime ?? null)
-  const [draft, setDraft] = useState<HardwareDraft>(initial ? draftFromHardware(initial.hardware) : DEFAULT_DRAFT)
+  const [draft, setDraft] = useState<HardwareDraft>(initial ? draftFromHardware(initial.hardware) : sent ? draftFromHardware(sent) : DEFAULT_DRAFT)
 
   const steps = ['Location', 'Date & time', 'Hardware']
   const canNext = step === 0 ? !!location : true
@@ -76,6 +79,7 @@ export function Onboarding({
           )}
         </div>
 
+        {sent && step < 2 && <p className="mb-5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-panel)] px-3.5 py-3 text-[13.5px] text-[var(--sp-text-2)]">Your gear from the store is filled in: <b className="font-medium text-[var(--sp-text)]">{sent.label}</b>. We only need your place and time.</p>}
         <ol className="mb-5 flex gap-1.5" aria-label="Setup progress">
           {steps.map((s, i) => (
             <li key={s} className="flex-1">
@@ -440,7 +444,7 @@ function HardwareStep({ draft, onChange }: { draft: HardwareDraft; onChange: (d:
                   {t.name} ({t.detail})
                 </option>
               ))}
-              <option value={CUSTOM}>Custom aperture and focal length…</option>
+              <option value={CUSTOM}>{draft.from ? draft.from.label.split(' · ')[0] : 'Custom aperture and focal length…'}</option>
             </select>
           </label>
           {draft.telescopeId === CUSTOM && (
@@ -471,7 +475,7 @@ function HardwareStep({ draft, onChange }: { draft: HardwareDraft; onChange: (d:
                       {c.name} ({c.detail})
                     </option>
                   ))}
-                  <option value={CUSTOM}>Custom pixel size and resolution…</option>
+                  <option value={CUSTOM}>{(draft.from?.mode === 'imaging' && draft.from.label.split(' · ')[1]) || 'Custom pixel size and resolution…'}</option>
                 </select>
               </label>
               {draft.cameraId === CUSTOM && (

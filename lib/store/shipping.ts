@@ -1,7 +1,7 @@
 // Shipping estimates and the complete rig offer. Rates are flat by packed weight, for the 48 contiguous states.
 // They sit close to what US ground carriers charge once residential, fuel and oversize fees are added (2026 rates).
 import { getFreeShippingThreshold, type Cart } from '@/lib/commerce'
-import { findConflicts } from './advice'
+import { findConflicts } from './conflicts'
 import { gramsOf, usd, type StoreItem } from './item'
 
 const LB = 453.592
@@ -89,3 +89,5 @@ export function shippingLine(price: number, grams: number | null): string {
   if (price >= FREE_OVER) return 'Ships free.'
   return `Ships for ${usd(parcelRate(lb))}, or free when your order reaches ${usd(FREE_OVER)}.`
 }
+/** What shipping this product alone costs. */
+export const shippingFee = (price: number, grams: number | null) => quoteShipping([{ grams, quantity: 1 }], price).total

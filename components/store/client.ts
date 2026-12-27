@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { CommerceError, getCommerce, type Cart, type CartLineInput } from '@/lib/commerce'
 import { toItem, type StoreItem } from '@/lib/store/item'
+import type { OwnGear } from '@/lib/store/own'
 
 /** A small observable value. `snapshot` must return the same reference until something changes. */
 function createStore<T>(initial: T) {
@@ -35,8 +36,6 @@ export function useCatalogue(needed: boolean): StoreItem[] | null {
 }
 
 // ---------- Lists of handles kept in the browser ----------
-/** Gear the shopper owns that isn't sold here, described by the few numbers the fit engine reads. */
-export type OwnGear = StoreItem & { own: true }
 interface Rig { handles: string[]; own: OwnGear[] }
 
 const RIG_KEY = 'maxonoptics.rig.v1'
@@ -69,6 +68,8 @@ export const rigActions = {
   add: (...handles: string[]) => { hydrate(); const r = rig.get(); saveRig({ ...r, handles: [...new Set([...r.handles, ...handles])] }) },
   remove: (handle: string) => { const r = rig.get(); saveRig({ handles: r.handles.filter((h) => h !== handle), own: r.own.filter((o) => o.handle !== handle) }) },
   addOwn: (o: OwnGear) => { hydrate(); const r = rig.get(); saveRig({ ...r, own: [...r.own, o] }) },
+  /** Several things at once, such as the gear from Sky Explorer. What is there already stays. */
+  merge: (handles: string[], own: OwnGear[]) => { hydrate(); const r = rig.get(); saveRig({ handles: [...new Set([...r.handles, ...handles])], own: [...r.own, ...own.filter((o) => !r.own.some((x) => x.handle === o.handle))].slice(0, 12) }) },
   replace: (handles: string[]) => { hydrate(); saveRig({ handles: [...new Set(handles)], own: [] }) },
 }
 

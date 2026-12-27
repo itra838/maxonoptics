@@ -18,10 +18,10 @@ export const metadata: Metadata = {
 }
 
 const FOOT = [
-  { title: 'Shop', links: [...PILLARS.map((p) => [`/collections/${p.handle}`, p.title]), ['/brands', 'Shop by brand']] },
-  { title: 'Build a rig', links: [['/rig', 'My rig'], ['/setups', 'Complete setups'], ['/setup-check', 'Ask for a setup check'], ['/compare', 'Compare products']] },
+  { title: 'Shop', links: [...PILLARS.map((p) => [`/collections/${p.handle}`, p.title]), ['/sale', 'Sale'], ['/brands', 'Shop by brand']] },
+  { title: 'Build a rig', links: [['/choose', 'Help me choose'], ['/rig', 'My rig'], ['/setups', 'Complete setups'], ['/setup-check', 'Ask for a setup check'], ['/compare', 'Compare products']] },
   { title: 'Learn', links: [['/articles', 'Articles'], ...TOOLS.map((t) => [t.href, t.title])] },
-  { title: 'Help', links: [['/help#shipping', 'Shipping'], ['/help#returns', 'Returns'], ['/help#warranty', 'Warranty'], ['/help#fit', 'How fit checks work'], ['/help#about', 'About and contact'], ['/help#privacy', 'Privacy'], ['/help/photos', 'Photo credits']] },
+  { title: 'Help', links: [['/help#shipping', 'Shipping'], ['/help#returns', 'Returns'], ['/help#warranty', 'Warranty'], ['/help#fit', 'How fit checks work'], ['/schools-and-clubs', 'Schools, clubs and businesses'], ['/help#about', 'About and contact'], ['/help#privacy', 'Privacy'], ['/help/photos', 'Photo credits']] },
 ]
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
@@ -34,8 +34,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <Header pillars={menu} reads={reads} />
       <main id="main" tabIndex={-1} className="flex-1 !outline-none">{children}</main>
       <footer className="foot night bg-[var(--night)] text-[var(--night-ink)]">
-        <div className="wrap grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
-          <div className="sm:col-span-2 lg:col-span-1">
+        <div className="wrap grid grid-cols-2 gap-x-6 gap-y-9 py-12 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
+          <div className="col-span-2 lg:col-span-1">
             <Image src="/brand/maxon-wordmark-white.png" alt="MaxonOptics" width={1409} height={216} className="h-5 w-auto" />
             <p className="mt-4 max-w-[34ch]">Telescopes and imaging gear for the US, with the fit worked out before you pay.</p>
             <p className="mt-3"><a className="inline-flex min-h-6 items-center underline underline-offset-4" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a><br />{CONTACT_PHONE}</p>

@@ -5,10 +5,12 @@ import { BatteryWarning, RotateCcwSquare, Truck } from 'lucide-react'
 import { FINAL_SALE_LABEL, getComplianceFlags } from '@/lib/commerce'
 import { checkRig, worst } from '@/lib/store/fit'
 import { usd, type StoreItem } from '@/lib/store/item'
-import { shippingLine } from '@/lib/store/shipping'
+import { shippingFee, shippingLine } from '@/lib/store/shipping'
 import type { Pick } from '@/lib/store/sheet'
 import { VERSION_PARAM } from '@/lib/suggest/core'
+import type { Filler } from '@/lib/store/advice'
 import { FitLabel, StockLine } from './bits'
+import { FreeShipping } from './FreeShipping'
 import { RigButton } from './actions'
 import { cartActions, useCart, useRig } from './client'
 import { Drawing } from './Drawing'
@@ -30,7 +32,7 @@ function RigVerdict({ item }: { item: StoreItem }) {
 
 const never = () => () => {}
 
-export function BuyBox({ item, required, children }: { item: StoreItem; required: Pick[]; children?: React.ReactNode }) {
+export function BuyBox({ item, required, fillers = [], children }: { item: StoreItem; required: Pick[]; /** Small extras that make this product ship free */ fillers?: Filler[]; children?: React.ReactNode }) {
   const name = useId()
   const [chosen, setId] = useState<string | null>(null)
   // A link from one of the tools names the version it means, such as the filter size.
@@ -91,6 +93,7 @@ export function BuyBox({ item, required, children }: { item: StoreItem; required
       </div>
       {error && <p role="alert" className="small text-[var(--bad)]">{error}</p>}
       <p className="flex gap-2 small"><Truck className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden /><span>{shippingLine(v.price, v.grams)} <Link href="/help#shipping" className="link">Shipping rates</Link></span></p>
+      {fillers.length > 0 && v.stock.canBuy && <FreeShipping fillers={fillers} fee={shippingFee(v.price, v.grams)} also={v.id} />}
       {flags.finalSale && <p className="flex gap-2 small"><RotateCcwSquare className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden /><span><b className="font-[650]">{FINAL_SALE_LABEL}.</b> Check the size before ordering.</span></p>}
       {flags.hazmatGroundOnly && <p className="flex gap-2 small"><BatteryWarning className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />Lithium battery over 100 Wh{flags.unNumber ? ` (${flags.unNumber})` : ''}. Ships by ground only.</p>}
       {children}

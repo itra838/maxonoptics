@@ -44,7 +44,7 @@ const TYPICAL: Record<string, Omit<CameraData, 'mono'>> = {
 }
 export function typicalCamera(h: Pick<Hardware, 'cameraId'>, customMono = false): CameraData {
   const t = TYPICAL[h.cameraId ?? '']
-  return t ? { ...t, mono: h.cameraId!.startsWith('mono') } : { qe: 0.7, mono: customMono, modes: [{ label: 'your usual setting', readNoiseE: 2, fullWellE: null }] }
+  return t ? { ...t, mono: h.cameraId!.startsWith('mono') } : { qe: 0.7, mono: customMono || (h.cameraId?.startsWith('mono') ?? false), modes: [{ label: 'your usual setting', readNoiseE: 2, fullWellE: null }] }
 }
 
 /** Share of the opening left by the secondary mirror, for the kinds of telescope that have one. */

@@ -4,9 +4,10 @@ import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { ArrowRight, Check, Minus, Plus, Trash2, TriangleAlert, X } from 'lucide-react'
 import { FINAL_SALE_LABEL, formatMoney, getComplianceFlags, getInventoryStatus, type Cart, type CartLine } from '@/lib/commerce'
-import { findConflicts, findMissing } from '@/lib/store/advice'
+import { findConflicts, findMissing, rigFillers } from '@/lib/store/advice'
 import { usd, type StoreItem } from '@/lib/store/item'
 import { cartLines, quoteShipping, rigOffer, FREE_OVER, RIG_RETURN_DAYS } from '@/lib/store/shipping'
+import { FreeShipping } from './FreeShipping'
 import { cartActions, useCart, useCatalogue, useRig } from './client'
 import { Drawing } from './Drawing'
 
@@ -94,6 +95,8 @@ export function CartTotals({ cart }: { cart: Cart }) {
   const offer = rigOffer(items, subtotal)
   const s = quoteShipping(cartLines(cart), subtotal, offer.earned)
   const heavy = s.oversize + s.freight
+  const rig = useRig()
+  const fillers = all && !offer.earned ? rigFillers(items, subtotal, s.total, all, rig.items) : []
   return (
     <div className="grid gap-1.5">
       <p className="flex justify-between"><span>Subtotal</span><span>{formatMoney(cart.cost.subtotalAmount)}</span></p>
@@ -104,7 +107,7 @@ export function CartTotals({ cart }: { cart: Cart }) {
           ? <p className="fit fit-fits small"><Check strokeWidth={2.25} aria-hidden />Complete rig: it all ships free, with {RIG_RETURN_DAYS} days to return.</p>
           : <>
             {s.toFree !== null && <p className="small">Add {usd(s.toFree)} and {heavy ? 'the smaller boxes ship' : 'this order ships'} free. The minimum is {usd(FREE_OVER)}.</p>}
-            {offer.next && <p className="small">{offer.next} to make it a <Link href="/help#rig-offer" className="link">complete rig</Link>. Then {heavy ? 'the freight is free too' : 'everything ships free'} and returns run {RIG_RETURN_DAYS} days.</p>}
+            {fillers.length > 0 ? <FreeShipping fillers={fillers} fee={s.total} /> : offer.next && <p className="small">{offer.next} to make it a <Link href="/help#rig-offer" className="link">complete rig</Link>. Then {heavy ? 'the freight is free too' : 'everything ships free'} and returns run {RIG_RETURN_DAYS} days.</p>}
           </>}
       </>}
       <p className="small dim">Rates are for the 48 contiguous states.</p>
@@ -153,7 +156,7 @@ export function CartDrawer() {
   )
 }
 
-export const EMPTY_LINKS = [['/collections/telescopes?for=beginners', 'Telescopes for beginners'], ['/collections/all', 'Everything in the store'], ['/setups', 'Complete setups']] as const
+export const EMPTY_LINKS = [['/choose', 'Help me choose'], ['/collections/all', 'Everything in the store'], ['/setups', 'Complete setups']] as const
 
 /** Local builds go to the in-store page, Shopify builds to the hosted checkout. */
 export function CheckoutLink() {

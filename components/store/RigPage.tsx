@@ -7,10 +7,13 @@ import { findMissing } from '@/lib/store/advice'
 import { searchItems } from '@/lib/store/facets'
 import { check, spacing } from '@/lib/store/fit'
 import { keySpecs, usd, type Design, type Extra, type Plate, type StoreItem } from '@/lib/store/item'
+import { ownGear, type OwnGear } from '@/lib/store/own'
+import { listHref } from '@/lib/store/parts-list'
 import { rigFacts } from '@/lib/store/setups'
 import { kindPlural } from '@/lib/store/sheet'
 import { FitLabel } from './bits'
-import { cartActions, loadCatalogue, rigActions, useCatalogue, useRig, type OwnGear } from './client'
+import { cartActions, loadCatalogue, rigActions, useCatalogue, useRig } from './client'
+import { FromExplorer, PlanTonight } from './GearLink'
 import { Drawing } from './Drawing'
 import { SpacingTrain } from './SpacingTrain'
 
@@ -41,11 +44,7 @@ function buildOwn(kind: OwnKind, f: FormData): OwnGear {
     const [w, h] = [NUM(f.get('sw')), NUM(f.get('sh'))]
     if (w && h) x.sensor = [w, h]
   }
-  const stock = { mode: 'in_stock' as const, label: 'You own this', detail: null, canBuy: false }
-  return JSON.parse(JSON.stringify({
-    own: true, handle: `own-${Date.now().toString(36)}`, title: text('title') || { scope: 'My telescope', mount: 'My mount', camera: 'My camera' }[kind], vendor: '', type: '', kind, pillar: '', tags: [], placeholder: false,
-    image: null, price: 0, priceMax: 0, was: null, optionName: null, variants: [], stock, o, x, blurb: '',
-  })) as OwnGear
+  return ownGear({ handle: `own-${Date.now().toString(36)}`, title: text('title') || { scope: 'My telescope', mount: 'My mount', camera: 'My camera' }[kind], kind, o, x })
 }
 
 function Field({ label, name, hint, required, type = 'text', placeholder }: { label: string; name: string; hint?: string; required?: boolean; type?: string; placeholder?: string }) {
@@ -115,7 +114,7 @@ function Starters() {
       <ul className="mt-5 grid min-h-[320px] grid-cols-2 content-start gap-4 sm:grid-cols-4">
         {picks.map((i) => <li key={i.handle}><button type="button" className="tile w-full text-left" onClick={() => rigActions.add(i.handle)}><span className="plate"><Drawing item={i} /></span><span><span className="sr">Add </span>{i.title}</span></button></li>)}
       </ul>
-      <p className="mt-6">Don&apos;t own anything yet? <Link href="/setups" className="link">See complete setups</Link> or <Link href="/collections/telescopes?for=beginners" className="link">telescopes for beginners</Link>.</p>
+      <p className="mt-6">Don&apos;t own anything yet? <Link href="/choose" className="link">Let us help you choose</Link> or <Link href="/setups" className="link">see complete setups</Link>.</p>
     </div>
   )
 }
@@ -130,11 +129,14 @@ export function RigPage() {
   const facts = rigFacts(items)
   const pairs = items.flatMap((a, k) => items.slice(k + 1).flatMap((b) => { const v = check(a, b); return v ? [{ a, b, v }] : [] }))
   const train = spacing(items)
+  // Gear described by hand isn't sold here, so it has no line on the list.
+  const lines = rig.items.flatMap((i) => { const v = i.variants.find((x) => x.stock.canBuy) ?? i.variants[0]; return v?.sku ? [{ sku: v.sku, quantity: 1 }] : [] })
   const owned = new Set(rig.own.map((o) => o.handle))
   const missing = all ? findMissing(items.filter((i) => !owned.has(i.handle)), all, items) : []
   return (
     <div className="grid gap-x-14 gap-y-10 pb-16 lg:grid-cols-[1fr_400px]">
       <div className="min-w-0">
+        {rig.ready && <FromExplorer have={rig.items} />}
         {rig.count === 0 ? <Starters /> : !rig.ready ? <p className="dim border-t border-[var(--line)] py-8">Loading your gear</p> : (
           <>
             <ul className="border-t border-[var(--line)]">
@@ -150,7 +152,7 @@ export function RigPage() {
             {train?.target != null && <section className="mt-9" aria-labelledby="space-h"><h2 id="space-h" className="h-sec mb-3">Spacing to the sensor</h2><SpacingTrain spacing={train} /></section>}
             {missing.length > 0 && <section className="mt-9" aria-labelledby="miss-h"><h2 id="miss-h" className="h-sec">Still needed</h2><ul className="mt-2">{missing.map(({ for: f, pick: p }) => <li key={p.handle} className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] py-3"><span className="min-w-0"><Link href={`/products/${p.handle}`} className="link font-[600]">{p.title}</Link><span className="small dim block">For the {f.title}. {p.why}</span></span><button type="button" className="btn btn-line btn-sm" disabled={!p.canBuy} onClick={() => cartActions.add([{ merchandiseId: p.variantId, quantity: 1 }])}>Add {usd(p.price)}<span className="sr"> {p.title}</span></button></li>)}</ul></section>}
             {pairs.length > 0 && <details className="facet mt-9"><summary>Every pair we checked ({pairs.length})</summary><ul className="grid gap-2 pb-4">{pairs.map(({ a, b, v }) => <li key={a.handle + b.handle} className="small"><FitLabel fit={v.fit}>{a.title} and {b.title}</FitLabel><span className="block pl-5">{v.why}</span></li>)}</ul></details>}
-            <div className="mt-7 flex flex-wrap gap-3"><Link href="/collections/all?rig=1" className="btn btn-act">Shop what works with it</Link><Link href="/setup-check" className="btn btn-line">Ask us to check it</Link></div>
+            <div className="mt-7 flex flex-wrap gap-3"><Link href="/collections/all?rig=1" className="btn btn-act">Shop what works with it</Link><PlanTonight items={items} />{lines.length > 0 && <Link href={listHref(lines)} className="btn btn-line">Share or print this list</Link>}<Link href="/setup-check" className="btn btn-line">Ask us to check it</Link></div>
           </>
         )}
       </div>

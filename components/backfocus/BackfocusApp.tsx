@@ -101,11 +101,11 @@ export function BackfocusApp() {
             <MathDrawer />
             <section className="bf-shelf" aria-labelledby="shelf-h">
               <h2 id="shelf-h">Reference shelf</h2>
-              <p className="bf-help">Companion articles for this tool. Each title becomes a link when its article is published.</p>
+              <p className="bf-help">Articles that go with this tool.</p>
               <ul>
                 {REFERENCE_SHELF.map((r) => (
                   <li key={r.slug}>
-                    {r.href ? <Link href={r.href}>{r.title}</Link> : <><span>{r.title}</span><span className="soon">Coming soon</span></>}
+                    <Link href={r.href}>{r.title}</Link>
                   </li>
                 ))}
               </ul>

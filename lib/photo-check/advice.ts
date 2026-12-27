@@ -51,6 +51,21 @@ export function readPhoto(r: Report): Verdict {
   return { headline, list }
 }
 
+/** Everything the photo shows that a part could help with, the most telling first. Spacing is left to the reader: see `cornersOf`. */
+export function gapsOf(r: Report): PhotoGap[] {
+  const { stars: s, corners: c, facts: f } = r
+  const out: PhotoGap[] = []
+  if (s.ecc !== null && (c.cause === 'trailing' || (s.ecc > LONG && c.sameWay > 0.6))) {
+    if (f.exposureSec && f.focalMm) out.push({ kind: 'moved', longerPercent: 100 / (roundness(s.ecc) / 100) - 100, exposureSec: f.exposureSec, focalMm: f.focalMm })
+    return out // Trailed stars say nothing about focus or tilt.
+  }
+  if (c.cause === 'tilt' && c.tiltPercent) out.push({ kind: 'tilt', percent: c.tiltPercent })
+  const soft = gapOf(r)
+  return soft ? [...out, soft] : out
+}
+/** How much wider corner stars are, when all corners are soft */
+export const cornersOf = (r: Report): number | null => (r.corners.cause === 'spacing' || r.corners.cause === 'both' ? r.corners.edgePercent : null)
+
 /** The gap a product could close, if the photo shows one. Needs the telescope's size from the file. */
 export function gapOf(r: Report): PhotoGap | null {
   const { arcsec, fwhm, ecc } = r.stars, { apertureMm } = r.facts

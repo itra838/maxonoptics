@@ -75,6 +75,12 @@ export function evaluate(s: PowerState) {
 export type Evaluation = ReturnType<typeof evaluate>
 
 const VERSION = '1'
+/** Nothing filled in yet: one of the ready-made labels with the ready-made night and gear. */
+export const isExample = (s: PowerState) => {
+  const now = encodeState(s)
+  return STARTERS.some((x) => encodeState(withLabel(DEFAULT_STATE, x.part)) === now)
+}
+
 export function encodeState(s: PowerState): string {
   const q = new URLSearchParams({ v: VERSION, c: s.chemistry, u: s.unit })
   const put = (k: string, x: number | string | null) => x !== null && q.set(k, String(x))

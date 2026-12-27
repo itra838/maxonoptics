@@ -25,7 +25,7 @@ export function tubeOf(h: Hardware): Tube {
   if (id.startsWith('lens')) return 'lens'
   if (id.startsWith('sct')) return 'sct'
   if (id.startsWith('dob') || id.startsWith('newt')) return 'mirror'
-  if (id === 'frac-61') return 'flat'
+  if (id === 'frac-61' || id.startsWith('flat')) return 'flat'
   return id.startsWith('frac') ? 'refractor' : 'unknown'
 }
 /** "the Orion Nebula", but "Bode’s Galaxy", "NGC 7000" and "Mars" */

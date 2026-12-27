@@ -98,3 +98,10 @@
   .ph-two .bf-table :is(th, td) { padding-left: 8px; }
   .ph-two .bf-table td { font-size: 12px; }
 }
+
+/* One question the photo can't answer by itself */
+.ph-ask { display: grid; gap: 6px; justify-items: start; margin-top: 28px; }
+.ph-ask label { font-weight: 600; }
+.ph-ask select { max-width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-2, var(--line)); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+.ph-ask option { color: #0c1324; }
+.ph-ask p { margin: 4px 0 0; }

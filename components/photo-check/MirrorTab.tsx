@@ -57,7 +57,7 @@ export function MirrorTab() {
           )}
         </div>
       </div>
-      {gap && items && <Suggestions list={suggestPhoto(gap, items)} />}
+      {gap && items && <Suggestions newTab list={suggestPhoto(gap, items)} />}
     </>
   )
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createCommerce } from '@/lib/commerce'
 import { toItem, type StoreItem } from '@/lib/store/item'
 import { buildSetups } from '@/lib/store/setups'
-import { FREIGHT_RATE, OVERSIZE_RATE, quoteShipping, rigOffer, shippingLine } from '@/lib/store/shipping'
+import { rigFillers } from '@/lib/store/advice'
+import { FREIGHT_RATE, OVERSIZE_RATE, quoteShipping, rigOffer, shippingFee, shippingLine } from '@/lib/store/shipping'
 
 const all = (await createCommerce({}).getProducts()).map(toItem)
 const get = (h: string): StoreItem => {
@@ -52,5 +53,25 @@ describe('complete rig offer', () => {
   it('is not earned while two parts clash', () => {
     const items = ['velmora-vt-130-f-7-apo-triplet', 'drexmoor-eq3-manual-equatorial-mount', 'brackwater-red-headlamp'].map(get)
     expect(rigOffer(items, 3700)).toEqual({ earned: false, next: 'Swap the parts that clash' })
+  })
+})
+
+describe('extras that cancel the shipping fee', () => {
+  const dob = get('tarnfield-classic-8in-dobsonian')
+  const v = dob.variants[0]
+  it('are named for a big telescope, cost less than the fee, and earn the offer', () => {
+    const fee = shippingFee(v.price, v.grams)
+    expect(fee).toBe(OVERSIZE_RATE)
+    const f = rigFillers([dob], v.price, fee, all)
+    expect(f).toHaveLength(2)
+    const added = f.reduce((t, p) => t + p.price, 0)
+    expect(added).toBeLessThan(fee)
+    expect(rigOffer([dob, ...f.map((p) => get(p.handle))], v.price + added).earned).toBe(true)
+  })
+  it('stay away when shipping is free, when they would cost more, or when the shopper has them', () => {
+    expect(rigFillers([dob], v.price, 0, all)).toEqual([])
+    expect(rigFillers([dob], v.price, 5, all)).toEqual([])
+    expect(rigFillers([dob], 300, OVERSIZE_RATE, all)).toEqual([])
+    expect(rigFillers([dob], v.price, OVERSIZE_RATE, all, [get('brackwater-red-headlamp')]).map((p) => p.handle)).not.toContain('brackwater-red-headlamp')
   })
 })

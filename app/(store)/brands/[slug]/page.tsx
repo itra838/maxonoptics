@@ -5,10 +5,15 @@ import { Suspense } from 'react'
 import { Crumbs } from '@/components/store/bits'
 import { BrandLogo } from '@/components/store/BrandLogo'
 import { CollectionLive, CollectionStatic } from '@/components/store/Collection'
+import { Poster } from '@/components/store/Poster'
 import { getItems, slim } from '@/components/store/data'
 import { pageMeta } from '@/lib/seo/meta'
 import { BRANDS, brandBySlug } from '@/lib/store/brands'
-import { sortItems } from '@/lib/store/facets'
+import { slug as slugOf, sortItems } from '@/lib/store/facets'
+import { usd } from '@/lib/store/item'
+import { kindPlural } from '@/lib/store/sheet'
+import { buildSetups } from '@/lib/store/setups'
+import { articlesFor } from '@/lib/articles/content'
 import { getSampleRatings } from '@/lib/store/reviews'
 
 export const generateStaticParams = () => BRANDS.map((b) => ({ slug: b.slug }))
@@ -23,6 +28,10 @@ async function BrandPage({ slug }: { slug: string }) {
   const brand = brandBySlug(slug)
   const items = sortItems(all.filter((i) => i.vendor === brand?.name), 'featured').map(slim)
   if (!brand || !items.length) notFound()
+  // Kinds of product, the largest group first, with the price each starts at.
+  const kinds = [...Map.groupBy(items, (i) => kindPlural(i.kind))].map(([name, l]) => ({ name, count: l.length, from: Math.min(...l.map((i) => i.price)) })).sort((a, b) => b.count - a.count).slice(0, 6)
+  const used = buildSetups(all).filter((s) => s.parts.some((p) => p.item.vendor === brand.name)).slice(0, 5)
+  const reads = [...new Map(items.flatMap((i) => articlesFor(i.handle)).map((a) => [a.slug, a])).values()].slice(0, 4)
   const others = BRANDS.filter((b) => b.slug !== slug && all.some((i) => i.vendor === b.name))
   return (
     <div className="wrap">
@@ -31,7 +40,26 @@ async function BrandPage({ slug }: { slug: string }) {
         <h1><BrandLogo slug={slug} className="h-12 w-auto max-w-full" /></h1>
         <p className="text-[17px] text-[var(--night-ink)] md:border-l md:border-[var(--night-line)] md:pl-10">{brand.tagline}</p>
       </div>
+      <div className="mb-9 grid gap-x-12 gap-y-7 lg:grid-cols-[1fr_1fr]">
+        <div>
+          <h2 className="h-sec">What {brand.name} makes</h2>
+          <ul className="mt-3">{kinds.map((k) => <li key={k.name} className="flex items-baseline justify-between gap-4 border-b border-[var(--line)] py-2"><Link href={`/brands/${brand.slug}?category=${slugOf(k.name)}#all-h`} className="link font-[600]">{k.name}</Link><span className="small dim">{k.count} {k.count === 1 ? 'product' : 'products'}, from {usd(k.from)}</span></li>)}</ul>
+        </div>
+        {used.length > 0 && (
+          <div>
+            <h2 className="h-sec">Complete setups that use it</h2>
+            <ul className="mt-3">{used.map((s) => <li key={s.slug} className="border-b border-[var(--line)] py-2"><Link href={`/setups/${s.slug}`} className="link font-[600]">{s.goal}</Link><span className="small dim block">{s.name}, {usd(s.total)} for everything</span></li>)}</ul>
+          </div>
+        )}
+      </div>
+      <h2 id="all-h" className="h-sec mb-4 scroll-mt-32">All {brand.name} products</h2>
       <Suspense fallback={<CollectionStatic collection="brand" items={items} ratings={ratings} />}><CollectionLive collection="brand" items={items} ratings={ratings} /></Suspense>
+      {reads.length > 0 && (
+        <section className="rule sec" aria-labelledby="reads-h">
+          <h2 id="reads-h" className="h-sec mb-4">Worth reading first</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{reads.map((a) => <Poster key={a.slug} article={a} />)}</div>
+        </section>
+      )}
       {others.length > 0 && (
         <nav aria-labelledby="more-h" className="rule sec">
           <h2 id="more-h" className="h-sec">More brands</h2>

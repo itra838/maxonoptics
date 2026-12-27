@@ -14,6 +14,8 @@ export interface HardwareDraft {
   pixelUm: number
   sensorWidthPx: number
   sensorHeightPx: number
+  /** Gear that came from the store, kept whole for as long as its numbers stay the same */
+  from?: Hardware
 }
 
 export const DEFAULT_DRAFT: HardwareDraft = {
@@ -28,7 +30,11 @@ export const DEFAULT_DRAFT: HardwareDraft = {
   sensorHeightPx: 3008,
 }
 
+const known = (list: readonly { id: string }[], id: string | null) => id === null || list.some((x) => x.id === id)
+
 export function draftFromHardware(h: Hardware): HardwareDraft {
+  // Store gear carries ids of its own, such as "dob-store", which the lists here don't have.
+  if (!known(TELESCOPES, h.telescopeId) || !known(CAMERAS, h.cameraId)) return { ...draftFromHardware({ ...h, telescopeId: null, cameraId: null, eyepieceId: null }), telescopeId: CUSTOM, cameraId: CUSTOM, from: h }
   return {
     kind: h.mode === 'naked-eye' ? 'none' : h.mode,
     telescopeId: h.telescopeId ?? CUSTOM,
@@ -62,6 +68,8 @@ export function hardwareFromDraft(d: HardwareDraft): Hardware {
       label: 'Naked eye · considering a first scope',
     }
   }
+  const same = d.from
+  if (same && same.mode === d.kind && d.telescopeId === CUSTOM && same.apertureMm === d.apertureMm && same.focalLengthMm === d.focalLengthMm && (d.kind === 'visual' ? d.eyepieceId === (same.eyepieceId ?? DEFAULT_DRAFT.eyepieceId) : d.cameraId === CUSTOM && same.pixelUm === d.pixelUm && same.sensorWidthPx === d.sensorWidthPx && same.sensorHeightPx === d.sensorHeightPx)) return same
   const scope = TELESCOPES.find((t) => t.id === d.telescopeId)
   const aperture = scope ? scope.apertureMm : pos(d.apertureMm, 100)
   const focal = scope ? scope.focalLengthMm : pos(d.focalLengthMm, 600)

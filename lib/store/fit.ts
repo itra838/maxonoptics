@@ -1,5 +1,6 @@
 // The fit engine: does part A work with part B, and why. Pure functions over published specs, no opinions
 // about brands. When a spec is missing the answer is "unknown", never a guess.
+import { boxAdapter, ringsFor } from './box'
 import {
   diagonal, isCooled, isMono, n, payload, threads, type Design, type FilterSize, type Kind, type StoreItem,
 } from './item'
@@ -39,6 +40,12 @@ export const backfocus = (i: StoreItem) => {
 }
 
 const shared = (a: StoreItem, b: StoreItem) => threads(a).find((t) => threads(b).includes(t))
+
+/** The thread adapter in a camera's box, when it joins the camera to this part. */
+const boxed = (cam: StoreItem, part: StoreItem) => {
+  const a = cam.kind === 'camera' ? boxAdapter(cam) : null
+  return a && threads(cam).includes(a[0]) && threads(part).includes(a[1]) ? a : null
+}
 
 /** Largest sensor diagonal each filter size covers without dark corners at typical ratios (f/4 and slower). */
 const COVERS: Record<FilterSize, number> = { '1.25"': 17, '36 mm': 29, '2"': 44 }
@@ -94,6 +101,7 @@ const RULES: Partial<Record<`${Kind}+${Kind}`, Rule>> = {
       const common = shared(cam, scope)
       return common
         ? fits(`Both are ${common}, and the flat field needs no spacing.${scale}`)
+        : boxed(cam, scope) ? fits(`${boxed(cam, scope)!.join(' to ')} adapter in the camera's box joins them, and the flat field needs no spacing.${scale}`)
         : needs(`${t.join('/')} telescope, ${threads(cam).join('/')} camera. Needs a thread adapter, no spacing to set.${scale}`)
     }
     return needs(`Needs a T-adapter for the focuser.${scale}`)
@@ -112,7 +120,7 @@ const RULES: Partial<Record<`${Kind}+${Kind}`, Rule>> = {
     const gap = bf - flange
     if (gap < 0) return no(`The camera uses ${n(flange)} mm, more than the ${n(bf)} mm available.`)
     const common = shared(cam, cor)
-    const join = common ? `Both are ${common}.` : `${threads(cor).join('/')} to ${threads(cam).join('/')}, so one part must change the thread.`
+    const join = common ? `Both are ${common}.` : boxed(cam, cor) ? `The ${boxed(cam, cor)!.join(' to ')} adapter in the camera's box joins them.` : `${threads(cor).join('/')} to ${threads(cam).join('/')}, so one part must change the thread.`
     return gap === 0 && common ? fits(`${join} Spacing is exact.`) : needs(`${join} Fill ${n(gap, 2)} mm between them.`)
   },
   'camera+mount': (cam, mount) => {
@@ -149,7 +157,7 @@ const RULES: Partial<Record<`${Kind}+${Kind}`, Rule>> = {
     return unknown('Check the controller\'s mount list.')
   },
   'mount+power': (m, p) => {
-    if (m.x.manual || p.x.supplyAmps === undefined) return null
+    if (m.x.manual || p.x.supplyAmps === undefined || (m.x.ownPower === 'battery' && !m.x.volts)) return null
     if (m.x.volts && m.x.volts > 13) return no(`This mount runs on ${n(m.x.volts)} V. The supply gives 12 V.`)
     return fits('12 V supply for a 12 V mount.')
   },
@@ -228,6 +236,8 @@ function threaded(x: StoreItem, y: StoreItem): Verdict | null {
   const common = shared(a, b)
   const part = TRAIN.includes(a.kind) ? a : b
   const len = part.o.optical_path_length_mm
+  const own = boxed(a, b) ?? boxed(b, a)
+  if (!common && own) return fits(`Joins through the ${own.join(' to ')} adapter in the camera's box.${len ? ` Adds ${n(len)} mm.` : ''}`)
   return common ? fits(`${common} thread on both.${len ? ` Adds ${n(len)} mm.` : ''}`) : needs(`${ta.join('/')} to ${tb.join('/')}. Needs a thread adapter.`)
 }
 
@@ -290,8 +300,12 @@ export function spacing(parts: StoreItem[]): Spacing | null {
   rows.push({ title: cam.title, mm: cam.o.flange_distance_mm })
   const cor = parts.find((p) => p.kind === 'corrector')
   const target = cor ? backfocus(cor) : null
-  const total = rows.reduce((t, r) => t + r.mm, 0)
   // Glass in the converging beam moves focus back by about a third of its thickness.
   const glass = (parts.find((p) => p.kind === 'filter')?.o.filter_thickness_mm ?? 0) / 3
+  // Cooled cameras come with extension rings. They fill the gap before anyone buys a spacer.
+  const open = target === null ? 0 : target + glass - rows.reduce((t, r) => t + r.mm, 0)
+  const rings = open > 1 ? ringsFor(cam, open) : null
+  if (rings) rows.splice(-1, 0, ...rings.map((mm) => ({ title: `${n(mm, 2)} mm ring from the camera's box`, mm })))
+  const total = rows.reduce((t, r) => t + r.mm, 0)
   return { target, parts: rows, total, glass, gap: target === null ? null : target + glass - total }
 }

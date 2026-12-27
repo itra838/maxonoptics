@@ -1,9 +1,12 @@
 'use client'
 // "My gear and places": switch telescope or observing place with one press, name them, and move
 // everything to another device with a backup file.
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Check, Download, Eye, FolderOpen, MapPin, Pencil, Trash2, X } from 'lucide-react'
 import type { Hardware, PlannerProfile } from '@/lib/astronomy/types'
+import { rigActions, useCatalogue, useRig } from '@/components/store/client'
+import { rigFromHardware } from '@/lib/suite/gear-link'
 import { makeBackup, readBackup, removeSetup, renameSetup, sameGear, samePlace, useSetups, type Setups } from '@/lib/sky-planner/setups'
 
 /** The numbers behind a name. */
@@ -44,6 +47,23 @@ function Row({ kind, uid, name, sub, active, only, icon, onUse, onRename }: { ki
         </>
       )}
     </li>
+  )
+}
+
+/** Hands the gear in use to the store's My rig, with one press. */
+function ToStore({ hardware }: { hardware: Hardware }) {
+  const rig = useRig()
+  const all = useCatalogue(hardware.mode !== 'naked-eye')
+  if (hardware.mode === 'naked-eye' || !all || !rig.ready) return null
+  const found = rigFromHardware(hardware, all, rig.items)
+  const some = found.handles.length + found.own.length > 0
+  return (
+    <div className="mt-3 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-panel-2)] p-3.5">
+      <p className="text-[13px] text-pretty text-[var(--sp-text-2)]" role="status">{some ? 'Shopping for something? Put this gear in My rig, and every product in the store says whether it fits.' : 'This gear is in My rig, so every product in the store says whether it fits.'}{found.left && ` ${found.left}`}</p>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {some ? <button type="button" className="sp-btn sp-btn-sm" onClick={() => rigActions.merge(found.handles, found.own)}>Use this gear in the store</button> : <Link href="/rig" className="sp-btn sp-btn-sm">Open My rig</Link>}
+      </div>
+    </div>
   )
 }
 
@@ -103,6 +123,7 @@ export function SetupMenu({ profile, onUse, onRename, onAdd, onClose }: { profil
               <Row key={g.uid} kind="gear" uid={g.uid} name={g.name} sub={gearLine(g.hardware)} active={sameGear(g.hardware, profile.hardware)} only={gear.length < 2} icon={g.hardware.mode === 'imaging' ? <Camera className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />} onUse={() => onUse({ hardware: g.hardware })} onRename={(label) => onRename({ hardware: { ...profile.hardware, label } })} />
             ))}
           </ul>
+          <ToStore hardware={profile.hardware} />
         </section>
         <section aria-labelledby="sp-setups-places">
           <div className="flex items-center justify-between gap-3">

@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { useCart, useRig } from '@/components/store/client'
 import type { Suggestion } from '@/lib/suggest/core'
+import { rememberReason } from '@/lib/suggest/reason'
 
 const KEY = 'maxon.suggestions.hidden.v1'
 const NONE: string[] = []
@@ -40,7 +41,7 @@ const subscribe = (cb: () => void) => {
 
 const LEAD: Record<Suggestion['kind'], string> = { add: 'Worth a look', swap: 'Better suited', tip: 'Costs nothing' }
 
-export function Suggestions<T extends Suggestion>({ list, className = '', heading = 'What would help', empty, action, note }: {
+export function Suggestions<T extends Suggestion>({ list, className = '', heading = 'What would help', empty, action, note, newTab = false }: {
   list: T[]
   className?: string
   heading?: string
@@ -49,6 +50,8 @@ export function Suggestions<T extends Suggestion>({ list, className = '', headin
   /** Something to do with a suggestion inside the tool */
   action?: (s: T) => ReactNode
   note?: ReactNode
+  /** Opens products in a new tab, where leaving the page would lose what is on it, such as an opened photo */
+  newTab?: boolean
 }) {
   const off = useSyncExternalStore(subscribe, read, () => NONE)
   const rig = useRig()
@@ -82,7 +85,7 @@ export function Suggestions<T extends Suggestion>({ list, className = '', headin
                   <div key={p.handle} className="sug-pick">
                     <p className="sug-name">{p.title}{p.version && `, ${p.version}`}</p>
                     <p className="sug-price">{p.price}. {p.stock}.</p>
-                    <Link href={p.href} className="sug-btn" aria-label={`View product: ${p.title}${p.version && `, ${p.version}`}`}>View product</Link>
+                    <Link href={p.href} className="sug-btn" target={newTab ? '_blank' : undefined} onClick={() => rememberReason(p.handle, s, newTab)} aria-label={`View product: ${p.title}${p.version && `, ${p.version}`}${newTab ? ', opens in a new tab' : ''}`}>View product</Link>
                   </div>
                 ))}
                 <div className="sug-actions">

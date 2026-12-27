@@ -88,3 +88,21 @@
   .shelf-tabs button:hover:not([aria-selected='true']) { border-color: var(--ink); }
   .brands a:hover { border-color: var(--act); color: var(--act-deep); }
 }
+
+/* Sample reviews: a row to swipe on phones */
+.quotes { display: grid; grid-auto-flow: column; grid-auto-columns: 82%; gap: 24px; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; padding-bottom: 8px; scrollbar-width: thin; }
+.quotes > li { scroll-snap-align: start; }
+@media (min-width: 640px) { .quotes { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; overflow: visible; } }
+@media (min-width: 1000px) { .quotes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Phones: the other tools as short rows, and brands three to a row */
+@media (max-width: 639px) {
+  .cat-lead { min-height: 250px; }
+  .goal { min-height: 210px; }
+  .tool:not(.tool-lead) { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; }
+  .tool:not(.tool-lead) .tool-art { height: 100%; aspect-ratio: auto; display: grid; place-items: center; overflow: hidden; }
+  .tool:not(.tool-lead) .tool-body { padding: 12px 14px; font-size: 14px; }
+  .brands { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .brands a { min-height: 64px; padding: 10px; font-size: 13.5px; }
+  .brands a > svg { height: 26px; }
+}

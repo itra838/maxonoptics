@@ -161,10 +161,10 @@ export const TILES: Record<string, Tile[]> = {
 
 /** Plain advice at the foot of each category, for anyone who is not sure yet. */
 export const HELP: Record<string, { title: string; text: string; href: string; link: string }> = {
-  telescopes: { title: 'Not sure which telescope to get?', text: 'If you want to look with your own eyes, start with a Dobsonian. If you would rather see pictures on your phone, start with a smart telescope. Both work on the first night with nothing else to buy.', href: '/collections/telescopes?for=beginners', link: 'See telescopes for beginners' },
+  telescopes: { title: 'Not sure which telescope to get?', text: 'If you want to look with your own eyes, start with a Dobsonian. If you would rather see pictures on your phone, start with a smart telescope. Both work on the first night with nothing else to buy.', href: '/choose', link: 'Help me choose' },
   mounts: { title: 'How strong does the mount need to be?', text: 'Add up the telescope, camera and accessories. For viewing, stay under the figure on the card. For photography, stay near two thirds of it.', href: '/setups', link: 'See setups with the mount already matched' },
   astrophotography: { title: 'New to photographing the sky?', text: 'A complete setup has a telescope, mount, camera and every small part between them, already matched. You can leave out anything you own.', href: '/setups', link: 'See complete setups' },
   solar: { title: 'Looking at the Sun safely', text: 'Never look at the Sun through a telescope, binoculars or finder without a certified solar filter over the front. Eclipse viewers are for your eyes alone.', href: '/setups/watch-the-sun', link: 'See a complete solar setup' },
   accessories: { title: 'Will it fit what you own?', text: 'Every product page lists what a part works with and what it does not. If you add your gear to My rig, each product here also says whether it fits.', href: '/rig', link: 'Add my gear' },
-  all: { title: 'Not sure where to start?', text: 'Pick what you want to see or do, and get a full list of parts that work together.', href: '/setups', link: 'See complete setups' },
+  all: { title: 'Not sure where to start?', text: 'Answer four short questions and get two or three suggestions, with the reasons.', href: '/choose', link: 'Help me choose' },
 }

@@ -1,5 +1,6 @@
 // Turns fit verdicts into what a product page shows: Works with / Requires / Does not fit,
 // the "Complete your setup" picks, and the fit matrix.
+import { hasOwnMount, inTheBox, nextEyepiece, ringsFor } from './box'
 import { check, DESIGN_LABEL, filterFor, type Fit, type Verdict } from './fit'
 import { diagonal, flags, isCooled, isMono, n, payload, threads, type Kind, type StoreItem } from './item'
 
@@ -98,7 +99,8 @@ export function fitSheet(item: StoreItem, catalogue: StoreItem[]): FitSheet {
         else if (x.design === 'sct') w('Standard SCT accessories', 'corrector')
         else if (x.design === 'newtonian') w('A coma corrector and cooled camera', 'corrector')
         if (x.design !== 'flat-field') w('Eyepieces for viewing by eye', 'eyepiece')
-        r('A mount. This is the telescope tube only.')
+        if (hasOwnMount(item)) w('The tripod in its box, or any mount with a Vixen saddle')
+        else r('A mount. This is the telescope tube only.')
         if (x.design === 'refractor') r('A field flattener for imaging. Without one, corner stars stretch.', 'corrector')
         if (x.design === 'newtonian') r('A coma corrector for imaging.', 'corrector')
         if (x.design === 'flat-field') no('Flatteners and reducers. The field is already flat.', 'corrector')
@@ -121,7 +123,10 @@ export function fitSheet(item: StoreItem, catalogue: StoreItem[]): FitSheet {
       if (x.saddle) w(`${x.saddle.join(' and ')} dovetail plates`)
       if (x.manual) w('Viewing by eye')
       if (x.tripodIncluded === false && !x.manual) r('A tripod or pier. None is included.', 'tripod')
-      if (!x.manual) r(x.volts && x.volts > 13 ? `A ${n(x.volts)} V supply` : 'A 12 V power source in the field', x.volts && x.volts > 13 ? undefined : 'power')
+      if (x.ownPower === 'battery') w('Its own battery. Nothing to buy for power.')
+      else if (x.ownPower === 'aa') w('Eight AA batteries or a 12 V supply', 'power')
+      else if (x.ownPower === 'supply') w('The power supply in its box')
+      else if (!x.manual) r(x.volts && x.volts > 13 ? `A ${n(x.volts)} V supply` : 'A 12 V power source in the field', x.volts && x.volts > 13 ? undefined : 'power')
       if (o.payload_no_cw_lbs && o.payload_with_cw_lbs) r(`A counterweight above ${n(o.payload_no_cw_lbs)} lb`)
       if (cap) no(`Tubes heavier than ${n(cap)} lb`, 'scope')
       if (x.saddle?.length === 1) no(`${x.saddle[0] === 'Vixen' ? 'Losmandy' : 'Vixen'} plates without a saddle adapter`)
@@ -258,12 +263,25 @@ export function completeSetup(item: StoreItem, catalogue: StoreItem[]): Pick[] {
   const out: Pick[] = []
   const find = (kind: Kind, test: (c: StoreItem) => boolean = () => true) => pool.filter((c) => c.kind === kind && c.stock.canBuy && test(c)).sort(cmp)[0]
   const add = (c: StoreItem | undefined, need: boolean, why: string, variant?: (v: { title: string }) => boolean) => {
-    if (!c || out.some((p) => p.handle === c.handle)) return
+    if (!c || inTheBox(item, c) || out.some((p) => p.handle === c.handle)) return
     const v = variant && c.variants.find((x) => variant(x) && x.stock.canBuy)
+    // A part that comes in sizes is left out when none of them fits.
+    if (variant && !v && c.variants.length > 1) return
     out.push(toPick(c, need, why, v || undefined))
   }
   const good = (c: StoreItem) => check(item, c)?.fit === 'fits'
   const tag = (t: string) => (c: StoreItem) => c.tags.includes(t)
+  /** An eyepiece that adds something to the ones in the box. */
+  const eyepiece = (why: string) => {
+    const wide = item.x.barrel?.includes('2"')
+    const mm = (v: { title: string }) => (!wide && /\(2"\)/.test(v.title) ? NaN : Number(/([\d.]+) mm/.exec(v.title)?.[1]))
+    const lengths = (c: StoreItem) => c.variants.filter((v) => v.stock.canBuy).map(mm).filter((v) => v > 0)
+    const own = item.x.box?.some((b) => /eyepiece/i.test(b))
+    if (!own) return add(find('eyepiece', good), false, why)
+    const c = find('eyepiece', (e) => good(e) && nextEyepiece(item, lengths(e)) !== null)
+    const next = c && nextEyepiece(item, lengths(c))
+    if (c && next) add(c, false, next.why, (v) => mm(v) === next.mm)
+  }
   const ac = (amps: number) => find('power', (c) => c.tags.includes('power-supply') && (c.x.supplyAmps ?? 0) >= amps)
 
   if (item.kind === 'camera' && isCooled(item)) {
@@ -279,7 +297,10 @@ export function completeSetup(item: StoreItem, catalogue: StoreItem[]): Pick[] {
     if (len && item.o.flange_distance_mm) {
       const gap = 55 - item.o.flange_distance_mm - len
       const thread = threads(item).find((t) => threads(holder).includes(t))
-      if (thread && gap > 0) {
+      // The rings in the camera's own box come first.
+      const own = ringsFor(item, gap)
+      const left = own ? gap - own.reduce((t, v) => t + v, 0) : gap
+      if (thread && gap > 0 && left > 1) {
         const s = spacersFor(gap, thread, pool)
         if (s.items.length && s.left <= 1) for (const sp of s.items) add(sp, true, `Makes ${n(55 - s.left)} mm with the camera and ${holder.kind === 'wheel' ? 'wheel' : 'drawer'}${s.left > 0.05 ? `. Shim the last ${n(s.left)} mm` : ', the usual backfocus'}.`)
       }
@@ -294,14 +315,14 @@ export function completeSetup(item: StoreItem, catalogue: StoreItem[]): Pick[] {
     const d = item.x.design
     if (d === 'dobsonian') {
       add(find('accessory', tag('collimation')), false, 'Lines the mirrors up in two minutes, day or night.')
-      add(find('eyepiece', (c) => good(c) && c.variants.length > 1), false, 'A wide field for finding things, more power for planets.')
+      eyepiece('A wide field for finding things, more power for planets.')
       add(find('filter', tag('moon-filter')), false, 'The full Moon is uncomfortably bright at this aperture.')
       add(find('finder'), false, 'Points the scope with both eyes open.')
     } else {
-      add(find('mount', (c) => good(c) && (payload(c) ?? 0) >= (item.o.ota_weight_lbs ?? 0) + 6 && !c.x.manual && (!item.tags.includes('astrograph') || !/alt.?az/i.test(c.o.mount_drive ?? ''))), true, `Carries this ${item.o.ota_weight_lbs ? `${n(item.o.ota_weight_lbs)} lb ` : ''}tube with room for a camera.`)
+      add(find('mount', (c) => good(c) && (payload(c) ?? 0) >= (item.o.ota_weight_lbs ?? 0) + 6 && !c.x.manual && Boolean(c.x.saddle) && (!item.tags.includes('astrograph') || !/alt.?az/i.test(c.o.mount_drive ?? ''))), true, `Carries this ${item.o.ota_weight_lbs ? `${n(item.o.ota_weight_lbs)} lb ` : ''}tube with room for a camera.`)
       if (d === 'refractor' || d === 'sct' || d === 'newtonian') add(pool.filter((c) => c.kind === 'corrector' && c.stock.canBuy && good(c)).sort((a, b) => a.price - b.price)[0], item.tags.includes('astrograph'), 'For imaging. Keeps stars round to the corners of the picture.')
       if (d === 'flat-field') add(find('camera', (c) => isCooled(c) && ['fits', 'needs', 'unknown'].includes(check(c, item)?.fit ?? 'no')), false, 'Sits behind the flat field with no spacing to work out.')
-      if (!item.tags.includes('astrograph')) { add(find('diagonal', good), false, 'Brings the eyepiece to a comfortable angle.'); add(find('eyepiece', good), false, 'A first set of magnifications.') }
+      if (!item.tags.includes('astrograph')) { add(find('diagonal', good), false, 'Brings the eyepiece to a comfortable angle.'); eyepiece('A first set of magnifications.') }
       const inches = (item.o.aperture_mm ?? 0) / 25.4
       add(find('accessory', tag('bahtinov')), false, 'Gives exact focus in under a minute.', (v) => { const m = /(\d+)–(\d+)/.exec(v.title); return Boolean(m && (item.o.aperture_mm ?? 0) >= Number(m[1]) && (item.o.aperture_mm ?? 0) <= Number(m[2])) })
       add(find('dew', tag('dew-heater')), false, 'Stops dew ending the night early.', (v) => { const m = /(\d+)(?:–(\d+))? in/.exec(v.title); return Boolean(m && inches <= Number(m[2] ?? m[1])) })
@@ -312,8 +333,8 @@ export function completeSetup(item: StoreItem, catalogue: StoreItem[]): Pick[] {
     add(find('solar-other', tag('solar-finder')), false, 'Points at the Sun without looking at it.')
   } else if (item.kind === 'mount' && !item.x.manual) {
     if (item.x.tripodIncluded === false) add(find('tripod', (c) => check(item, c)?.fit === 'fits') ?? undefined, true, 'The head is sold without legs.')
-    if (!(item.x.volts && item.x.volts > 13)) add(ac(5), true, 'Runs the mount from a wall outlet.')
-    add(find('power', (c) => c.tags.includes('portable-power') && good(c)), false, 'Runs the mount away from home.')
+    if (!(item.x.volts && item.x.volts > 13)) add(ac(5), item.x.ownPower !== 'aa', item.x.ownPower === 'aa' ? 'Saves the AA batteries when there is an outlet nearby.' : 'Runs the mount from a wall outlet.')
+    if (item.x.ownPower !== 'battery') add(find('power', (c) => c.tags.includes('portable-power') && good(c)), false, 'Runs the mount away from home.')
     if (item.tags.includes('strain-wave')) add(find('mount-part', tag('pier-extension')), false, 'Stops long tubes hitting the tripod legs overhead.')
   } else if (item.kind === 'corrector') {
     const cam = find('camera', (c) => isCooled(c) && ['needs', 'fits'].includes(check(c, item)?.fit ?? 'no'))

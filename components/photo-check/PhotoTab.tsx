@@ -5,14 +5,14 @@ import { useEffect, useRef, useState } from 'react'
 import { CopyButton, Drawer } from '@/components/backfocus/fields'
 import { Suggestions } from '@/components/suite/Suggestions'
 import { useCatalogue } from '@/components/store/client'
-import { gapOf, readPhoto, roundness } from '@/lib/photo-check/advice'
+import { cornersOf, gapsOf, readPhoto, roundness } from '@/lib/photo-check/advice'
 import { ask } from '@/lib/photo-check/client'
 import { MIN_IN_ZONE } from '@/lib/photo-check/corners'
 import { decText, frameLink, raText, rememberPhoto } from '@/lib/photo-check/position'
 import type { Report } from '@/lib/photo-check/report'
 import { SKY_FRAME_READY } from '@/lib/photo-check/links'
 import type { StarView } from '@/lib/photo-check/worker'
-import { suggestPhoto } from '@/lib/suggest/photo'
+import { suggestPhoto, type BareTube } from '@/lib/suggest/photo'
 import { Drop, PictureView, Status, n0, nx, sample, why, type Job } from './parts'
 import { SkySection } from './SkySection'
 
@@ -90,7 +90,12 @@ function Result({ open, busy, onBrighten }: { open: Open; busy: boolean; onBrigh
   const { file, report: r, brighten } = open
   const [marks, setMarks] = useState(false)
   const [loupe, setLoupe] = useState<StarView | null>(null)
-  const v = readPhoto(r), gap = gapOf(r), items = useCatalogue(gap !== null), f = r.facts, s = r.stars
+  const [tube, setTube] = useState<BareTube | 'fine' | ''>('')
+  // The example isn't the reader's gear, so it asks for nothing.
+  const gaps = open.example ? [] : gapsOf(r), corner = open.example ? null : cornersOf(r)
+  const v = readPhoto(r), items = useCatalogue(gaps.length > 0 || corner !== null), f = r.facts, s = r.stars
+  if (corner !== null && tube && tube !== 'fine') gaps.push({ kind: 'corners', percent: corner, tube })
+  const help = items ? gaps.flatMap((g) => suggestPhoto(g, items)).slice(0, 2) : []
   const stroke = r.width / 600
   const finished = r.format === 'PNG' || r.format === 'JPG'
   return (
@@ -132,7 +137,20 @@ function Result({ open, busy, onBrighten }: { open: Open; busy: boolean; onBrigh
           {open.example && <p className="bf-help">Star cluster Messier 37 by <a className="ws-link" href="https://doi.org/10.5281/zenodo.23896484" target="_blank" rel="noopener noreferrer">OriginStack</a>, <a className="ws-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Saved here with fewer brightness steps.</p>}
         </div>
       </div>
-      {gap && items && <Suggestions list={suggestPhoto(gap, items)} />}
+      {corner !== null && (
+        <div className="ph-ask">
+          <label htmlFor="ph-tube">What did you take this through?</label>
+          <select id="ph-tube" value={tube} onChange={(e) => setTube(e.target.value as BareTube | 'fine' | '')}>
+            <option value="">Choose to see what helps the corners</option>
+            <option value="refractor">A refractor, with no flattener</option>
+            <option value="newtonian">A Newtonian, with no coma corrector</option>
+            <option value="sct">A Schmidt-Cassegrain, with no corrector</option>
+            <option value="fine">A flattener or corrector was fitted</option>
+          </select>
+          {tube === 'fine' && <p role="status">Then you have the part already, and the distance to the camera is what to change. <Link href="/tools/backfocus" className="ws-link">Work it out in Backfocus</Link></p>}
+        </div>
+      )}
+      <Suggestions newTab list={help} />
       {s.fwhm !== null && <Corners r={r} />}
       <SkySection key={r.name} report={r} />
       <Position example={open.example} r={r} />

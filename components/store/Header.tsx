@@ -2,9 +2,11 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, ChevronDown, Menu, Search, ShoppingCart, SlidersHorizontal, Telescope, X } from 'lucide-react'
 import { searchItems } from '@/lib/store/facets'
+import { buildSetups } from '@/lib/store/setups'
+import { searchSite } from '@/lib/store/site-search'
 import { usd } from '@/lib/store/item'
 import { TOOLS } from '@/lib/store/site'
 import { cartActions, loadCatalogue, useCart, useCatalogue, useRig } from './client'
@@ -24,8 +26,12 @@ function SearchBox() {
   const id = useId()
   const box = useRef<HTMLFormElement>(null)
   const items = useCatalogue(open)
+  const setups = useMemo(() => (items ? buildSetups(items) : []), [items])
   const hits = open && items && q.trim().length > 1 ? searchItems(items, q, 7) : []
   const show = open && q.trim().length > 1 && items !== null
+  const pages = show ? searchSite(q, setups, hits.length ? 3 : 5) : []
+  // Products first, then pages, as one list for the arrow keys.
+  const urls = [...hits.map((h) => `/products/${h.handle}`), ...pages.map((p) => p.href)]
 
   useEffect(() => {
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
@@ -36,21 +42,21 @@ function SearchBox() {
   const go = (url: string) => { setOpen(false); setAt(-1); (document.activeElement as HTMLElement | null)?.blur(); router.push(url) }
 
   return (
-    <form ref={box} role="search" action="/search" className="relative" onSubmit={(e) => { e.preventDefault(); if (at >= 0 && hits[at]) go(`/products/${hits[at].handle}`); else if (q.trim()) go(`/search?q=${encodeURIComponent(q.trim())}`) }}>
-      <label htmlFor={`${id}-q`} className="sr">Search products, threads, specs and articles</label>
+    <form ref={box} role="search" action="/search" className="relative" onSubmit={(e) => { e.preventDefault(); if (at >= 0 && urls[at]) go(urls[at]); else if (q.trim()) go(`/search?q=${encodeURIComponent(q.trim())}`) }}>
+      <label htmlFor={`${id}-q`} className="sr">Search products, tools, articles and help</label>
       <input
-        id={`${id}-q`} name="q" type="search" autoComplete="off" value={q} placeholder="Search products, specs, articles" className="field !border-transparent !bg-white !text-[#0c1324] pr-12"
+        id={`${id}-q`} name="q" type="search" autoComplete="off" value={q} placeholder="Search products, tools, help" className="field !border-transparent !bg-white !text-[#0c1324] pr-12"
         role="combobox" aria-expanded={show} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={at >= 0 ? `${id}-${at}` : undefined}
         onFocus={() => { setOpen(true); void loadCatalogue().catch(() => {}) }}
         onChange={(e) => { setQ(e.target.value); setAt(-1); setOpen(true) }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') { setOpen(false); setAt(-1) }
-          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (hits.length) setAt((at + (e.key === 'ArrowDown' ? 1 : at < 0 ? hits.length : hits.length - 1)) % hits.length) }
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (urls.length) setAt((at + (e.key === 'ArrowDown' ? 1 : at < 0 ? urls.length : urls.length - 1)) % urls.length) }
           if (e.key === 'Tab') setOpen(false)
         }}
       />
       <button type="submit" aria-label="Search" className="absolute inset-y-0 right-0 grid w-12 place-items-center text-[#46516b]"><Search className="size-5" strokeWidth={1.75} aria-hidden /></button>
-      <div id={`${id}-list`} role="listbox" aria-label="Matching products" className="suggest" hidden={!show}>
+      <div id={`${id}-list`} role="listbox" aria-label="Matching products and pages" className="suggest" hidden={!show}>
         {hits.map((i, k) => (
           <div key={i.handle} id={`${id}-${k}`} role="option" aria-selected={k === at} onPointerDown={(e) => e.preventDefault()} onClick={() => go(`/products/${i.handle}`)} className="cursor-pointer">
             <span className="plate block h-12 w-16 rounded"><Drawing item={i} /></span>
@@ -58,9 +64,18 @@ function SearchBox() {
             <span className="font-[650]">{usd(i.price)}</span>
           </div>
         ))}
-        {show && !hits.length && <p className="px-3 py-4 small dim">Nothing matches “{q.trim()}”. Try a thread such as M48, a sensor such as IMX571, or a type such as Dobsonian.</p>}
+        {pages.map((p, k) => {
+          const n = hits.length + k
+          return (
+            <div key={p.href} id={`${id}-${n}`} role="option" aria-selected={n === at} onPointerDown={(e) => e.preventDefault()} onClick={() => go(p.href)} className="suggest-page cursor-pointer">
+              <span className="min-w-0"><span className="block truncate font-[600]">{p.title}</span><span className="small dim block truncate">{p.text}</span></span>
+              <span className="small dim whitespace-nowrap">{p.kind}</span>
+            </div>
+          )
+        })}
+        {show && !urls.length && <p className="px-3 py-4 small dim">Nothing matches “{q.trim()}”. Try a thread such as M48, a sensor such as IMX571, or a type such as Dobsonian.</p>}
       </div>
-      <p className="sr" role="status">{show ? `${hits.length} matching products` : ''}</p>
+      <p className="sr" role="status">{show ? `${hits.length} matching products and ${pages.length} pages` : ''}</p>
     </form>
   )
 }
@@ -91,7 +106,7 @@ function MobileMenu({ pillars }: { pillars: MenuPillar[] }) {
               </details>
             ))}
             <ul>
-              {[['/brands', 'Shop by brand'], ['/setups', 'Complete setups'], ['/rig', 'My rig'], ['/setup-check', 'Ask for a setup check'], ['/help', 'Help and policies']].map(([h, l]) => <li key={h} className="border-b border-[var(--line)]"><Link href={h} onClick={close} className="flex min-h-[52px] items-center font-[600]">{l}</Link></li>)}
+              {[['/choose', 'Help me choose'], ['/setups', 'Complete setups'], ['/sale', 'Sale'], ['/brands', 'Shop by brand'], ['/rig', 'My rig'], ['/setup-check', 'Ask for a setup check'], ['/schools-and-clubs', 'Schools, clubs and businesses'], ['/help', 'Help and policies']].map(([h, l]) => <li key={h} className="border-b border-[var(--line)]"><Link href={h} onClick={close} className="flex min-h-[52px] items-center font-[600]">{l}</Link></li>)}
             </ul>
           </nav>
         </div>
@@ -153,6 +168,8 @@ function MainNav({ pillars, reads }: { pillars: MenuPillar[]; reads: PosterData[
         ))}
         <li><Link href="/setups" onPointerEnter={() => later(null, 100)}>Complete setups</Link></li>
         <li><Link href="/brands" onPointerEnter={() => later(null, 100)}>Brands</Link></li>
+        <li><Link href="/sale" onPointerEnter={() => later(null, 100)}>Sale</Link></li>
+        <li className="nav-choose"><Link href="/choose" onPointerEnter={() => later(null, 100)}>Help me choose</Link></li>
         <li className="ml-auto nav-hot nav-read">
           <Trigger id="articles" open={open} onHover={hover} onToggle={toggle}><BookOpen className="size-4" strokeWidth={2} aria-hidden />Articles</Trigger>
           <div id="mega-articles" className="mega" hidden={open !== 'articles'} onPointerEnter={hold}>

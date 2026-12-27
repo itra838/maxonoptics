@@ -3,6 +3,7 @@ import { createCommerce } from '@/lib/commerce'
 import { check, checkRig, spacing, worst } from '@/lib/store/fit'
 import { readListing, toItem, type StoreItem } from '@/lib/store/item'
 import { buildSetups, SETUPS } from '@/lib/store/setups'
+import { inTheBox } from '@/lib/store/box'
 import { completeSetup, fitMatrix, fitSheet, spacersFor } from '@/lib/store/sheet'
 
 const load = async (placeholders: string) => (await createCommerce({ NEXT_PUBLIC_PLACEHOLDER_PRODUCTS: placeholders }).getProducts()).map(toItem)
@@ -81,6 +82,8 @@ describe('setups', () => {
     const setups = buildSetups(all)
     expect(setups).toHaveLength(SETUPS.length)
     for (const s of setups) {
+      expect(s.facts.length, `${s.slug} explains itself`).toBeGreaterThan(1)
+      for (const a of s.parts) for (const b of s.parts) expect(a !== b && inTheBox(a.item, b.item), `${s.slug}: ${b.item.title} is already in the box of ${a.item.title}`).toBe(false)
       for (const f of s.facts) expect(['fits', 'unknown'], `${s.slug}: ${f.label} ${f.why}`).toContain(f.fit)
       for (const a of s.parts) for (const b of s.parts) expect(check(a.item, b.item)?.fit, `${s.slug}: ${a.item.handle} + ${b.item.handle}`).not.toBe('no')
     }
@@ -94,5 +97,37 @@ describe('setups', () => {
     expect(real.every((i) => !i.placeholder)).toBe(true)
     expect(buildSetups(real).length).toBeGreaterThan(0)
     for (const s of buildSetups(real)) expect(s.parts.every((p) => !p.item.placeholder)).toBe(true)
+  })
+})
+
+describe('what is already in the box', () => {
+  const picks = (h: string) => completeSetup(get(h), all)
+  const kinds = (h: string) => picks(h).map((p) => get(p.handle).kind)
+  it('is never suggested again', () => {
+    for (const i of all) for (const p of completeSetup(i, all)) expect(inTheBox(i, get(p.handle)), `${i.handle} + ${p.handle}`).toBe(false)
+    expect(picks('quorvane-q585c-pro-cooled-color-camera').map((p) => p.handle)).not.toContain('brackwater-m42-spacer-16-5-mm')
+    expect(picks('tarnfield-classic-10in-dobsonian').map((p) => p.handle)).not.toContain('tarnfield-laser-collimator-1-25in')
+    expect(kinds('tarnfield-classic-8in-dobsonian')).not.toContain('finder')
+    expect(picks('velmora-scout-60-smart-telescope').map((p) => p.handle)).not.toContain('brackwater-padded-telescope-case')
+    expect(kinds('drexmoor-pocket-tracker-t1')).not.toContain('power')
+    expect(picks('drexmoor-tracker-t2-goto').find((p) => get(p.handle).tags.includes('power-supply'))?.need).toBe(false)
+    expect(kinds('velmora-starter-80-f-5-refractor')).not.toContain('mount')
+  })
+  it('still names what is missing', () => {
+    expect(kinds('quorvane-q585c-pro-cooled-color-camera')).toEqual(['power', 'drawer', 'filter'])
+    expect(kinds('velmora-ved-72-f-6-ed-doublet')).toContain('mount')
+  })
+  it('offers an eyepiece the box does not have, that fits the focuser', () => {
+    const p = picks('tarnfield-tabletop-114-dobsonian').find((x) => get(x.handle).kind === 'eyepiece')!
+    expect(p.variantTitle).not.toMatch(/2"/)
+    expect(p.why).toBe('A view between the 25 mm and 10 mm eyepieces in the box.')
+  })
+  it('fills the spacing with the camera\'s own rings before anything else', () => {
+    const parts = ['velmora-1-0-field-flattener', 'brackwater-magnetic-filter-drawer-m48', 'quorvane-q585c-pro-cooled-color-camera'].map(get)
+    expect(spacing(parts)).toMatchObject({ total: 55, gap: 0 })
+    expect(spacing(parts)!.parts.map((p) => p.title)).toContain('16.5 mm ring from the camera\'s box')
+  })
+  it('never offers a size that does not fit', () => {
+    expect(picks('tarnfield-astrograph-6in-f-4-newtonian').map((p) => p.handle)).not.toContain('brackwater-bahtinov-focusing-mask')
   })
 })

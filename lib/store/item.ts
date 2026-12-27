@@ -78,6 +78,10 @@ export interface Extra {
   ends?: [ThreadEnd, ThreadEnd]
   /** Every ring in a set, in mm. A size that comes twice is listed twice. */
   lengths?: number[]
+  /** Everything the listing says is in the box */
+  box?: string[]
+  /** What a mount runs on without buying anything: its own battery, AA batteries, or a supply in the box */
+  ownPower?: 'battery' | 'aa' | 'supply'
   /** Apparent field of an eyepiece, in degrees. Missing on a zoom, where it varies. */
   apparentField?: number
 }
@@ -169,6 +173,7 @@ function filterSizes(texts: string[]): FilterSize[] | undefined {
 function extras(p: Product, kind: Kind, l: Listing): Extra {
   const spec = (re: RegExp) => l.specs.find((r) => re.test(r.label))?.value
   const x: Extra = {}
+  if (l.box.length) x.box = l.box
   if (kind === 'scope') x.design = designOf(p)
   x.imageCircle = num(spec(/image circle/i), /([\d.]+)\s*mm/)
   const size = /([\d.]+)\s*[×x]\s*([\d.]+)\s*mm/.exec(spec(/^sensor size/i) ?? '')
@@ -213,6 +218,8 @@ function extras(p: Product, kind: Kind, l: Listing): Extra {
     x.tripodIncluded = p.tags.includes('tripod-included') || l.box.some((b) => /tripod/i.test(b)) || /tripod/i.test(spec(/^tripod$/i) ?? '') || /steel/i.test(spec(/^tripod$/i) ?? '')
     if (/separately/i.test(spec(/^(tripod|pier)$/i) ?? '')) x.tripodIncluded = false
     x.manual = p.tags.includes('manual')
+    const runs = [...l.features, spec(/^power( input)?$/i) ?? ''].join(' ')
+    x.ownPower = l.box.some((b) => /power supply|adapter and cable/i.test(b)) ? 'supply' : /\bAA batteries/i.test(runs) ? 'aa' : spec(/^battery$/i) ? 'battery' : undefined
   }
   return JSON.parse(JSON.stringify(x)) as Extra // drops undefined, so items stay small and comparable
 }

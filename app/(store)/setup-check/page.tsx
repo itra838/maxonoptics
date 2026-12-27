@@ -18,6 +18,7 @@ export default function Page() {
       <aside className="self-start rounded-lg bg-[var(--wash)] p-5 lg:mt-14">
         <h2 className="h-sub">Want an answer now?</h2>
         <p className="mt-2">Add your gear to <Link href="/rig" className="link">My rig</Link>. It checks load, threads, sensor size, spacing and power on the spot.</p>
+        <p className="mt-3">Starting from nothing? <Link href="/choose" className="link">Help me choose</Link> asks four questions and suggests two or three ways to start.</p>
         <p className="mt-3">For an unusual train of adapters, the <Link href="/tools/backfocus" className="link">Backfocus calculator</Link> works to a tenth of a millimeter.</p>
       </aside>
     </div>

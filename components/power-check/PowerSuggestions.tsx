@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { loadCatalogue } from '@/components/store/client'
 import { Suggestions } from '@/components/suite/Suggestions'
-import type { Evaluation, PowerState } from '@/lib/power-check/state'
+import { isExample, type Evaluation, type PowerState } from '@/lib/power-check/state'
 import { loadStorePacks, type StorePack } from '@/lib/power-check/store-packs'
 import type { StoreItem } from '@/lib/store/item'
 import { powerHasGap, suggestPower } from '@/lib/suggest/power'
@@ -10,7 +10,8 @@ import { powerHasGap, suggestPower } from '@/lib/suggest/power'
 /** Nothing loads, and nothing shows, while the battery covers the night. */
 export function PowerSuggestions({ state, evaluation }: { state: PowerState; evaluation: Evaluation }) {
   const [store, setStore] = useState<{ items: StoreItem[]; packs: StorePack[] } | null>(null)
-  const gap = powerHasGap(state, evaluation)
+  // Products answer the visitor's own numbers, so an untouched example gets none.
+  const gap = !isExample(state) && powerHasGap(state, evaluation)
   const wanted = gap && store === null
   useEffect(() => {
     if (!wanted) return
@@ -19,6 +20,6 @@ export function PowerSuggestions({ state, evaluation }: { state: PowerState; eva
     Promise.all([loadCatalogue(), loadStorePacks()]).then(([items, packs]) => live && setStore({ items, packs }), () => {})
     return () => { live = false }
   }, [wanted])
-  const list = useMemo(() => (store ? suggestPower(state, evaluation, store.items, store.packs) : []), [state, evaluation, store])
+  const list = useMemo(() => (store && gap ? suggestPower(state, evaluation, store.items, store.packs) : []), [state, evaluation, store, gap])
   return <Suggestions list={list} />
 }

@@ -79,7 +79,7 @@ function Result({ night: n, example, failed }: { night: Night; example: boolean;
           {example && <p className="bf-help">14 real photos by <a className="ws-link" href="https://doi.org/10.5281/zenodo.23896484" target="_blank" rel="noopener noreferrer">OriginStack</a>, CC BY 4.0, measured with this tool.</p>}
         </div>
       </div>
-      {n.drift !== null && items && <Suggestions list={suggestPhoto({ kind: 'drift', percent: n.drift }, items)} />}
+      {n.drift !== null && items && <Suggestions newTab list={suggestPhoto({ kind: 'drift', percent: n.drift }, items)} />}
       <section className="pc-section" aria-labelledby="list-h">
         <div className="bf-section-head"><h2 id="list-h">{all ? 'All photos' : 'Photos to leave out'}</h2><button type="button" className="bf-link" onClick={() => setAll(!all)}>{all ? 'Show only those to leave out' : 'Show all photos'}</button></div>
         {rows.length ? (

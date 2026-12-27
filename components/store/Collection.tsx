@@ -124,7 +124,8 @@ function View({ collection, items, ratings, query, push }: Props & { query: stri
   const selection = readSelection(facets, params)
   const rig = useRig()
   const rigOnly = params.get('rig') === '1'
-  const sort = params.get('sort') ?? (collection === 'search' ? 'match' : 'featured')
+  const usual = collection === 'search' ? 'match' : collection === 'sale' ? 'saving' : 'featured'
+  const sort = params.get('sort') ?? usual
   const table = params.get('view') === 'table'
   const [more, setMore] = useState({ query, count: PAGE })
   const count = more.query === query ? more.count : PAGE
@@ -133,6 +134,8 @@ function View({ collection, items, ratings, query, push }: Props & { query: stri
   let list = applyFacets(pool, facets, selection)
   if (rigOnly && rig.items.length) list = list.filter((i) => { const f = worst(checkRig(i, rig.items)); return f === 'fits' || f === 'needs' })
   if (sort !== 'match') list = sortItems(list, sort)
+  // A search that found no product has nothing to filter or sort.
+  const bare = collection === 'search' && pool.length === 0
   const groups = facetCounts(pool, facets, selection)
   const active = groups.flatMap((g) => g.values.filter((v) => v.on).map((v) => ({ ...v, facet: g.facet })))
 
@@ -155,14 +158,14 @@ function View({ collection, items, ratings, query, push }: Props & { query: stri
   return (
     <>
     <Tiles collection={collection} items={items} facets={facets} params={params} />
-    <div className="shop pb-16">
-      <aside className="side" aria-label="Filters">{rig.count > 0 && rigSwitch('rig-side')}<Facets groups={groups} onToggle={toggle} prefix="s" />{rig.count === 0 && rigSwitch('rig-side')}</aside>
+    <div className={bare ? 'pb-16' : 'shop pb-16'}>
+      <aside className="side" aria-label="Filters" hidden={bare}>{rig.count > 0 && rigSwitch('rig-side')}<Facets groups={groups} onToggle={toggle} prefix="s" />{rig.count === 0 && rigSwitch('rig-side')}</aside>
       <div className="min-w-0">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className={bare ? 'hidden' : 'mb-3 flex flex-wrap items-center gap-2'}>
           <button type="button" className="btn btn-line filters-btn" onClick={() => dialog.current?.showModal()}><SlidersHorizontal className="size-4" strokeWidth={1.75} aria-hidden />Filters{active.length > 0 && ` (${active.length})`}</button>
           <p role="status" className="mr-auto font-[600] max-sm:order-last max-sm:w-full">{list.length} {list.length === 1 ? 'product' : 'products'}</p>
           <label className="flex items-center gap-2"><span className="small dim max-sm:sr-only">Sort</span>
-            <select className="field !w-auto !min-h-[42px] !text-[14px]" aria-label="Sort products" value={sort} onChange={(e) => set('sort', ['featured', 'match'].includes(e.target.value) ? null : e.target.value)}>
+            <select className="field !w-auto !min-h-[42px] !text-[14px] max-sm:!max-w-[146px]" aria-label="Sort products" value={sort} onChange={(e) => set('sort', e.target.value === usual ? null : e.target.value)}>
               {collection === 'search' && <option value="match">Best match</option>}
               {SORTS.filter((s) => collection !== 'search' || s.id !== 'featured').map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
@@ -180,8 +183,8 @@ function View({ collection, items, ratings, query, push }: Props & { query: stri
         )}
         {list.length === 0 ? (
           <div className="grid justify-items-start gap-3 border-t border-[var(--line)] py-12">
-            <p className="h-sub font-[650]">{collection === 'search' ? `Nothing matches “${q}”` : 'Nothing matches all of those filters'}</p>
-            <p className="dim">{rigOnly ? 'Your rig may rule everything out. Turn that switch off to see the rest.' : collection === 'search' ? 'Try a shorter word, such as telescope, Moon or eyepiece.' : 'Remove one to widen the list.'}</p>
+            <p className="h-sub font-[650]">{collection === 'search' ? `No products match “${q}”` : 'Nothing matches all of those filters'}</p>
+            <p className="dim">{rigOnly ? 'Your rig may rule everything out. Turn that switch off to see the rest.' : collection === 'search' ? 'Try a shorter word, such as telescope, Moon or eyepiece. Anything else we found is on this page too.' : 'Remove one to widen the list.'}</p>
             {(active.length > 0 || rigOnly) && <button type="button" className="btn btn-line" onClick={clear}>Clear filters</button>}
           </div>
         ) : table ? <SpecTable items={list} /> : (
