@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useDeferredValue, useRef, useState } from 'react'
 import { ChevronDown, LayoutGrid, Rows3, SlidersHorizontal, X } from 'lucide-react'
 import { applyFacets, facetCounts, facetsFor, readSelection, searchItems, SORTS, sortItems, type FacetValue, type Facet } from '@/lib/store/facets'
@@ -139,7 +139,7 @@ function View({ collection, items, ratings, query, push }: Props & { query: stri
   const groups = facetCounts(pool, facets, selection)
   const active = groups.flatMap((g) => g.values.filter((v) => v.on).map((v) => ({ ...v, facet: g.facet })))
 
-  const change = (fn: (p: URLSearchParams) => void) => { const p = new URLSearchParams(query); fn(p); push?.(p) }
+  const change = (fn: (p: URLSearchParams) => void) => { const p = new URLSearchParams(push ? window.location.search : query); fn(p); push?.(p) }
   const toggle = (id: string, s: string) => change((p) => {
     const now = p.getAll(id)
     p.delete(id)
@@ -214,9 +214,9 @@ export const CollectionStatic = (p: Props) => <View {...p} query="" />
 
 export function CollectionLive(p: Props) {
   const params = useSearchParams()
-  const router = useRouter()
   const path = usePathname()
+  // Straight into the address: the router takes a moment, and a second click in that moment would undo the first.
   // Filtering keeps up with fast clicks: the list may lag a frame behind the checkbox, never block it.
   const query = useDeferredValue(params.toString())
-  return <View {...p} query={query} push={(q) => router.replace(`${path}${q.size ? `?${q}` : ''}`, { scroll: false })} />
+  return <View {...p} query={query} push={(q) => window.history.replaceState(null, '', q.size ? `?${q}` : path)} />
 }

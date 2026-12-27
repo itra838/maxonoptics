@@ -1,7 +1,7 @@
 'use client'
 // Four questions, answered in any order. The answers live in the address, so a result can be sent to someone else.
 import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useMemo } from 'react'
 import { ArrowRight, Check, Info } from 'lucide-react'
 import { choose, isComplete, QUESTIONS, readAnswers, type Choice } from '@/lib/store/choose'
@@ -32,14 +32,13 @@ function Answer({ c, best }: { c: Choice; best: boolean }) {
 
 export function Chooser() {
   const params = useSearchParams()
-  const router = useRouter()
-  const path = usePathname()
   const a = readAnswers(params)
   const done = isComplete(a)
   const all = useCatalogue(true)
   const key = JSON.stringify(a)
   const found = useMemo(() => { const x = readAnswers(new URLSearchParams(JSON.parse(key) as Record<string, string>)); return all && isComplete(x) ? choose(x, all, buildSetups(all)) : null }, [all, key])
-  const set = (id: string, v: string) => { const p = new URLSearchParams(params); p.set(id, v); router.replace(`${path}?${p}`, { scroll: false }) }
+  // Straight into the address, from the address: going through the router takes a moment, and an answer given in that moment would be lost.
+  const set = (id: string, v: string) => { const p = new URLSearchParams(window.location.search); p.set(id, v); window.history.replaceState(null, '', `?${p}`) }
   const left = QUESTIONS.filter((q) => !a[q.id]).length
   return (
     <>
