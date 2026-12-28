@@ -57,17 +57,16 @@ function listing(env: Record<string, string | undefined>): Listing {
 
 const kindOf = (env: Record<string, string | undefined>) => (env.NEXT_PUBLIC_COMMERCE_PROVIDER ?? '').trim().toLowerCase() || 'local'
 
-/** True while the store shows invented products, so pages can say it is a concept and stay out of search results. */
+/**
+ * True while the store shows invented products, so pages can say it is a concept and stay out of search results.
+ * The Shopify test store holds the invented products too, so only NEXT_PUBLIC_PLACEHOLDER_PRODUCTS=off opens the store.
+ */
 export function isConceptStore(): boolean {
-  const env = {
-    NEXT_PUBLIC_COMMERCE_PROVIDER: process.env.NEXT_PUBLIC_COMMERCE_PROVIDER,
-    NEXT_PUBLIC_PLACEHOLDER_PRODUCTS: process.env.NEXT_PUBLIC_PLACEHOLDER_PRODUCTS,
-  }
-  return kindOf(env) === 'local' && listing(env) !== 'real'
+  return listing({ NEXT_PUBLIC_PLACEHOLDER_PRODUCTS: process.env.NEXT_PUBLIC_PLACEHOLDER_PRODUCTS }) !== 'real'
 }
 
 /** True when stock levels come from the real store, so pages may tell search engines what is available. */
-export const hasLiveStock = () => kindOf({ NEXT_PUBLIC_COMMERCE_PROVIDER: process.env.NEXT_PUBLIC_COMMERCE_PROVIDER }) === 'shopify'
+export const hasLiveStock = () => !isConceptStore() && kindOf({ NEXT_PUBLIC_COMMERCE_PROVIDER: process.env.NEXT_PUBLIC_COMMERCE_PROVIDER }) === 'shopify'
 
 export function createCommerce(env: Record<string, string | undefined>): CommerceProvider {
   const kind = kindOf(env)
@@ -89,7 +88,7 @@ export function createCommerce(env: Record<string, string | undefined>): Commerc
     if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) throw new CommerceError(`Invalid Shopify store domain "${domain}"`, 'CONFIG')
     if (!token) throw new CommerceError('Missing Shopify Storefront access token', 'CONFIG')
     if (/^(shpat_|shpss_)/.test(token)) throw new CommerceError('Admin API token must never be used client-side', 'CONFIG')
-    return lazy(async () => (await import('./providers/shopify')).createShopifyProvider({ domain, token }))
+    return lazy(async () => (await import('./providers/shopify')).createShopifyProvider({ domain, token, reuse: env.NEXT_PHASE === 'phase-production-build' }))
   }
   throw new CommerceError(`Unknown NEXT_PUBLIC_COMMERCE_PROVIDER "${kind}" (expected "local" or "shopify")`, 'CONFIG')
 }
@@ -103,6 +102,7 @@ export function getCommerce(): CommerceProvider {
     NEXT_PUBLIC_PLACEHOLDER_PRODUCTS: process.env.NEXT_PUBLIC_PLACEHOLDER_PRODUCTS,
     NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN: process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN,
     NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN: process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN,
+    NEXT_PHASE: typeof window === 'undefined' ? process.env.NEXT_PHASE : undefined,
   })
   return instance
 }

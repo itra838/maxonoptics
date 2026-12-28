@@ -4,7 +4,7 @@
 import { z } from 'zod'
 import collectionsJson from '../../data/catalog/collections.json'
 import productsJson from '../../data/catalog/products.json'
-import { OPTICS_METAFIELDS } from './optics'
+import { OPTICS_CHOICES, OPTICS_METAFIELDS } from './optics'
 import type { OpticsSpecs } from './types'
 
 export type PillarHandle = 'telescopes' | 'astrophotography' | 'mounts' | 'solar' | 'accessories'
@@ -23,10 +23,9 @@ const opticsValueSchemas = {
 
 const opticsShape: Record<string, z.ZodType> = {}
 for (const f of OPTICS_METAFIELDS) {
-  opticsShape[f.key] =
-    f.key === 'inventory_status_mode'
-      ? z.enum(['in_stock', 'more_on_way', 'pre_order', 'built_to_order']).optional()
-      : opticsValueSchemas[f.type].optional()
+  const choices = OPTICS_CHOICES[f.key]
+  const one = choices && z.enum(choices as [string, ...string[]])
+  opticsShape[f.key] = (one ? (f.type === 'list.single_line_text_field' ? z.array(one).min(1) : one) : opticsValueSchemas[f.type]).optional()
 }
 export const opticsSchema = z.object(opticsShape).strict() as unknown as z.ZodType<OpticsSpecs>
 

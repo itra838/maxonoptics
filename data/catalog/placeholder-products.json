@@ -90,7 +90,9 @@
       "pixel_size_um": 2.9,
       "focal_ratio": 5,
       "inventory_status_mode": "more_on_way",
-      "inventory_eta": "3–4 Weeks"
+      "inventory_eta": "3–4 Weeks",
+      "best_seller_rank": 2,
+      "home_pick_rank": 2
     },
     "images": [],
     "sources": [
@@ -261,7 +263,9 @@
       "focal_length_mm": 1200,
       "ota_weight_lbs": 20.5,
       "focal_ratio": 5.9,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 1,
+      "home_pick_rank": 1
     },
     "images": [],
     "sources": [
@@ -604,7 +608,8 @@
       "focal_length_mm": 432,
       "ota_weight_lbs": 4.3,
       "focal_ratio": 6,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 3
     },
     "images": [],
     "sources": [
@@ -863,7 +868,8 @@
         "M48x0.75"
       ],
       "focal_ratio": 4.5,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 4
     },
     "images": [],
     "sources": [
@@ -1083,7 +1089,8 @@
         "SCT"
       ],
       "focal_ratio": 10,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 5
     },
     "images": [],
     "sources": [
@@ -1307,7 +1314,8 @@
         "M42x0.75",
         "1.25\""
       ],
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 3
     },
     "images": [],
     "sources": [
@@ -1473,7 +1481,9 @@
       "thread_interface": [
         "M42x0.75"
       ],
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 2,
+      "home_pick_rank": 4
     },
     "images": [],
     "sources": [
@@ -1655,7 +1665,8 @@
         "M54x0.75",
         "M42x0.75"
       ],
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 1
     },
     "images": [],
     "sources": [
@@ -1954,7 +1965,8 @@
       }
     ],
     "optics": {
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 4
     },
     "images": [],
     "sources": [
@@ -2025,7 +2037,8 @@
         "1.25\""
       ],
       "focal_ratio": 4,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 5
     },
     "images": [],
     "sources": [
@@ -2544,7 +2557,8 @@
       "payload_no_cw_lbs": 6.6,
       "payload_with_cw_lbs": 11,
       "head_weight_lbs": 2.2,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 3
     },
     "images": [],
     "sources": [
@@ -2709,7 +2723,8 @@
       "mount_drive": "Worm-Gear GEM",
       "payload_with_cw_lbs": 22,
       "head_weight_lbs": 17.6,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 2
     },
     "images": [],
     "sources": [
@@ -2747,7 +2762,8 @@
       "mount_drive": "Belt-Driven GEM",
       "payload_with_cw_lbs": 44,
       "head_weight_lbs": 36,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 5
     },
     "images": [],
     "sources": [
@@ -2839,7 +2855,9 @@
       "payload_no_cw_lbs": 22,
       "payload_with_cw_lbs": 33,
       "head_weight_lbs": 7.3,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 1,
+      "home_pick_rank": 3
     },
     "images": [],
     "sources": [
@@ -2892,7 +2910,8 @@
       "payload_no_cw_lbs": 33,
       "payload_with_cw_lbs": 48,
       "head_weight_lbs": 11.2,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 4
     },
     "images": [],
     "sources": [
@@ -3197,7 +3216,8 @@
       "solar_wavelength": "White Light / Continuum",
       "compatible_optics": "All Apertures — Front Mount",
       "final_sale": true,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 3
     },
     "images": [],
     "sources": [
@@ -3311,7 +3331,8 @@
       "solar_wavelength": "White Light / Continuum",
       "compatible_optics": "Naked Eye Only",
       "final_sale": true,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 1
     },
     "images": [],
     "sources": [
@@ -3349,7 +3370,8 @@
       "solar_wavelength": "White Light / Continuum",
       "compatible_optics": "Dedicated Solar Scope",
       "aperture_mm": 42,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 4
     },
     "images": [],
     "sources": [
@@ -3418,7 +3440,8 @@
       "solar_wavelength": "White Light / Continuum",
       "compatible_optics": "Refractors Only",
       "max_refractor_aperture_mm": 102,
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 5
     },
     "images": [],
     "sources": [
@@ -3626,7 +3649,8 @@
       "ota_weight_lbs": 7.4,
       "focal_ratio": 7,
       "inventory_status_mode": "built_to_order",
-      "inventory_eta": "4–6 Weeks"
+      "inventory_eta": "4–6 Weeks",
+      "best_seller_rank": 2
     },
     "images": [],
     "sources": [
@@ -3891,7 +3915,9 @@
       "thread_interface": [
         "2\""
       ],
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 1,
+      "home_pick_rank": 5
     },
     "images": [],
     "sources": [
@@ -5552,7 +5578,8 @@
       }
     ],
     "optics": {
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 2
     },
     "images": [],
     "sources": [
@@ -5612,7 +5639,8 @@
       }
     ],
     "optics": {
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 5
     },
     "images": [],
     "sources": [
@@ -5847,7 +5875,8 @@
     "optics": {
       "battery_capacity_wh": 96,
       "battery_un_number": "UN3480",
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 3
     },
     "images": [],
     "sources": [
@@ -6207,7 +6236,8 @@
       }
     ],
     "optics": {
-      "inventory_status_mode": "in_stock"
+      "inventory_status_mode": "in_stock",
+      "best_seller_rank": 4
     },
     "images": [],
     "sources": [

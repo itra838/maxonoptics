@@ -1,7 +1,6 @@
 // Made-up logos for the made-up brands. Lettering and marks are drawn here as strokes, so there is no font to load
 // and they take the text color of whatever they sit on.
 import { useId } from 'react'
-import { brandBySlug } from '@/lib/store/brands'
 
 /** Letters live in a box 100 tall and `w` wide. `r` rounds the corners, `bar` sets the height of the crossbars. */
 interface Face { w: number; r: number; bar: number; stroke: number; gap: number; cap?: 'round' | 'butt' | 'square'; join?: 'round' | 'miter'; slant?: number; openA?: boolean; openE?: boolean; archA?: boolean }
@@ -102,13 +101,13 @@ const LOOKS: Record<string, Look> = {
 }
 
 /** `className` sets the size: give it a height and let the width follow, or the other way round. */
-export function BrandLogo({ slug, className }: { slug: string; className?: string }) {
+export function BrandLogo({ slug, name, className }: { slug: string; name: string; className?: string }) {
   const id = useId()
   const look = LOOKS[slug]
-  const brand = brandBySlug(slug)
-  if (!look || !brand) return null
+  // A brand we have not drawn a logo for shows its name in plain letters.
+  if (!look) return <span className="text-center text-[22px] leading-tight font-[700]">{name}</span>
   const { face, cap, markW, space, mark, badge, hide = [] } = look
-  const { parts, width } = set(brand.name.toUpperCase(), face)
+  const { parts, width } = set(name.toUpperCase(), face)
   const k = cap / 100
   const first = hide.length ? parts[hide.length].at : 0
   const pad = (face.stroke * k) / 2 + 1
@@ -122,7 +121,7 @@ export function BrandLogo({ slug, className }: { slug: string; className?: strin
     </g>
   )
   return (
-    <svg viewBox={`0 0 ${Math.round(total * 10) / 10} 56`} role="img" aria-label={brand.name} className={className}>
+    <svg viewBox={`0 0 ${Math.round(total * 10) / 10} 56`} role="img" aria-label={name} className={className}>
       {badge ? (
         <>
           <mask id={id}><rect width={total} height="56" fill="#fff" /><g stroke="#000">{word}</g><path d={`M8 13.5H${total - 8}M8 42.5H${total - 8}`} stroke="#000" strokeWidth="1.6" /></mask>

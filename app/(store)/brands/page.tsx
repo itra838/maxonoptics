@@ -4,16 +4,15 @@ import { Crumbs } from '@/components/store/bits'
 import { BrandLogo } from '@/components/store/BrandLogo'
 import { getItems } from '@/components/store/data'
 import { pageMeta } from '@/lib/seo/meta'
-import { BRANDS } from '@/lib/store/brands'
+import { brandsOf } from '@/lib/store/brands'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const all = await getItems()
-  return pageMeta({ path: '/brands', title: 'Shop by brand', description: 'Every brand in the store and what each one is known for.', listed: BRANDS.some((b) => all.some((i) => i.vendor === b.name)) })
+  return pageMeta({ path: '/brands', title: 'Shop by brand', description: 'Every brand in the store and what each one is known for.', listed: brandsOf(await getItems()).length > 0 })
 }
 
 export default async function BrandsPage() {
   const all = await getItems()
-  const brands = BRANDS.map((b) => ({ ...b, count: all.filter((i) => i.vendor === b.name).length })).filter((b) => b.count > 0)
+  const brands = brandsOf(all).map((b) => ({ ...b, count: all.filter((i) => i.vendor === b.name).length }))
   return (
     <div className="wrap pb-16">
       <Crumbs trail={[{ href: '/', label: 'Home' }, { label: 'Brands' }]} />
@@ -24,8 +23,8 @@ export default async function BrandsPage() {
           {brands.map((b) => (
             <li key={b.slug}>
               <Link href={`/brands/${b.slug}`} className="brand-card">
-                <span className="grid h-32 place-items-center px-8"><BrandLogo slug={b.slug} className="h-auto max-h-11 w-full max-w-[220px]" /></span>
-                <span className="block border-t border-[var(--line)] px-5 py-4"><span className="block font-[600]">{b.tagline}</span><span className="small dim">{b.count} products</span></span>
+                <span className="grid h-32 place-items-center px-8"><BrandLogo slug={b.slug} name={b.name} className="h-auto max-h-11 w-full max-w-[220px]" /></span>
+                <span className="block border-t border-[var(--line)] px-5 py-4"><span className="block font-[600]">{b.tagline}</span><span className="small dim">{b.count} {b.count === 1 ? 'product' : 'products'}</span></span>
               </Link>
             </li>
           ))}

@@ -20,10 +20,10 @@ import { articlesFor } from '@/lib/articles/content'
 import { getCommerce } from '@/lib/commerce'
 import { pageMeta } from '@/lib/seo/meta'
 import { productLd } from '@/lib/seo/schema'
-import { BRANDS } from '@/lib/store/brands'
+import { brandsOf } from '@/lib/store/brands'
 import { goodFor, GOOD_FOR, similar } from '@/lib/store/browse'
 import { slug } from '@/lib/store/facets'
-import { keySpecs, readListing } from '@/lib/store/item'
+import { keySpecs, listingOf } from '@/lib/store/item'
 import { getSampleRatings, getSampleReviews, summarize } from '@/lib/store/reviews'
 import { completeSetup, fitMatrix, fitSheet, warning, type Line } from '@/lib/store/sheet'
 import { rigFillers } from '@/lib/store/advice'
@@ -70,7 +70,7 @@ async function ProductPage({ handle }: { handle: string }) {
   const found = await load(handle)
   if (!found) notFound()
   const { product, item, all } = found
-  const listing = readListing(product.descriptionHtml)
+  const listing = listingOf(product)
   const sheet = fitSheet(item, all)
   const matrix = fitMatrix(item, all)
   const picks = completeSetup(item, all)
@@ -87,7 +87,7 @@ async function ProductPage({ handle }: { handle: string }) {
   const reads = articlesFor(handle)
   const finalSale = item.o.final_sale === true
   const uses = goodFor(item)
-  const brand = BRANDS.find((b) => b.name === item.vendor)
+  const brand = brandsOf(all).find((b) => b.name === item.vendor)
   const others = similar(item, all)
   const ratings = others.length ? await getSampleRatings() : {}
 

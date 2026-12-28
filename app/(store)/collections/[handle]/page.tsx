@@ -5,19 +5,19 @@ import { Crumbs } from '@/components/store/bits'
 import { CollectionLive, CollectionStatic } from '@/components/store/Collection'
 import { getItems, slim } from '@/components/store/data'
 import { Photo } from '@/components/store/Photo'
-import { getCommerce } from '@/lib/commerce'
 import { pageMeta } from '@/lib/seo/meta'
 import { INTRO } from '@/lib/store/browse'
+import { getMainCollections } from '@/lib/store/collections'
 import { sortItems } from '@/lib/store/facets'
 import { photo, PILLAR_PHOTO } from '@/lib/store/photos'
 import { getSampleRatings } from '@/lib/store/reviews'
 
 const ALL = { title: 'All products', description: 'Everything we sell, from first telescopes to observatory mounts.' }
 
-const find = async (handle: string) => (handle === 'all' ? ALL : (await getCommerce().getCollections()).find((c) => c.handle === handle))
+const find = async (handle: string) => (handle === 'all' ? ALL : (await getMainCollections()).find((c) => c.handle === handle))
 
 export async function generateStaticParams() {
-  return [{ handle: 'all' }, ...(await getCommerce().getCollections()).map((c) => ({ handle: c.handle }))]
+  return [{ handle: 'all' }, ...(await getMainCollections()).map((c) => ({ handle: c.handle }))]
 }
 
 export async function generateMetadata({ params }: PageProps<'/collections/[handle]'>): Promise<Metadata> {

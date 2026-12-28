@@ -170,6 +170,101 @@ function filterSizes(texts: string[]): FilterSize[] | undefined {
   return out.length ? out : undefined
 }
 
+const END = /^(\S+).*?\b(male|female)$/
+const end = (s: string | undefined): ThreadEnd | undefined => {
+  const m = END.exec(s ?? '')
+  return m ? { thread: m[1], gender: m[2] as ThreadEnd['gender'] } : undefined
+}
+const numbers = (l: string[] | undefined) => {
+  const out = l?.map(Number).filter((v) => Number.isFinite(v) && v > 0)
+  return out?.length ? out : undefined
+}
+
+/** Facts from their own fields. Only filled ones are returned, so an empty field leaves the description's fact in place. */
+function fromFields(o: OpticsSpecs, kind: Kind): Extra {
+  const ends = [end(o.thread_end_1), end(o.thread_end_2)]
+  const barrel = o.barrel_sizes as Extra['barrel']
+  const x: Extra = {
+    imageCircle: o.image_circle_mm,
+    sensor: o.sensor_width_mm && o.sensor_height_mm ? [o.sensor_width_mm, o.sensor_height_mm] : undefined,
+    dovetail: o.dovetail as Plate[] | undefined,
+    saddle: o.saddle as Plate[] | undefined,
+    volts: o.power_volts,
+    amps: o.power_amps,
+    supplyAmps: o.power_output_amps,
+    ownPower: o.power_source as Extra['ownPower'],
+    connection: o.telescope_connection,
+    magnification: o.magnification,
+    filterSizes: o.filter_sizes as FilterSize[] | undefined,
+    eyepieces: numbers(o.eyepiece_focal_lengths_mm),
+    apparentField: o.apparent_field_deg,
+    barrel: barrel?.includes('2"') && kind !== 'eyepiece' ? ['1.25"', '2"'] : barrel,
+    ends: ends[0] && ends[1] ? [ends[0], ends[1]] : undefined,
+    lengths: numbers(o.ring_lengths_mm),
+    tripodIncluded: o.tripod_included,
+    box: o.in_the_box?.length ? o.in_the_box : undefined,
+  }
+  return Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined))
+}
+
+/** The other way round: the field values that say what the listing already says. The Shopify export fills the fields with it. */
+export function toFields(x: Extra, safety: string | null): OpticsSpecs {
+  const o: OpticsSpecs = {
+    image_circle_mm: x.imageCircle,
+    sensor_width_mm: x.sensor?.[0],
+    sensor_height_mm: x.sensor?.[1],
+    dovetail: x.dovetail,
+    saddle: x.saddle,
+    power_volts: x.volts,
+    power_amps: x.amps,
+    power_output_amps: x.supplyAmps,
+    power_source: x.ownPower,
+    telescope_connection: x.connection,
+    magnification: x.magnification,
+    filter_sizes: x.filterSizes,
+    eyepiece_focal_lengths_mm: x.eyepieces?.map(String),
+    apparent_field_deg: x.apparentField,
+    barrel_sizes: x.barrel,
+    thread_end_1: x.ends && `${x.ends[0].thread} ${x.ends[0].gender}`,
+    thread_end_2: x.ends && `${x.ends[1].thread} ${x.ends[1].gender}`,
+    ring_lengths_mm: x.lengths?.map(String),
+    tripod_included: x.tripodIncluded,
+    in_the_box: x.box,
+    safety_note: safety ?? undefined,
+  }
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
+}
+
+const mm = (v?: number) => (v === undefined ? undefined : `${v} mm`)
+/** How a field reads in the specification table, and the wording that already covers it there. */
+const FIELD_ROWS: [label: string, covered: RegExp, value: (o: OpticsSpecs) => string | undefined][] = [
+  ['Image circle', /image circle/i, (o) => mm(o.image_circle_mm)],
+  ['Sensor size', /^sensor size/i, (o) => (o.sensor_width_mm && o.sensor_height_mm ? `${o.sensor_width_mm} × ${o.sensor_height_mm} mm` : undefined)],
+  ['Dovetail', /dovetail/i, (o) => o.dovetail?.join(' and ')],
+  ['Saddle', /saddle/i, (o) => o.saddle?.join(' and ')],
+  ['Power', /^power( input)?$/i, (o) => [o.power_volts && `${o.power_volts} V`, o.power_amps && `${o.power_amps} A`].filter(Boolean).join(', ') || undefined],
+  ['12 V output', /output/i, (o) => (o.power_output_amps === undefined ? undefined : `${o.power_output_amps} A`)],
+  ['Telescope connection', /telescope connection/i, (o) => o.telescope_connection],
+  ['Magnification', /^magnification/i, (o) => (o.magnification === undefined ? undefined : `${o.magnification}×`)],
+  ['Filter sizes', /filter size|^sizes$/i, (o) => o.filter_sizes?.join(', ')],
+  ['Focal lengths', /focal length/i, (o) => (o.eyepiece_focal_lengths_mm?.length ? `${o.eyepiece_focal_lengths_mm.join(', ')} mm` : undefined)],
+  ['Apparent field', /^apparent field/i, (o) => (o.apparent_field_deg === undefined ? undefined : `${o.apparent_field_deg}°`)],
+  ['Barrel', /^barrel|focuser/i, (o) => o.barrel_sizes?.join(', ')],
+  ['Thread', /^thread$/i, (o) => (o.thread_end_1 && o.thread_end_2 ? `${o.thread_end_1} to ${o.thread_end_2}` : undefined)],
+  ['Lengths', /^(lengths|thicknesses)$/i, (o) => (o.ring_lengths_mm?.length ? `${o.ring_lengths_mm.join(', ')} mm` : undefined)],
+  ['Tripod', /^(tripod|pier)$/i, (o) => (o.tripod_included === undefined ? undefined : o.tripod_included ? 'Included' : 'Sold separately')],
+]
+
+/** The description plus the product's own fields. Fields fill what the text leaves out, and win for the box and the safety note. */
+export function listingOf(p: Pick<Product, 'descriptionHtml' | 'optics'>): Listing {
+  const l = readListing(p.descriptionHtml)
+  const extra = FIELD_ROWS.flatMap(([label, covered, value]) => {
+    const v = value(p.optics)
+    return v && !l.specs.some((s) => covered.test(s.label)) ? [{ label, value: v }] : []
+  })
+  return { ...l, specs: [...l.specs, ...extra], box: p.optics.in_the_box?.length ? p.optics.in_the_box : l.box, safety: p.optics.safety_note ?? l.safety }
+}
+
 function extras(p: Product, kind: Kind, l: Listing): Extra {
   const spec = (re: RegExp) => l.specs.find((r) => re.test(r.label))?.value
   const x: Extra = {}
@@ -221,8 +316,14 @@ function extras(p: Product, kind: Kind, l: Listing): Extra {
     const runs = [...l.features, spec(/^power( input)?$/i) ?? ''].join(' ')
     x.ownPower = l.box.some((b) => /power supply|adapter and cable/i.test(b)) ? 'supply' : /\bAA batteries/i.test(runs) ? 'aa' : spec(/^battery$/i) ? 'battery' : undefined
   }
+  Object.assign(x, fromFields(p.optics, kind))
   return JSON.parse(JSON.stringify(x)) as Extra // drops undefined, so items stay small and comparable
 }
+
+const PILLARS = ['telescopes', 'mounts', 'astrophotography', 'solar', 'accessories']
+/** The part of the store a product sits in: its `pillar:` tag, or else the first main collection it is in. A "Sale" collection never counts. */
+const pillarOf = (p: Product) =>
+  p.tags.map((t) => /^pillar:(.+)$/.exec(t)?.[1]).find((h) => h && PILLARS.includes(h)) ?? p.collections.nodes.find((c) => PILLARS.includes(c.handle))?.handle ?? ''
 
 const isShopify = () => (process.env.NEXT_PUBLIC_COMMERCE_PROVIDER ?? '').trim().toLowerCase() === 'shopify'
 
@@ -270,7 +371,7 @@ export function toItem(p: Product): StoreItem {
     vendor: p.vendor,
     type: p.productType,
     kind,
-    pillar: p.collections.nodes[0]?.handle ?? '',
+    pillar: pillarOf(p),
     tags,
     placeholder,
     image: p.featuredImage ? { url: p.featuredImage.url, alt: p.featuredImage.altText ?? p.title } : photoFor({ handle: p.handle, kind, tags, placeholder }),

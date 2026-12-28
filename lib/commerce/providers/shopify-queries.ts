@@ -78,10 +78,10 @@ const USER_ERRORS = 'userErrors { field message code }'
 
 export const COLLECTIONS_QUERY = `query Collections { collections(first: 20) { nodes { ${COLLECTION_FIELDS} } } }`
 
-export const COLLECTION_QUERY = `query CollectionByHandle($handle: String!, $first: Int!) {
+export const COLLECTION_QUERY = `query CollectionByHandle($handle: String!, $first: Int!, $after: String) {
   collection(handle: $handle) {
     ${COLLECTION_FIELDS}
-    products(first: $first) { nodes { ...ProductFields } }
+    products(first: $first, after: $after) { nodes { ...ProductFields } pageInfo { hasNextPage endCursor } }
   }
 }${PRODUCT_FRAGMENT}`
 

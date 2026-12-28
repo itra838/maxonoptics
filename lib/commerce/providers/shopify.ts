@@ -16,7 +16,6 @@ export const SHOPIFY_API_VERSION = '2026-10'
 
 const STORAGE_KEY = 'maxonoptics.shopifyCartId.v1'
 const INVENTORY_KEY = '_inventory_status'
-const DEFAULT_FIRST = 50
 /** The most Shopify returns for one request */
 const MAX_PAGE = 250
 
@@ -32,6 +31,8 @@ export interface ShopifyConfig {
   apiVersion?: string
   fetch?: typeof fetch
   storage?: StorageLike | null
+  /** While the site is being built: read the catalogue once and reuse it for every page, and wait out a busy Shopify. */
+  reuse?: boolean
 }
 
 type RawProduct = Omit<Product, 'optics'>
@@ -144,6 +145,17 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
   }
 
   async function request<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+    for (let wait = 1000; ; wait *= 2) {
+      try {
+        return await send<T>(query, variables)
+      } catch (e) {
+        if (!cfg.reuse || wait > 16_000 || !(e instanceof CommerceError) || !/HTTP (429|430|5\d\d)|throttled|request failed: /i.test(e.message)) throw e
+        await new Promise((r) => setTimeout(r, wait))
+      }
+    }
+  }
+
+  async function send<T>(query: string, variables: Record<string, unknown>): Promise<T> {
     let res: Response
     try {
       res = await doFetch(endpoint, {
@@ -244,40 +256,58 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
     })
   }
 
-  async function getCollection(handle: string, first: number): Promise<Collection | null> {
-    const data = await request<{ collection: (Omit<Collection, 'products'> & { products: { nodes: RawProduct[] } }) | null }>(
-      COLLECTION_QUERY,
-      { handle, first },
-    )
-    if (!data.collection) return null
-    return { ...data.collection, products: { nodes: data.collection.products.nodes.map(mapProduct) } }
+  /** Reads page after page until `first` products, or all of them when no limit is given, like the local provider. */
+  async function readPages(load: (page: { first: number; after?: string }) => Promise<ProductPage | null>, first = Infinity): Promise<Product[]> {
+    const nodes: RawProduct[] = []
+    let after: string | null | undefined
+    do {
+      const page = await load({ first: Math.min(MAX_PAGE, first - nodes.length), ...(after ? { after } : {}) })
+      if (!page) break
+      nodes.push(...page.nodes)
+      after = page.nodes.length > 0 && page.pageInfo?.hasNextPage ? page.pageInfo.endCursor : null
+    } while (after && nodes.length < first)
+    return nodes.map(mapProduct)
   }
+
+  async function getCollection(handle: string, first?: number): Promise<Collection | null> {
+    let head: Omit<Collection, 'products'> | null = null
+    const nodes = await readPages(async (page) => {
+      const { collection } = await request<{ collection: (Omit<Collection, 'products'> & { products: ProductPage }) | null }>(COLLECTION_QUERY, { handle, ...page })
+      if (!collection) return null
+      const { products, ...rest } = collection
+      head ??= rest
+      return products
+    }, first)
+    return head && { ...(head as Omit<Collection, 'products'>), products: { nodes } }
+  }
+
+  const allProducts = () =>
+    readPages(async (page) => (await request<{ products: ProductPage }>(PRODUCTS_QUERY, page)).products)
+  let kept: Promise<Product[]> | undefined
+  /** The whole catalogue, read once per build. A failed read is not kept. */
+  const keptProducts = () => (kept ??= allProducts().catch((e) => { kept = undefined; throw e }))
 
   return {
     async getCollections() {
       const data = await request<{ collections: { nodes: Collection[] } }>(COLLECTIONS_QUERY)
       return data.collections.nodes
     },
-    getCollection: (handle, o) => getCollection(handle, o?.first ?? DEFAULT_FIRST),
+    getCollection: (handle, o) => getCollection(handle, o?.first),
     async getProducts(o = {}) {
-      const first = o.first ?? DEFAULT_FIRST
       if (o.collection) {
-        const c = await getCollection(o.collection, first)
+        const c = await getCollection(o.collection, o.first)
         const nodes = c?.products?.nodes ?? []
         const query = o.query
         return query ? nodes.filter((p) => matchesQuery(p, query)) : nodes
       }
-      const nodes: RawProduct[] = []
-      let after: string | null | undefined
-      do {
-        const variables = { ...(o.query ? { query: o.query } : {}), first: Math.min(MAX_PAGE, first - nodes.length), ...(after ? { after } : {}) }
-        const { products }: { products: ProductPage } = await request(o.query ? PRODUCTS_SEARCH_QUERY : PRODUCTS_QUERY, variables)
-        nodes.push(...products.nodes)
-        after = products.nodes.length > 0 && products.pageInfo?.hasNextPage ? products.pageInfo.endCursor : null
-      } while (after && nodes.length < first)
-      return nodes.map(mapProduct)
+      if (cfg.reuse && !o.query) return (await keptProducts()).slice(0, o.first)
+      return readPages(async (page) => {
+        const variables = { ...(o.query ? { query: o.query } : {}), ...page }
+        return (await request<{ products: ProductPage }>(o.query ? PRODUCTS_SEARCH_QUERY : PRODUCTS_QUERY, variables)).products
+      }, o.first)
     },
     async getProduct(handle) {
+      if (cfg.reuse) return (await keptProducts()).find((p) => p.handle === handle) ?? null
       const data = await request<{ product: RawProduct | null }>(PRODUCT_QUERY, { handle })
       return data.product ? mapProduct(data.product) : null
     },

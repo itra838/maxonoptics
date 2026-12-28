@@ -46,7 +46,7 @@ describe('header', () => {
       expect(h).toContain(`${f.label} (product.metafields.optics.${f.key})`)
     }
     expect(h).toContain('Aperture (mm) (product.metafields.optics.aperture_mm)')
-    expect(h.length).toBe(SHOPIFY_BASE_COLUMNS.length + 27)
+    expect(h.length).toBe(SHOPIFY_BASE_COLUMNS.length + 50)
     expect(h[h.indexOf('SKU') + 1]).toBe('Variant Barcodes')
   })
   it('has no duplicates', () => {
@@ -166,6 +166,6 @@ describe('buildMetafieldDefinitions', () => {
     expect(inv?.validations).toEqual([
       { name: 'choices', value: '["in_stock","more_on_way","pre_order","built_to_order"]' },
     ])
-    expect(defs.filter((d) => 'validations' in d)).toHaveLength(1)
+    expect(defs.filter((d) => 'validations' in d).map((d) => d.key)).toEqual(['inventory_status_mode', 'dovetail', 'saddle', 'power_source', 'filter_sizes', 'barrel_sizes'])
   })
 })

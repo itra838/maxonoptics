@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { deriveCartAttributes, parseOpticsMetafields } from '@/lib/commerce/optics'
 import { CommerceError, type StorageLike } from '@/lib/commerce/provider'
 import { createShopifyProvider, SHOPIFY_API_VERSION } from '@/lib/commerce/providers/shopify'
@@ -141,10 +141,24 @@ describe('catalog reads', () => {
     expect(await provider.getProducts({ collection: 'missing' })).toEqual([])
     const c = await provider.getProducts({ query: 'askar' })
     expect(c[0].optics.aperture_mm).toBe(91)
-    expect(calls[2].body.variables).toEqual({ query: 'askar', first: 50 })
+    expect(calls[2].body.variables).toEqual({ query: 'askar', first: 250 })
     await provider.getProducts()
-    expect(calls[3].body.variables).toEqual({ first: 50 })
+    expect(calls[3].body.variables).toEqual({ first: 250 })
     expect(calls[3].body.query).not.toContain('$query')
+  })
+
+  it('reads the catalogue once per build, for lists and single products, and waits out a busy Shopify', async () => {
+    vi.useFakeTimers()
+    const f = fakeFetch([{ status: 429 }, ok({ products: { nodes: [productFx] } })])
+    const provider = createShopifyProvider({ domain: 'test.myshopify.com', token: 'tok', fetch: f.fn, storage: null, reuse: true })
+    const both = Promise.all([provider.getProducts(), provider.getProduct('askar-91f'), provider.getProduct('nope')])
+    await vi.runAllTimersAsync()
+    const [list, one, none] = await both
+    vi.useRealTimers()
+    expect(list).toHaveLength(1)
+    expect(one?.handle).toBe('askar-91f')
+    expect(none).toBeNull()
+    expect(f.calls).toHaveLength(2)
   })
 
   it('getProducts pages past the 250-product limit and stops at the count asked for', async () => {
@@ -154,6 +168,18 @@ describe('catalog reads', () => {
     expect(calls.map((c) => c.body.variables)).toEqual([{ first: 250 }, { first: 50, after: 'a' }])
     const short = make([page(250, 'a'), page(10, null)])
     expect(await short.provider.getProducts({ first: 5000 })).toHaveLength(260)
+  })
+
+  it('returns every product when no count is given, also from a collection', async () => {
+    const nodes = (n: number) => Array.from({ length: n }, () => productFx)
+    const all = make([ok({ products: { nodes: nodes(250), pageInfo: { hasNextPage: true, endCursor: 'a' } } }), ok({ products: { nodes: nodes(40), pageInfo: { hasNextPage: false, endCursor: 'b' } } })])
+    expect(await all.provider.getProducts()).toHaveLength(290)
+    const col = { id: 'gid://shopify/Collection/1', handle: 'mounts', title: 'Mounts', description: 'd', image: null }
+    const one = make([ok({ collection: { ...col, products: { nodes: nodes(250), pageInfo: { hasNextPage: true, endCursor: 'c' } } } }), ok({ collection: { ...col, products: { nodes: nodes(5), pageInfo: { hasNextPage: false, endCursor: null } } } })])
+    const c = await one.provider.getCollection('mounts')
+    expect(c).toMatchObject(col)
+    expect(c?.products?.nodes).toHaveLength(255)
+    expect(one.calls.map((x) => x.body.variables)).toEqual([{ handle: 'mounts', first: 250 }, { handle: 'mounts', first: 250, after: 'c' }])
   })
 
   it('getProducts with collection and query filters the collection client-side', async () => {

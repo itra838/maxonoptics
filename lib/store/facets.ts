@@ -1,6 +1,5 @@
 // Spec filters. Every facet reads a published spec, filters live in the URL, and a value with no products never shows.
 import { GOOD_FOR, goodFor } from './browse'
-import { BEST_SELLERS } from './featured'
 import { DESIGN_LABEL } from './fit'
 import { diagonal, isCooled, isMono, payload, threads, type StoreItem } from './item'
 import { kindPlural } from './sheet'
@@ -136,8 +135,7 @@ const KIND_FIRST: StoreItem['kind'][] = ['scope', 'smart', 'mount', 'camera', 's
 export const kindRank = (i: StoreItem) => { const at = KIND_FIRST.indexOf(i.kind); return at < 0 ? 99 : at }
 
 /** Hand-picked products first: every category's top pick, then every second pick, and so on. */
-const PICK = new Map(Object.values(BEST_SELLERS).flatMap((l) => l.map((h, k) => [h, k] as const)))
-const pick = (i: StoreItem) => (i.stock.canBuy ? (PICK.get(i.handle) ?? 99) : 100)
+const pick = (i: StoreItem) => (i.stock.canBuy ? (i.o.best_seller_rank ?? 99) : 100)
 
 /** By percent, so a few dollars off a headlamp can come before a big number on an expensive mount. */
 export const discount = (i: StoreItem) => (onSale(i) ? 1 - i.price / i.was! : 0)

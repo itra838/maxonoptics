@@ -38,17 +38,45 @@ export type OpticsKey =
   | 'final_sale'
   | 'inventory_status_mode'
   | 'inventory_eta'
+  | 'image_circle_mm'
+  | 'sensor_width_mm'
+  | 'sensor_height_mm'
+  | 'dovetail'
+  | 'saddle'
+  | 'power_volts'
+  | 'power_amps'
+  | 'power_output_amps'
+  | 'power_source'
+  | 'telescope_connection'
+  | 'magnification'
+  | 'filter_sizes'
+  | 'eyepiece_focal_lengths_mm'
+  | 'apparent_field_deg'
+  | 'barrel_sizes'
+  | 'thread_end_1'
+  | 'thread_end_2'
+  | 'ring_lengths_mm'
+  | 'tripod_included'
+  | 'in_the_box'
+  | 'safety_note'
+  | 'best_seller_rank'
+  | 'home_pick_rank'
 
 type NumberKeys =
   | 'aperture_mm' | 'focal_length_mm' | 'focal_ratio' | 'ota_weight_lbs' | 'payload_no_cw_lbs'
   | 'payload_with_cw_lbs' | 'head_weight_lbs' | 'flange_distance_mm' | 'optical_path_length_mm' | 'filter_thickness_mm'
   | 'bandpass_nm' | 'pixel_size_um' | 'max_refractor_aperture_mm' | 'battery_capacity_wh'
+  | 'image_circle_mm' | 'sensor_width_mm' | 'sensor_height_mm' | 'power_volts' | 'power_amps' | 'power_output_amps'
+  | 'magnification' | 'apparent_field_deg' | 'best_seller_rank' | 'home_pick_rank'
+
+type ListKeys =
+  | 'thread_interface' | 'dovetail' | 'saddle' | 'filter_sizes' | 'eyepiece_focal_lengths_mm' | 'barrel_sizes' | 'ring_lengths_mm' | 'in_the_box'
 
 export type OpticsValue<K extends OpticsKey> = K extends NumberKeys
   ? number
-  : K extends 'thread_interface'
+  : K extends ListKeys
     ? string[]
-    : K extends 'final_sale'
+    : K extends 'final_sale' | 'tripod_included'
       ? boolean
       : K extends 'inventory_status_mode'
         ? InventoryStatusMode

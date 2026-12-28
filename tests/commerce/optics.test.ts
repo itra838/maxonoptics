@@ -46,9 +46,9 @@ function cart(lines: CartLine[], subtotal: string): Cart {
 
 describe('registry', () => {
   it('matches OpticsSpecs', () => {
-    expect(OPTICS_METAFIELDS.length).toBe(27)
+    expect(OPTICS_METAFIELDS.length).toBe(50)
     const keys = OPTICS_METAFIELDS.map((f) => f.key)
-    expect(new Set(keys).size).toBe(27)
+    expect(new Set(keys).size).toBe(50)
     expect(keys).toContain('inventory_status_mode')
     expect(keys).toContain('battery_capacity_wh')
     expect(keys[0]).toBe('optical_design')

@@ -1,7 +1,9 @@
 // CSV-writing logic for the Shopify Admin product export (testable; the CLI entry is scripts/export-shopify-csv.ts).
 import type { SeedProduct } from '../../lib/commerce/catalog-schema'
+import { seedToProduct } from '../../lib/commerce/providers/local'
+import { listingOf, toFields, toItem } from '../../lib/store/item'
 import { deriveProductTags } from '../../lib/commerce/catalog-tags'
-import { OPTICS_METAFIELDS, serializeOpticsValue } from '../../lib/commerce/optics'
+import { OPTICS_CHOICES, OPTICS_METAFIELDS, serializeOpticsValue } from '../../lib/commerce/optics'
 
 export const SHOPIFY_BASE_COLUMNS: readonly string[] = [
   'Title', 'URL handle', 'Description', 'Vendor', 'Product category', 'Type', 'Tags',
@@ -25,7 +27,7 @@ export function toCsv(rows: string[][]): string {
   return rows.map((r) => r.map(esc).join(',') + '\n').join('')
 }
 
-function seoDescription(html: string): string {
+export function seoDescription(html: string): string {
   const text = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
   if (text.length <= 160) return text
   const cut = text.slice(0, 160)
@@ -35,6 +37,9 @@ function seoDescription(html: string): string {
 }
 
 export function productToRows(p: SeedProduct): Record<string, string>[] {
+  // Facts the description states get their own field too, so the store no longer depends on the wording.
+  const product = seedToProduct(p, [])
+  const optics = { ...toFields(toItem(product).x, listingOf(product).safety), ...p.optics }
   const mode = p.optics.inventory_status_mode ?? 'in_stock'
   const cont = mode === 'in_stock' ? 'deny' : 'continue'
   const optionName = p.options?.name ?? 'Title'
@@ -55,7 +60,7 @@ export function productToRows(p: SeedProduct): Record<string, string>[] {
     'Google Shopping / Condition': 'new',
   }
   for (const f of OPTICS_METAFIELDS) {
-    productFields[metafieldColumn(f)] = serializeOpticsValue(f.key, p.optics[f.key])
+    productFields[metafieldColumn(f)] = serializeOpticsValue(f.key, optics[f.key])
   }
 
   const rows: Record<string, string>[] = p.variants.map((v, i) => {
@@ -110,9 +115,8 @@ export interface MetafieldDefinition {
 export function buildMetafieldDefinitions(): MetafieldDefinition[] {
   return OPTICS_METAFIELDS.map((f) => {
     const d: MetafieldDefinition = { namespace: 'optics', key: f.key, type: f.type, name: f.label }
-    if (f.key === 'inventory_status_mode') {
-      d.validations = [{ name: 'choices', value: '["in_stock","more_on_way","pre_order","built_to_order"]' }]
-    }
+    const choices = OPTICS_CHOICES[f.key]
+    if (choices) d.validations = [{ name: 'choices', value: JSON.stringify(choices) }]
     return d
   })
 }

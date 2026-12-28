@@ -10,6 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "export:shopify": "tsx scripts/export-shopify-csv.ts",
+    "load:shopify": "tsx scripts/load-shopify.ts",
+    "check:products": "tsx scripts/check-products.ts",
     "build:cloudflare": "tsx scripts/build-cloudflare.ts",
     "preview:cloudflare": "npm run build:cloudflare && wrangler dev",
     "deploy:cloudflare": "npm run build:cloudflare && wrangler deploy"

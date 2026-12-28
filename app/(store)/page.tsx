@@ -11,8 +11,8 @@ import { Shelves } from '@/components/store/Shelves'
 import { ToolArt } from '@/components/store/ToolArt'
 import { getArticle, getArticles } from '@/lib/articles/content'
 import { isConceptStore } from '@/lib/commerce'
-import { BRANDS } from '@/lib/store/brands'
-import { BEST_SELLER_NOTE, BEST_SELLERS, TOP_PICKS } from '@/lib/store/featured'
+import { brandsOf } from '@/lib/store/brands'
+import { BEST_SELLER_NOTE, bestSellers, homePicks } from '@/lib/store/featured'
 import { discount } from '@/lib/store/facets'
 import { isCooled, payload, usd, type StoreItem } from '@/lib/store/item'
 import { photo, SETUP_PHOTO, type PhotoId } from '@/lib/store/photos'
@@ -64,14 +64,13 @@ export default async function Home() {
   const opener = full.find(({ s }) => s.facts.every((f) => f.fit === 'fits')) ?? full[0]
   const start = [scopes, mounts, cameras].map((l) => (opener?.items.find((i) => l.includes(i)) ?? l[0]).handle) as [string, string, string]
 
-  const pick = (handles: string[]) => handles.map((h) => all.find((i) => i.handle === h)).filter((i) => i !== undefined)
   // The biggest discount on each kind of product under $1,500, so the row has variety and stays within reach.
   const deals = all.filter((i) => discount(i) > 0 && i.price < 1500 && i.stock.mode === 'in_stock').sort((a, b) => discount(b) - discount(a)).filter((i, k, l) => l.findIndex((j) => j.kind === i.kind) === k).slice(0, 5)
   const shelves = [
-    { id: 'top', title: 'Most popular', items: pick(TOP_PICKS) },
-    { id: 'telescopes', title: 'Telescopes', more: '/collections/telescopes', items: pick(BEST_SELLERS.telescopes) },
-    { id: 'cameras', title: 'Astrophotography', more: '/collections/astrophotography', items: pick(BEST_SELLERS.astrophotography) },
-    { id: 'mounts', title: 'Mounts', more: '/collections/mounts', items: pick(BEST_SELLERS.mounts) },
+    { id: 'top', title: 'Most popular', items: homePicks(all) },
+    { id: 'telescopes', title: 'Telescopes', more: '/collections/telescopes', items: bestSellers(all, 'telescopes') },
+    { id: 'cameras', title: 'Astrophotography', more: '/collections/astrophotography', items: bestSellers(all, 'astrophotography') },
+    { id: 'mounts', title: 'Mounts', more: '/collections/mounts', items: bestSellers(all, 'mounts') },
     { id: 'sale', title: 'On sale', more: '/sale', items: deals },
   ].filter((s) => s.items.length)
 
@@ -81,7 +80,7 @@ export default async function Home() {
     const review = item && (await getSampleReviews(item)).find((r) => r.name === name)
     return item && review ? { item, review } : null
   }))).filter((q) => q !== null)
-  const brands = BRANDS.filter((b) => all.some((i) => i.vendor === b.name))
+  const brands = brandsOf(all)
   const reads = FEATURED_ARTICLES.map(getArticle).filter((a) => a !== undefined)
 
   return (
@@ -130,10 +129,12 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="wrap pb-[clamp(32px,4.5vw,56px)]" aria-labelledby="best-h">
-        <div className="mb-4"><h2 id="best-h" className="h-sec">Best sellers</h2>{isConceptStore() && <p className="small dim mt-1">{BEST_SELLER_NOTE}</p>}</div>
-        <Shelves label="Best sellers by type" shelves={shelves.map((s) => ({ id: s.id, title: s.title, more: s.more, body: <div className="shelf">{s.items.map((i) => <ProductCard key={i.handle} item={i} rating={ratings[i.handle]} />)}</div> }))} />
-      </section>
+      {shelves.length > 0 && (
+        <section className="wrap pb-[clamp(32px,4.5vw,56px)]" aria-labelledby="best-h">
+          <div className="mb-4"><h2 id="best-h" className="h-sec">Best sellers</h2>{isConceptStore() && <p className="small dim mt-1">{BEST_SELLER_NOTE}</p>}</div>
+          <Shelves label="Best sellers by type" shelves={shelves.map((s) => ({ id: s.id, title: s.title, more: s.more, body: <div className="shelf">{s.items.map((i) => <ProductCard key={i.handle} item={i} rating={ratings[i.handle]} />)}</div> }))} />
+        </section>
+      )}
 
       {goals.length > 0 && (
         <section className="bg-[var(--wash)]" aria-labelledby="goals-h">
@@ -169,7 +170,7 @@ export default async function Home() {
         <section className="wrap sec" aria-labelledby="brands-h">
           <div className="mb-5"><h2 id="brands-h" className="h-sec">Shop by brand</h2></div>
           <ul className="brands">
-            {brands.map((b) => <li key={b.slug}><Link href={`/brands/${b.slug}`}><BrandLogo slug={b.slug} /></Link></li>)}
+            {brands.map((b) => <li key={b.slug}><Link href={`/brands/${b.slug}`}><BrandLogo slug={b.slug} name={b.name} /></Link></li>)}
             <li><Link href="/brands" className="font-[650]"><span className="flex items-center gap-2">All brands<ArrowRight className="size-4 text-[var(--act)]" strokeWidth={2} aria-hidden /></span></Link></li>
           </ul>
         </section>

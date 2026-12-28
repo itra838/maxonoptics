@@ -99,7 +99,9 @@ describe('structured data', () => {
       expect(text).toContain('"price":')
       expect(text).not.toMatch(/aggregateRating|"review|availability/)
     }
-    const live = await get('', 'shopify')
+    const test = await get('', 'shopify')
+    expect(JSON.stringify(test.siteLd()), 'a Shopify store with invented products is still a concept').not.toContain('OnlineStore')
+    const live = await get('off', 'shopify')
     expect(JSON.stringify(live.productLd(real[0].item, real[0].listing))).toMatch(/schema\.org\/(InStock|BackOrder|PreOrder|MadeToOrder|OutOfStock)/)
   })
   it('promises returns only when something is for sale', async () => {

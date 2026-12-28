@@ -40,10 +40,43 @@ export const OPTICS_METAFIELDS: readonly { key: OpticsKey; type: ShopifyMetafiel
   { key: 'final_sale', type: T.bool, label: 'Final Sale' },
   { key: 'inventory_status_mode', type: T.text, label: 'Inventory Status Mode' },
   { key: 'inventory_eta', type: T.text, label: 'Inventory ETA' },
+  // Facts the store used to read only from the wording of the description. A filled field wins over the wording.
+  { key: 'image_circle_mm', type: T.dec, label: 'Image Circle (mm)' },
+  { key: 'sensor_width_mm', type: T.dec, label: 'Sensor Width (mm)' },
+  { key: 'sensor_height_mm', type: T.dec, label: 'Sensor Height (mm)' },
+  { key: 'dovetail', type: T.list, label: 'Dovetail Plate' },
+  { key: 'saddle', type: T.list, label: 'Mount Saddle' },
+  { key: 'power_volts', type: T.dec, label: 'Power Needed (V)' },
+  { key: 'power_amps', type: T.dec, label: 'Power Needed (A)' },
+  { key: 'power_output_amps', type: T.dec, label: 'Power Supplied (A)' },
+  { key: 'power_source', type: T.text, label: 'Power Included' },
+  { key: 'telescope_connection', type: T.text, label: 'Telescope Connection' },
+  { key: 'magnification', type: T.dec, label: 'Magnification (x)' },
+  { key: 'filter_sizes', type: T.list, label: 'Filter Sizes' },
+  { key: 'eyepiece_focal_lengths_mm', type: T.list, label: 'Eyepiece Focal Lengths (mm)' },
+  { key: 'apparent_field_deg', type: T.dec, label: 'Apparent Field (degrees)' },
+  { key: 'barrel_sizes', type: T.list, label: 'Barrel Sizes' },
+  { key: 'thread_end_1', type: T.text, label: 'Thread First End' },
+  { key: 'thread_end_2', type: T.text, label: 'Thread Second End' },
+  { key: 'ring_lengths_mm', type: T.list, label: 'Ring Lengths (mm)' },
+  { key: 'tripod_included', type: T.bool, label: 'Tripod Included' },
+  { key: 'in_the_box', type: T.list, label: 'In The Box' },
+  { key: 'safety_note', type: T.text, label: 'Safety Note' },
+  { key: 'best_seller_rank', type: T.int, label: 'Best Seller Rank' },
+  { key: 'home_pick_rank', type: T.int, label: 'Homepage Pick Rank' },
 ]
 
+/** Fields that only take these values. Shopify offers them as a list to pick from, so nobody has to know the spelling. */
+export const OPTICS_CHOICES: Partial<Record<OpticsKey, readonly string[]>> = {
+  inventory_status_mode: ['in_stock', 'more_on_way', 'pre_order', 'built_to_order'],
+  power_source: ['battery', 'aa', 'supply'],
+  dovetail: ['Vixen', 'Losmandy'],
+  saddle: ['Vixen', 'Losmandy'],
+  filter_sizes: ['1.25"', '36 mm', '2"'],
+  barrel_sizes: ['1.25"', '2"'],
+}
+
 const REGISTRY = new Map(OPTICS_METAFIELDS.map((f) => [f.key as string, f]))
-const MODES: readonly string[] = ['in_stock', 'more_on_way', 'pre_order', 'built_to_order']
 
 export function parseOpticsMetafields(mfs: (Metafield | null)[]): OpticsSpecs {
   const out: Record<string, unknown> = {}
@@ -52,6 +85,7 @@ export function parseOpticsMetafields(mfs: (Metafield | null)[]): OpticsSpecs {
     const def = REGISTRY.get(mf.key)
     if (!def) continue
     const raw = mf.value
+    const choices = OPTICS_CHOICES[def.key]
     switch (def.type) {
       case 'number_integer':
       case 'number_decimal': {
@@ -65,13 +99,16 @@ export function parseOpticsMetafields(mfs: (Metafield | null)[]): OpticsSpecs {
       case 'list.single_line_text_field':
         try {
           const arr: unknown = JSON.parse(raw)
-          if (Array.isArray(arr) && arr.every((x) => typeof x === 'string')) out[def.key] = arr
+          if (Array.isArray(arr) && arr.every((x) => typeof x === 'string')) {
+            const list = choices ? arr.filter((x) => choices.includes(x)) : arr
+            if (list.length || !choices) out[def.key] = list
+          }
         } catch {
           /* malformed list: omit */
         }
         break
       default:
-        if (def.key === 'inventory_status_mode' && !MODES.includes(raw)) break
+        if (choices && !choices.includes(raw)) break
         out[def.key] = raw
     }
   }
