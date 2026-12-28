@@ -1,18 +1,27 @@
 'use client'
 import Link from 'next/link'
+import { useEffect } from 'react'
 import { useCart } from './client'
 
-/** The concept store's last step. With a cart held by the Shopify test store it leads on to that checkout, which takes no real payments. */
+/** For old links to /checkout: a cart held by Shopify goes straight on to its checkout. The cart buttons never come here then. */
 export function ShopifyCheckout() {
-  const { cart } = useCart()
+  const { cart, ready } = useCart()
   const url = cart?.lines.nodes.length ? cart.checkoutUrl : ''
-  const ready = /^https:\/\//.test(url)
+  const hosted = /^https:\/\//.test(url)
+  useEffect(() => { if (hosted) window.location.replace(url) }, [hosted, url])
+  if (!ready || hosted) return <h1 className="h-page">Opening the checkout</h1>
+  if (!url) return (
+    <>
+      <h1 className="h-page">Your cart is empty</h1>
+      <p className="prose">Add something to it first, then check out from there.</p>
+      <Link href="/collections/all" className="btn btn-act">See everything in the store</Link>
+    </>
+  )
   return (
     <>
-      <h1 className="h-page">{ready ? 'You can look, but you can’t order yet' : 'This page isn’t built yet'}</h1>
+      <h1 className="h-page">This page isn’t built yet</h1>
       <p className="prose">MaxonOptics is a concept store. The products are samples, and we don&apos;t take orders or payments. Your cart stays saved in this browser.</p>
-      <div className="flex flex-wrap gap-2"><Link href="/cart" className="btn btn-act">Back to my cart</Link>{ready ? <a href={url} className="btn btn-line">Open the Shopify test checkout</a> : <Link href="/setups" className="btn btn-line">See complete setups</Link>}</div>
-      {ready && <p className="small dim">The test checkout is for our own team. It opens on Shopify and asks for a password first.</p>}
+      <div className="flex flex-wrap gap-2"><Link href="/cart" className="btn btn-act">Back to my cart</Link><Link href="/setups" className="btn btn-line">See complete setups</Link></div>
     </>
   )
 }

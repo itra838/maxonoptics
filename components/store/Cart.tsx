@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { ArrowRight, Check, Minus, Plus, Trash2, TriangleAlert, X } from 'lucide-react'
-import { FINAL_SALE_LABEL, formatMoney, getComplianceFlags, getInventoryStatus, isConceptStore, type Cart, type CartLine } from '@/lib/commerce'
+import { FINAL_SALE_LABEL, formatMoney, getComplianceFlags, getInventoryStatus, type Cart, type CartLine } from '@/lib/commerce'
 import { findConflicts, findMissing, rigFillers } from '@/lib/store/advice'
 import { usd, type StoreItem } from '@/lib/store/item'
 import { cartLines, quoteShipping, rigOffer, FREE_OVER, RIG_RETURN_DAYS } from '@/lib/store/shipping'
@@ -168,9 +168,9 @@ export function CartDrawer() {
 
 export const EMPTY_LINKS = [['/choose', 'Help me choose'], ['/collections/all', 'Everything in the store'], ['/setups', 'Complete setups']] as const
 
-/** Shopify's hosted checkout once the store sells. The concept store goes to our own page first, which says that nothing is for sale. */
+/** Straight to Shopify's hosted checkout. The local cart has none, so there it opens our own /checkout page. */
 export function CheckoutLink() {
   const { cart } = useCart()
-  const url = (!isConceptStore() && cart?.checkoutUrl) || '/checkout'
+  const url = cart?.checkoutUrl || '/checkout'
   return url.startsWith('/') ? <Link href={url} className="btn btn-act">Check out</Link> : <a href={url} className="btn btn-act">Check out</a>
 }

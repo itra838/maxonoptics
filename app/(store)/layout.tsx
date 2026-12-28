@@ -2,12 +2,15 @@ import { Archivo } from 'next/font/google'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { Metadata } from 'next'
+import { RotateCcw, ShieldCheck, Truck } from 'lucide-react'
 import { CartDrawer } from '@/components/store/Cart'
 import { getMenu } from '@/components/store/data'
 import { Header } from '@/components/store/Header'
 import { VisitNotice } from '@/components/visits/Notice'
 import { getArticle } from '@/lib/articles/content'
 import { CONTACT_EMAIL, CONTACT_PHONE, FEATURED_ARTICLES, PILLARS, TOOLS } from '@/lib/store/site'
+import { usd } from '@/lib/store/item'
+import { FREE_OVER, PARCEL_LB, RETURN_DAYS } from '@/lib/store/shipping'
 import { countsVisits, isConceptStore } from '@/lib/commerce'
 import './store.css'
 
@@ -17,6 +20,13 @@ const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-
 export const metadata: Metadata = {
   ...(isConceptStore() && { robots: { index: false } }),
 }
+
+/** The bar above the header: what a shopper gets on every order. The help page has the full terms. */
+const OFFERS = [
+  { icon: Truck, text: `Free shipping over ${usd(FREE_OVER)}`, more: `, boxes up to ${PARCEL_LB} lb`, href: '/help#shipping' },
+  { icon: RotateCcw, text: `${RETURN_DAYS}-day returns`, more: ', even opened', href: '/help#returns' },
+  { icon: ShieldCheck, text: 'Two-year warranty', more: ' from us', href: '/help#warranty', className: 'hidden md:flex' },
+]
 
 const FOOT = [
   { title: 'Shop', links: [...PILLARS.map((p) => [`/collections/${p.handle}`, p.title]), ['/sale', 'Sale'], ['/brands', 'Shop by brand']] },
@@ -31,7 +41,11 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <div className={`store ${archivo.variable}`}>
       <a href="#main" className="skip">Skip to content</a>
-      {isConceptStore() && <aside aria-label="About this store" className="bg-[var(--act-deep)] px-4 py-1.5 text-center text-[13px] font-[550] text-white">This is a concept store. The products and reviews are samples, and nothing is for sale. <Link href="/help#about" className="underline underline-offset-2">About this store</Link></aside>}
+      <aside aria-label="Shipping, returns and warranty" className="bg-[var(--act-deep)] px-4 text-[13px] font-[550] text-white">
+        <ul className="wrap !px-0 flex justify-center gap-x-5 whitespace-nowrap sm:gap-x-9">
+          {OFFERS.map(({ icon: Icon, text, more, href, className = 'flex' }) => <li key={href} className={className}><Link href={href} className="inline-flex min-h-8 items-center gap-1.5 underline-offset-2 hover:underline"><Icon className="size-4 max-[359px]:hidden" strokeWidth={1.75} aria-hidden /><span>{text}<span className="max-sm:sr-only">{more}</span></span></Link></li>)}
+        </ul>
+      </aside>
       <Header pillars={menu} reads={reads} />
       <main id="main" tabIndex={-1} className="flex-1 !outline-none">{children}</main>
       <footer className="foot night bg-[var(--night)] text-[var(--night-ink)]">
