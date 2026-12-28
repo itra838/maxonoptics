@@ -24,7 +24,7 @@ const PAGES: Entry[] = [
   { href: '/help#payment', title: 'Payment and sales tax', text: 'How you will be able to pay, and how tax works.', kind: 'Help', words: 'payment pay card credit paypal apple google installments financing monthly tax price match' },
   { href: '/help#rig-offer', title: 'The complete rig offer', text: `Buy the parts together: free shipping on all of it and ${RIG_RETURN_DAYS} days to return.`, kind: 'Help', words: 'complete rig offer bundle coupon promo code' },
   { href: '/help#fit', title: 'How fit checks work', text: 'What we compare, and what we do when a figure is missing.', kind: 'Help', words: 'fit check compatibility compatible works with' },
-  { href: '/help#privacy', title: 'Privacy', text: 'What stays in your browser, and what we never collect.', kind: 'Help', words: 'privacy cookies data tracking account login sign in' },
+  { href: '/help#privacy', title: 'Privacy', text: 'What stays in your browser, and what doesn\'t.', kind: 'Help', words: 'privacy cookies count visits data tracking account login sign in' },
   { href: '/help#about', title: 'About and contact', text: 'Who we are and how to reach us.', kind: 'Help', words: 'about contact email phone address support customer service help who are you' },
   { href: '/choose', title: 'Help me choose', text: 'Four questions, then two or three answers with the reasons.', kind: 'Help', words: 'choose which telescope recommend recommendation quiz guide first best telescope buying guide gift present beginner advice' },
   { href: '/setup-check', title: 'Ask for a setup check', text: 'List what you own and ask whether a part fits.', kind: 'Help', words: 'setup check ask question expert advice help' },

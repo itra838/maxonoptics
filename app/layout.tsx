@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import { GOOGLE_VERIFICATION, SITE_NAME, SITE_URL } from "@/lib/seo/site";
+import { SeenPage } from "@/components/visits/Seen";
+import { countsVisits } from "@/lib/commerce";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
@@ -29,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", geist.variable)}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">{children}{countsVisits() && <Suspense fallback={null}><SeenPage /></Suspense>}</body>
     </html>
   );
 }

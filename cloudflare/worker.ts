@@ -6,7 +6,9 @@ import { GET as objectInfo } from '../app/api/object-info/route'
 import { GET as satellites } from '../app/api/satellites/route'
 import { GET as skyConditions } from '../app/api/sky-conditions/route'
 import { GET as smallBodies } from '../app/api/small-bodies/route'
-import { serveVideo, type Assets } from './video'
+import { proxyStorefront } from '../lib/commerce/shopify-proxy'
+import { rebuildIfBehind, shopOf, type Env } from './refresh'
+import { serveVideo } from './video'
 
 const routes: Record<string, (request: Request) => Promise<Response>> = {
   '/api/forecast-history': forecastHistory,
@@ -22,9 +24,12 @@ interface Context {
 }
 
 const worker = {
-  async fetch(request: Request, env: { ASSETS: Assets }, ctx: Context): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: Context): Promise<Response> {
     const { pathname } = new URL(request.url)
     if (pathname.startsWith('/videos/')) return serveVideo(request, env.ASSETS)
+    // The cart and the visit counting, passed on to Shopify. Never cached.
+    const shop = /^\/api\/([^/]+)\/graphql\.json$/.exec(pathname)
+    if (shop) return request.method === 'POST' ? proxyStorefront(request, shop[1], shopOf(env)) : Response.json({ error: 'Method not allowed' }, { status: 405 })
     const handler = routes[pathname]
     if (!handler) return Response.json({ error: 'Not found' }, { status: 404 })
     if (request.method !== 'GET') return Response.json({ error: 'Method not allowed' }, { status: 405 })
@@ -38,6 +43,11 @@ const worker = {
       ctx.waitUntil(cache.put(request, response.clone()))
     }
     return response
+  },
+
+  /** Runs every hour, see "triggers" in wrangler.jsonc. */
+  async scheduled(_event: unknown, env: Env): Promise<void> {
+    console.log(`[refresh] ${await rebuildIfBehind(env)}`)
   },
 }
 

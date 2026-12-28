@@ -13,7 +13,7 @@ import { FitLabel, StockLine } from './bits'
 import { Delivered } from './Delivery'
 import { FreeShipping } from './FreeShipping'
 import { RigButton } from './actions'
-import { cartActions, useCart, useRig } from './client'
+import { cartActions, useCart, useLive, useRig } from './client'
 import { Drawing } from './Drawing'
 
 /** The shopper's own gear against this product, or an invitation to add it. */
@@ -33,7 +33,8 @@ function RigVerdict({ item }: { item: StoreItem }) {
 
 const never = () => () => {}
 
-export function BuyBox({ item, required, fillers = [], children }: { item: StoreItem; required: Pick[]; /** Small extras that make this product ship free */ fillers?: Filler[]; children?: React.ReactNode }) {
+export function BuyBox({ item: built, required, fillers = [], children }: { item: StoreItem; required: Pick[]; /** Small extras that make this product ship free */ fillers?: Filler[]; children?: React.ReactNode }) {
+  const item = useLive(built)
   const name = useId()
   const [chosen, setId] = useState<string | null>(null)
   // A link from one of the tools names the version it means, such as the filter size.

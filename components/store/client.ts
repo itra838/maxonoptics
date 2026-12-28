@@ -1,7 +1,8 @@
 'use client'
 // Browser state for the store: the lazily loaded catalogue, the shopper's rig, compare list and cart.
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import { CommerceError, getCommerce, type Cart, type CartLineInput } from '@/lib/commerce'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { catalogueCanChange, CommerceError, getCommerce, type Cart, type CartLineInput } from '@/lib/commerce'
+import { track } from '@/components/visits/track'
 import { toItem, type StoreItem } from '@/lib/store/item'
 import type { OwnGear } from '@/lib/store/own'
 
@@ -33,6 +34,22 @@ export function useCatalogue(needed: boolean): StoreItem[] | null {
   const items = useSyncExternalStore(catalogue.subscribe, catalogue.get, () => null)
   useEffect(() => { if (needed) loadCatalogue().catch(() => {}) }, [needed])
   return items
+}
+
+/** The product with today's price and stock. The page was built earlier, so this asks Shopify once and corrects what changed. */
+export function useLive(item: StoreItem): StoreItem {
+  const [live, setLive] = useState<StoreItem | null>(null)
+  useEffect(() => {
+    if (!catalogueCanChange()) return
+    let on = true
+    getCommerce().getProduct(item.handle).then((p) => { if (on && p) setLive(toItem(p)) }).catch(() => { /* the built page still stands, and the cart checks again */ })
+    return () => { on = false }
+  }, [item.handle])
+  return useMemo(() => {
+    if (live?.handle !== item.handle) return item
+    const { price, priceMax, was, optionName, variants, stock } = live
+    return { ...item, price, priceMax, was, optionName, variants, stock }
+  }, [item, live])
 }
 
 // ---------- Lists of handles kept in the browser ----------
@@ -113,6 +130,8 @@ async function run(job: () => Promise<Cart>, done: Partial<CartState> = {}): Pro
     return true
   } catch (e) {
     patch({ busy: false, error: message(e) })
+    // Part of it may have worked, so show what the cart really holds.
+    if (e instanceof CommerceError && e.code === 'USER_ERROR') getCommerce().getCart().then((cart) => patch({ cart })).catch(() => {})
     return false
   }
 }
@@ -125,7 +144,7 @@ export function loadCart() {
 }
 
 export const cartActions = {
-  add: (lines: CartLineInput[], openAfter = true) => run(() => getCommerce().addToCart(lines), { open: openAfter, added: lines.map((l) => l.merchandiseId) }),
+  add: (lines: CartLineInput[], openAfter = true) => run(async () => { const cart = await getCommerce().addToCart(lines); track.added(cart, lines); return cart }, { open: openAfter, added: lines.map((l) => l.merchandiseId) }),
   setQuantity: (id: string, quantity: number) => run(() => (quantity < 1 ? getCommerce().removeCartLines([id]) : getCommerce().updateCartLines([{ id, quantity }]))),
   open: () => patch({ open: true, added: [] }),
   close: () => patch({ open: false }),

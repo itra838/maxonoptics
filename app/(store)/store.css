@@ -360,3 +360,8 @@ select.field { appearance: none; padding-right: 36px; background-image: url("dat
   .store:has(.plist) nav { display: none; }
   .plist .plate { display: none !important; }
 }
+
+/* The question about counting visits, shown only where one has to be asked */
+.visit-note { position: fixed; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 29; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; max-width: calc(100vw - 24px); padding: 8px 10px 8px 14px; border: 1px solid var(--line-2); border-radius: 8px; background: #fff; font-size: 14px; box-shadow: 0 8px 24px -12px rgb(6 9 19 / 0.4); }
+body:has(.stickybar.on) .visit-note { bottom: calc(84px + env(safe-area-inset-bottom)); }
+@media print { .visit-note { display: none; } }

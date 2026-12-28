@@ -5,9 +5,10 @@ import type { Metadata } from 'next'
 import { CartDrawer } from '@/components/store/Cart'
 import { getMenu } from '@/components/store/data'
 import { Header } from '@/components/store/Header'
+import { VisitNotice } from '@/components/visits/Notice'
 import { getArticle } from '@/lib/articles/content'
 import { CONTACT_EMAIL, CONTACT_PHONE, FEATURED_ARTICLES, PILLARS, TOOLS } from '@/lib/store/site'
-import { isConceptStore } from '@/lib/commerce'
+import { countsVisits, isConceptStore } from '@/lib/commerce'
 import './store.css'
 
 const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-store', display: 'swap' })
@@ -50,6 +51,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <div className="wrap border-t border-[var(--night-line)] py-5 small">Never look at the Sun through any telescope without a certified solar filter made for it.</div>
       </footer>
       <CartDrawer />
+      {countsVisits() && <VisitNotice />}
     </div>
   )
 }

@@ -33,6 +33,8 @@ export interface ShopifyConfig {
   storage?: StorageLike | null
   /** While the site is being built: read the catalogue once and reuse it for every page, and wait out a busy Shopify. */
   reuse?: boolean
+  /** Send cart calls to this address, which passes them on to the shop, so Shopify can tie a cart to a visit. */
+  cartOrigin?: string
 }
 
 type RawProduct = Omit<Product, 'optics'>
@@ -115,7 +117,9 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
     throw new CommerceError('Admin API token must never be used client-side', 'CONFIG')
   }
 
-  const endpoint = `https://${domain.toLowerCase()}/api/${cfg.apiVersion ?? SHOPIFY_API_VERSION}/graphql.json`
+  const path = `/api/${cfg.apiVersion ?? SHOPIFY_API_VERSION}/graphql.json`
+  const endpoint = `https://${domain.toLowerCase()}${path}`
+  const cartEndpoint = cfg.cartOrigin ? cfg.cartOrigin + path : endpoint
   const doFetch = cfg.fetch ?? ((...a: Parameters<typeof fetch>) => globalThis.fetch(...a))
   const storage = cfg.storage === undefined ? defaultStorage() : cfg.storage
 
@@ -144,10 +148,10 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
     }
   }
 
-  async function request<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+  async function request<T>(query: string, variables: Record<string, unknown> = {}, to = endpoint): Promise<T> {
     for (let wait = 1000; ; wait *= 2) {
       try {
-        return await send<T>(query, variables)
+        return await send<T>(query, variables, to)
       } catch (e) {
         if (!cfg.reuse || wait > 16_000 || !(e instanceof CommerceError) || !/HTTP (429|430|5\d\d)|throttled|request failed: /i.test(e.message)) throw e
         await new Promise((r) => setTimeout(r, wait))
@@ -155,10 +159,10 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
     }
   }
 
-  async function send<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+  async function send<T>(query: string, variables: Record<string, unknown>, to: string): Promise<T> {
     let res: Response
     try {
-      res = await doFetch(endpoint, {
+      res = await doFetch(to, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': token },
         body: JSON.stringify({ query, variables }),
@@ -182,7 +186,7 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
   }
 
   async function mutateCart(query: string, key: string, variables: Record<string, unknown>): Promise<Cart> {
-    const data = await request<Record<string, { cart: RawCart | null; userErrors?: UserError[] } | null>>(query, variables)
+    const data = await request<Record<string, { cart: RawCart | null; userErrors?: UserError[] } | null>>(query, variables, cartEndpoint)
     const payload = data[key]
     const scoped = key !== 'cartCreate'
     if (payload?.userErrors && payload.userErrors.length > 0) {
@@ -200,7 +204,7 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
   }
 
   async function fetchCart(id: string): Promise<Cart | null> {
-    const data = await request<{ cart: RawCart | null }>(GET_CART_QUERY, { id })
+    const data = await request<{ cart: RawCart | null }>(GET_CART_QUERY, { id }, cartEndpoint)
     return data.cart ? mapCart(data.cart) : null
   }
 
@@ -330,20 +334,26 @@ export function createShopifyProvider(cfg: ShopifyConfig): CommerceProvider {
         }
       }
       const lines = await withInventoryAttributes(inputs)
+      // Shopify leaves a sold out product out of the cart without calling it an error.
+      const checked = (cart: Cart) => {
+        const held = new Set(cart.lines.nodes.filter((l) => l.quantity > 0).map((l) => l.merchandise.id))
+        if (lines.some((l) => !held.has(l.merchandiseId))) throw new CommerceError(lines.length > 1 ? 'Something you added has just sold out. The rest is in your cart.' : 'This has just sold out.', 'USER_ERROR')
+        return cart
+      }
       const existing = await currentCart()
       const create = () =>
         orClearStale(async () => {
-          const cart = await mutateCart(CART_CREATE_MUTATION, 'cartCreate', { input: { lines } })
+          const cart = await mutateCart(CART_CREATE_MUTATION, 'cartCreate', { input: { lines, buyerIdentity: { countryCode: 'US' } } })
           writeCartId(cart.id)
           return syncAttributes(cart)
         })
-      if (!existing) return create()
+      if (!existing) return checked(await create())
       try {
-        return await syncAttributes(await mutateCart(CART_LINES_ADD_MUTATION, 'cartLinesAdd', { cartId: existing.id, lines }))
+        return checked(await syncAttributes(await mutateCart(CART_LINES_ADD_MUTATION, 'cartLinesAdd', { cartId: existing.id, lines })))
       } catch (e) {
         if (!(e instanceof StaleCartError)) throw e
         writeCartId(null)
-        return create()
+        return checked(await create())
       }
     },
     async updateCartLines(updates) {

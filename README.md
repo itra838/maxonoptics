@@ -53,6 +53,8 @@ npm run deploy:cloudflare
 
 To publish every push to `main` by itself, connect the repository to the Worker in Cloudflare under Settings > Builds, with `npm run build:cloudflare` as the build command and `npx wrangler deploy` as the deploy command.
 
+Pages are built with the products as they are in Shopify at that moment. Once an hour the Worker checks whether anything changed there and, if so, asks Cloudflare to build again. For that, create a deploy hook for `main` under Settings > Builds > Deploy hooks and save its address on the Worker as a secret named `DEPLOY_HOOK_URL`. Without it nothing is rebuilt. The product page itself always asks Shopify for the current price and stock.
+
 ## Data and image credits
 
 These belong to their owners and keep their own terms.

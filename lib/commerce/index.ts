@@ -5,8 +5,11 @@
 // On the server there is no storage, so getCart() is empty/null, getCheckoutUrl() is null and cart
 // mutations throw CommerceError('Cart is client-only', 'CONFIG'). Call them from client components.
 import { CommerceError, type CommerceProvider } from './provider'
+import { proxyStorefront } from './shopify-proxy'
+import type { Consent, startVisits } from './visits'
 
 export type * from './types'
+export type { Consent } from './visits'
 export type { CommerceProvider, StorageLike, CommerceErrorCode } from './provider'
 export { CommerceError } from './provider'
 export type { InventoryStatus, ComplianceFlags, ShippingSummary } from './optics'
@@ -68,6 +71,36 @@ export function isConceptStore(): boolean {
 /** True when stock levels come from the real store, so pages may tell search engines what is available. */
 export const hasLiveStock = () => !isConceptStore() && kindOf({ NEXT_PUBLIC_COMMERCE_PROVIDER: process.env.NEXT_PUBLIC_COMMERCE_PROVIDER }) === 'shopify'
 
+const shopDomain = (v: string | undefined) => (v ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase()
+
+/** True when prices and stock can change in Shopify after the pages were built. */
+export const catalogueCanChange = () => kindOf({ NEXT_PUBLIC_COMMERCE_PROVIDER: process.env.NEXT_PUBLIC_COMMERCE_PROVIDER }) === 'shopify'
+
+/** The shop's number, when visits are counted in its dashboard. Leaving NEXT_PUBLIC_SHOPIFY_SHOP_ID out turns the counting off. */
+function visitsShopId(env: Record<string, string | undefined>): string | null {
+  const id = (env.NEXT_PUBLIC_SHOPIFY_SHOP_ID ?? '').trim()
+  return kindOf(env) === 'shopify' && /^\d+$/.test(id) ? id : null
+}
+
+/** True when this store counts visits in Shopify's dashboard. */
+export const countsVisits = () => visitsShopId({
+  NEXT_PUBLIC_COMMERCE_PROVIDER: process.env.NEXT_PUBLIC_COMMERCE_PROVIDER,
+  NEXT_PUBLIC_SHOPIFY_SHOP_ID: process.env.NEXT_PUBLIC_SHOPIFY_SHOP_ID,
+}) !== null
+
+/** Loads Shopify's counting scripts. Null when this store does not count visits. */
+export async function loadVisits(onConsent: (c: Consent) => void): Promise<ReturnType<typeof startVisits> | null> {
+  if (!countsVisits()) return null
+  const { startVisits } = await import('./visits')
+  return startVisits({ shopId: process.env.NEXT_PUBLIC_SHOPIFY_SHOP_ID!.trim(), domain: shopDomain(process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN) }, onConsent)
+}
+
+/** Server side of the cart and the visit counting: a call to the shop from this site's own address. */
+export const storefrontProxy = (request: Request, version: string) => proxyStorefront(request, version, {
+  domain: countsVisits() ? shopDomain(process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN) : '',
+  token: (process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN ?? '').trim(),
+})
+
 export function createCommerce(env: Record<string, string | undefined>): CommerceProvider {
   const kind = kindOf(env)
   if (kind === 'local') {
@@ -82,13 +115,13 @@ export function createCommerce(env: Record<string, string | undefined>): Commerc
     })
   }
   if (kind === 'shopify') {
-    const domain = (env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase()
+    const domain = shopDomain(env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN)
     const token = (env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN ?? '').trim()
     if (!domain) throw new CommerceError('Missing Shopify store domain', 'CONFIG')
     if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) throw new CommerceError(`Invalid Shopify store domain "${domain}"`, 'CONFIG')
     if (!token) throw new CommerceError('Missing Shopify Storefront access token', 'CONFIG')
     if (/^(shpat_|shpss_)/.test(token)) throw new CommerceError('Admin API token must never be used client-side', 'CONFIG')
-    return lazy(async () => (await import('./providers/shopify')).createShopifyProvider({ domain, token, reuse: env.NEXT_PHASE === 'phase-production-build' }))
+    return lazy(async () => (await import('./providers/shopify')).createShopifyProvider({ domain, token, reuse: env.NEXT_PHASE === 'phase-production-build', cartOrigin: typeof window !== 'undefined' && visitsShopId(env) ? window.location.origin : undefined }))
   }
   throw new CommerceError(`Unknown NEXT_PUBLIC_COMMERCE_PROVIDER "${kind}" (expected "local" or "shopify")`, 'CONFIG')
 }
@@ -102,6 +135,7 @@ export function getCommerce(): CommerceProvider {
     NEXT_PUBLIC_PLACEHOLDER_PRODUCTS: process.env.NEXT_PUBLIC_PLACEHOLDER_PRODUCTS,
     NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN: process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN,
     NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN: process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN,
+    NEXT_PUBLIC_SHOPIFY_SHOP_ID: process.env.NEXT_PUBLIC_SHOPIFY_SHOP_ID,
     NEXT_PHASE: typeof window === 'undefined' ? process.env.NEXT_PHASE : undefined,
   })
   return instance

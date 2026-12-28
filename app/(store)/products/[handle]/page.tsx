@@ -15,9 +15,10 @@ import { Fold } from '@/components/store/Fold'
 import { ToolReason } from '@/components/store/ToolReason'
 import { PlanTonight } from '@/components/store/GearLink'
 import { Reviews } from '@/components/store/Reviews'
+import { SeenProductPage } from '@/components/visits/Seen'
 import { Thumb } from '@/components/articles/Thumb'
 import { articlesFor } from '@/lib/articles/content'
-import { getCommerce } from '@/lib/commerce'
+import { countsVisits, getCommerce } from '@/lib/commerce'
 import { pageMeta } from '@/lib/seo/meta'
 import { productLd } from '@/lib/seo/schema'
 import { brandsOf } from '@/lib/store/brands'
@@ -94,6 +95,7 @@ async function ProductPage({ handle }: { handle: string }) {
   return (
     <div className="wrap">
       <JsonLd data={productLd(item, listing)} />
+      {countsVisits() && <SeenProductPage id={product.id} title={item.title} vendor={item.vendor} variantId={main.id} variantTitle={product.variants.nodes.find((v) => v.id === main.id)?.title || item.title} price={main.price} sku={main.sku ?? null} />}
       <Crumbs trail={[{ href: '/', label: 'Home' }, ...(pillar ? [{ href: `/collections/${pillar.handle}`, label: pillar.title }] : []), { label: item.title }]} />
       <div className="pdp">
         <div className="min-w-0 self-start min-[960px]:sticky min-[960px]:top-[124px]">

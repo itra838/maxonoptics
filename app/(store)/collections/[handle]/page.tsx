@@ -5,6 +5,8 @@ import { Crumbs } from '@/components/store/bits'
 import { CollectionLive, CollectionStatic } from '@/components/store/Collection'
 import { getItems, slim } from '@/components/store/data'
 import { Photo } from '@/components/store/Photo'
+import { SeenCollection } from '@/components/visits/Seen'
+import { countsVisits } from '@/lib/commerce'
 import { pageMeta } from '@/lib/seo/meta'
 import { INTRO } from '@/lib/store/browse'
 import { getMainCollections } from '@/lib/store/collections'
@@ -12,7 +14,7 @@ import { sortItems } from '@/lib/store/facets'
 import { photo, PILLAR_PHOTO } from '@/lib/store/photos'
 import { getSampleRatings } from '@/lib/store/reviews'
 
-const ALL = { title: 'All products', description: 'Everything we sell, from first telescopes to observatory mounts.' }
+const ALL = { id: '', title: 'All products', description: 'Everything we sell, from first telescopes to observatory mounts.' }
 
 const find = async (handle: string) => (handle === 'all' ? ALL : (await getMainCollections()).find((c) => c.handle === handle))
 
@@ -32,6 +34,7 @@ async function CollectionPage({ handle }: { handle: string }) {
   const items = sortItems(handle === 'all' ? all : all.filter((i) => i.pillar === handle), 'featured').map(slim)
   return (
     <div className="wrap">
+      {countsVisits() && c.id && <SeenCollection id={c.id} handle={handle} />}
       <Crumbs trail={[{ href: '/', label: 'Home' }, { label: c.title }]} />
       <div className="night mb-6 grid overflow-hidden rounded-lg bg-[var(--night)] text-white sm:grid-cols-[1fr_minmax(0,42%)]">
         <div className="self-center p-5 sm:p-7"><h1 className="h-page">{c.title}</h1><p className="prose mt-1.5 text-[var(--night-ink)]">{INTRO[handle] ?? c.description}</p></div>

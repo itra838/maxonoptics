@@ -17,6 +17,7 @@
     "deploy:cloudflare": "npm run build:cloudflare && wrangler deploy"
   },
   "dependencies": {
+    "@shopify/hydrogen": "2026.10.5",
     "astronomy-engine": "^2.1.19",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

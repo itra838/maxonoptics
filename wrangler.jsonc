@@ -4,6 +4,13 @@
   "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-12-01",
   "alias": { "next/cache": "./cloudflare/next-cache.ts" },
+  // The same public values as in .env.production (a test compares them). Never put a secret here.
+  "vars": {
+    "NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN": "maxon-optics.myshopify.com",
+    "NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN": "f25199874a6d0fa8c024cd9fe08c2abd"
+  },
+  // Once an hour: rebuild the pages if something changed in Shopify (cloudflare/refresh.ts).
+  "triggers": { "crons": ["7 * * * *"] },
   "assets": {
     "directory": "./out",
     "binding": "ASSETS",

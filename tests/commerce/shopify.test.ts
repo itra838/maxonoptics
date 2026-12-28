@@ -273,6 +273,18 @@ describe('cart', () => {
     expect(cart.checkoutUrl).toBe(CHECKOUT)
   })
 
+  it('starts a US cart, and reaches it through our own address when one is given', async () => {
+    const f = fakeFetch([variantNodes, cartResult('cartCreate'), cartResult('cartAttributesUpdate')])
+    await createShopifyProvider({ domain: 'test.myshopify.com', token: 'tok', fetch: f.fn, storage: memStorage(), cartOrigin: 'https://site.example' }).addToCart([{ merchandiseId: variantFx.id, quantity: 1 }])
+    expect(f.calls[1].body.variables.input).toMatchObject({ buyerIdentity: { countryCode: 'US' } })
+    expect(f.calls.map((c) => new URL(c.url).host)).toEqual(['test.myshopify.com', 'site.example', 'site.example'])
+  })
+
+  it('says so when Shopify quietly leaves a sold out product out of the cart', async () => {
+    const { provider } = make([variantNodes, cartResult('cartCreate', cartEmptyFx), cartResult('cartAttributesUpdate', cartEmptyFx)])
+    await expect(provider.addToCart([{ merchandiseId: variantFx.id, quantity: 1 }])).rejects.toMatchObject({ code: 'USER_ERROR', message: 'This has just sold out.' })
+  })
+
   it('addToCart with stored id uses cartLinesAdd', async () => {
     const s = memStorage(CART_ID)
     const { provider, calls } = make([variantNodes, ok({ cart: cartFx }), cartResult('cartLinesAdd'), cartResult('cartAttributesUpdate')], s)
