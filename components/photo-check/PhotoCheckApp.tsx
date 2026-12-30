@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
+import { BuiltBy } from '@/components/BuiltBy'
 import { ToolHeader } from '@/components/suite/ToolHeader'
 import { CameraTab } from './CameraTab'
 import { MaskTab } from './MaskTab'
@@ -72,7 +73,7 @@ export function PhotoCheckApp() {
       </main>
       <footer className="bf-footer bf-wrap">
         <span>Photos are measured on your device and never uploaded.</span>
-        <Link href="/">MaxonOptics</Link>
+        <div><Link href="/">MaxonOptics</Link><BuiltBy quiet /></div>
       </footer>
     </div>
   )

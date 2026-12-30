@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useMemo } from 'react'
+import { BuiltBy } from '@/components/BuiltBy'
 import { BK7_INDEX, analyzeTrain, glassShift } from '@/lib/astronomy/backfocus'
 import { CATALOG, resolveTrain } from '@/lib/backfocus/catalog'
 import { encodeTrain } from '@/lib/backfocus/permalink'
@@ -114,7 +115,7 @@ export function BackfocusApp() {
         </main>
         <footer className="bf-footer bf-wrap">
           <span>Catalog revision {CATALOG.revision}. Your train is saved only in this page’s address.</span>
-          <Link href="/">MaxonOptics</Link>
+          <div><Link href="/">MaxonOptics</Link><BuiltBy quiet /></div>
         </footer>
       </div>
       <FieldSheet train={train} analysis={analysis} today={today} />

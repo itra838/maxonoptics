@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { BuiltBy } from '@/components/BuiltBy'
 import { loadCatalogue } from '@/components/store/client'
 import { Drawer } from '@/components/backfocus/fields'
 import { Suggestions } from '@/components/suite/Suggestions'
@@ -173,7 +174,7 @@ export function ScorecardApp() {
       </main>
       <footer className="bf-footer bf-wrap">
         <span>Your nights are saved only in this browser. Forecasts by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> (CC BY 4.0) and 7Timer!</span>
-        <Link href="/">MaxonOptics</Link>
+        <div><Link href="/">MaxonOptics</Link><BuiltBy quiet /></div>
       </footer>
     </div>
   )

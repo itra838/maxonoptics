@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
+import { BuiltBy } from '@/components/BuiltBy'
 import { hoursText, temp } from '@/lib/power-check/advice'
 import { CHEMISTRIES, SOURCES } from '@/lib/power-check/chemistry'
 import { DELIVERY_PCT, count, runBudget } from '@/lib/power-check/engine'
@@ -121,7 +122,7 @@ export function PowerApp() {
       </main>
       <footer className="bf-footer bf-wrap">
         <span>Your settings are saved only in this page’s address.</span>
-        <Link href="/">MaxonOptics</Link>
+        <div><Link href="/">MaxonOptics</Link><BuiltBy quiet /></div>
       </footer>
     </div>
   )

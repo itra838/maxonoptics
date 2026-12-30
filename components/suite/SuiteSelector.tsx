@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, Aperture, BatteryMedium, CloudSun, FileText, Ruler, Telescope, type LucideIcon } from 'lucide-react'
+import { BuiltBy } from '@/components/BuiltBy'
 import spec from '@/data/suite/spec-sheet.json'
 import { INTRO_VIDEO } from '@/lib/suite/intro-video'
 import { SUITE_TOOLS } from '@/lib/suite/tools'
@@ -88,6 +89,7 @@ export function SuiteSelector() {
           })}
         </ul>
       </main>
+      <footer className="relative flex justify-center px-4 pb-6 text-[11px] text-[var(--sp-text-3)]"><BuiltBy quiet /></footer>
     </div>
   )
 }

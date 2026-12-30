@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { RotateCcw, ShieldCheck, Truck } from 'lucide-react'
+import { BuiltBy } from '@/components/BuiltBy'
 import { CartDrawer } from '@/components/store/Cart'
 import { getMenu } from '@/components/store/data'
 import { Header } from '@/components/store/Header'
@@ -64,7 +65,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         </div>
         <div className="wrap small flex flex-col gap-x-8 gap-y-3 border-t border-[var(--night-line)] py-5 sm:flex-row sm:items-center sm:justify-between">
           <p>Never look at the Sun through any telescope without a certified solar filter made for it.</p>
-          <a href="https://veebiaju.ee/" target="_blank" rel="noopener" className="inline-flex min-h-8 shrink-0 items-center gap-2 self-start underline-offset-4 hover:underline sm:self-auto">Built by <Image src="/brand/veebiaju.png" alt="Veebiaju" width={402} height={96} className="h-[22px] w-auto" /></a>
+          <BuiltBy className="self-start sm:self-auto" />
         </div>
       </footer>
       <CartDrawer />
