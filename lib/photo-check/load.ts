@@ -2,7 +2,7 @@
 // so that 16-bit files keep all their steps. JPG goes through the browser's own reader.
 import { decode as decodePng } from 'fast-png'
 import { unzlibSync } from 'fflate'
-import { FITS, XISF, type Header as FitsHeader, type XISFImage } from 'fitsjs-ng'
+import { FITS, XISF, type Header as FitsHeader, type XISFImage, type XISFResourceResolver } from 'fitsjs-ng'
 import { decompress as unzstd } from 'fzstd'
 import { decompressBlock } from 'lz4js'
 import { patternOf, type Header, type Photo, type Samples } from './photo'
@@ -99,8 +99,14 @@ function joinPieces(img: XISFImage, buffer: ArrayBuffer): Uint8Array | null {
   return out
 }
 
+/** An XISF file may say that its picture is at some web address. Asking for it would tell a stranger who opened the file. */
+const refuse = async (): Promise<never> => {
+  throw new PhotoError('This XISF file keeps its picture somewhere else, on a web address or in another file. Photos are only read from your device here, so save it as one complete file and try again.')
+}
+const OWN_FILE_ONLY: XISFResourceResolver = { resolveURL: refuse, resolvePath: refuse }
+
 async function readXisf(name: string, buffer: ArrayBuffer): Promise<Photo> {
-  const options = { verifySignatures: false, signaturePolicy: 'ignore', strictValidation: false, onWarning: () => {} } as const
+  const options = { verifySignatures: false, signaturePolicy: 'ignore', strictValidation: false, resourceResolver: OWN_FILE_ONLY, onWarning: () => {} } as const
   let img: XISFImage | undefined = (await XISF.fromArrayBuffer(buffer, { ...options, decodeImageData: false })).unit.images[0]
   const joined = img && joinPieces(img, buffer)
   if (img && !joined) img = (await XISF.fromArrayBuffer(buffer, options)).unit.images[0]

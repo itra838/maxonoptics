@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { zlibSync } from 'fflate'
 import { encode } from 'fast-png'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { bortle, cornerText, gapOf, gapsOf, readMaskText, readPhoto, readRingText, towards } from '@/lib/photo-check/advice'
 import { readCamera, readSky } from '@/lib/photo-check/camera'
 import { parseCameras, withCamera, type SavedCamera } from '@/lib/photo-check/cameras'
@@ -54,6 +54,19 @@ describe('opening photos', () => {
     file.set(parts[0], 4096)
     file.set(parts[1], 4096 + parts[0].length)
     expect([...(await loadPhoto('a.xisf', file.buffer)).planes[0]]).toEqual([...data])
+  })
+  it('never fetches a picture an XISF file says is on the internet', async () => {
+    const asked = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(new Uint8Array(4096)))
+    for (const [where, compression] of [['url(https://example.com/a)', ''], ['url(https://example.com/a)', ' compression="zlib:4096"'], ['path(/etc/hosts)', '']]) {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?><xisf version="1.0" xmlns="http://www.pixinsight.com/xisf"><Image geometry="64:64:1" sampleFormat="UInt8" colorSpace="Gray" location="${where}"${compression}/></xisf>`
+      const file = new Uint8Array(4096)
+      file.set(new TextEncoder().encode('XISF0100'))
+      new DataView(file.buffer).setUint32(8, xml.length, true)
+      file.set(new TextEncoder().encode(xml), 16)
+      await expect(loadPhoto('a.xisf', file.buffer)).rejects.toThrow(/somewhere else/)
+    }
+    expect(asked).not.toHaveBeenCalled()
+    asked.mockRestore()
   })
   it('says what is wrong with a file it cannot open', async () => {
     const whole = fits(200, 200, v)

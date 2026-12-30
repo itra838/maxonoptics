@@ -3,6 +3,7 @@
 // both show the default train and a train in the address is applied straight after hydration.
 import { useSyncExternalStore } from 'react'
 import { starterState, type TrainState } from './catalog'
+import { fullAddress, showAddress } from '@/lib/suite/private-address'
 import { decodeTrain, encodeTrain } from './permalink'
 
 interface Snapshot {
@@ -18,14 +19,14 @@ const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
 function read(): Snapshot {
-  snap ??= decodeTrain(window.location.search) ?? SERVER
+  snap ??= decodeTrain(fullAddress().search) ?? SERVER
   return snap
 }
 
 function subscribe(cb: () => void) {
   // Arriving again inside the app: an address with a train wins over what was left in memory.
   if (listeners.size === 0 && snap) {
-    const linked = decodeTrain(window.location.search)
+    const linked = decodeTrain(fullAddress().search)
     if (linked && encodeTrain(linked.state) !== encodeTrain(snap.state)) {
       snap = linked
       queueMicrotask(emit)
@@ -44,9 +45,9 @@ export function updateTrain(fn: (s: TrainState) => TrainState) {
   if (state === now.state) return
   snap = { state, issues: now.issues }
   emit()
-  // The address follows the instrument, so a reload or bookmark keeps the train.
+  // The address follows the instrument, so a reload or bookmark keeps the train. Notes stay out of it, in this tab.
   clearTimeout(timer)
-  timer = setTimeout(() => window.history.replaceState(null, '', `${window.location.pathname}?${encodeTrain(state)}`), 250)
+  timer = setTimeout(() => showAddress({ path: window.location.pathname, search: `?${encodeTrain(state)}`, hash: '' }), 250)
 }
 
 export function dismissIssues() {

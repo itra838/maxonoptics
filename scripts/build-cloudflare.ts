@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { catalogueVersion } from '../lib/commerce/catalogue-version'
+import { headersFile } from '../lib/seo/security-headers'
 
 async function main() {
   // The same public settings the site itself is built with.
@@ -30,6 +31,8 @@ async function main() {
     rmSync(root, { recursive: true })
   }
 
+  // Cloudflare reads this file and sends the rules with every page. It does not serve the file itself.
+  writeFileSync(join('out', '_headers'), headersFile())
   if (version) writeFileSync(join('out', 'catalogue-version.txt'), version)
 }
 

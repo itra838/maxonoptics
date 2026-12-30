@@ -2,6 +2,7 @@
 // Sends what a visitor does to Shopify's dashboard: pages, products, collections, searches and cart additions.
 // Nothing loads, and every call does nothing, when the store does not count visits.
 import { useSyncExternalStore } from 'react'
+import { hidePrivate } from '@/lib/suite/private-address'
 import { countsVisits, loadVisits, type Cart, type CartLineInput, type Consent } from '@/lib/commerce'
 
 type Visits = NonNullable<Awaited<ReturnType<typeof loadVisits>>>
@@ -15,12 +16,16 @@ export const useConsent = () => useSyncExternalStore(subscribe, () => consent, (
 let visits: Promise<Visits | null> | undefined
 /** Waits until the page has settled, so counting never slows it down. Earlier events wait in line. */
 const start = () => (visits ??= new Promise<void>((go) => {
+  window.addEventListener('hashchange', hidePrivate)
   if ('requestIdleCallback' in window) window.requestIdleCallback(() => go(), { timeout: 3000 })
   else setTimeout(go, 1200)
 }).then(() => loadVisits((c) => { consent = c; listeners.forEach((l) => l()) })).catch(() => null))
 
 const publish: Visits['publish'] = (event, payload) => {
-  if (countsVisits()) start().then((v) => v?.publish(event, payload))
+  if (!countsVisits()) return
+  hidePrivate()
+  // Again right before sending, and when Shopify sends later, after a yes: a link may have been opened meanwhile.
+  start().then((v) => { hidePrivate(); v?.publish(event, payload) })
 }
 
 export interface SeenProduct { id: string; title: string; vendor: string; variantId: string; variantTitle: string; price: number; sku: string | null }

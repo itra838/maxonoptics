@@ -26,6 +26,7 @@ import { TargetPlanner } from './TargetPlanner'
 import { NightPlan } from './NightPlan'
 import { CROPS, frameOptions, withBarlow, withScope } from '@/lib/astronomy/framing'
 import { quickTarget, refit, subjectOf } from '@/lib/sky-planner/saved-subject'
+import { fullAddress, showAddress } from '@/lib/suite/private-address'
 import { decodePlanLink, newUid, saveTarget, useNightPlan, type SavedTarget } from '@/lib/sky-planner/target-list'
 import { useVisibleTabs } from '@/lib/sky-planner/features'
 import { hasPhotoStep, isPlannerStep, outsideLabel, planSteps, type PlannerStep, type StepId } from '@/lib/sky-planner/plan-path'
@@ -255,18 +256,18 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
   // A photo from Check my photo, framed where it was taken; the address says where.
   const [photo, setPhoto] = useState<SavedTarget | null>(null)
   useEffect(() => {
-    const p = photoFrame(window.location.search)
+    const p = photoFrame(fullAddress().search)
     if (!p) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
     setPhoto(p)
     setPlanId(p.id)
     setPlanned({ id: p.id, uid: null })
-    window.history.replaceState(null, '', window.location.pathname + window.location.hash)
+    showAddress({ ...fullAddress(), search: '' })
   }, [])
   const [incoming, setIncoming] = useState<SavedTarget[] | null>(null)
   useEffect(() => {
     const read = () => {
-      const got = decodePlanLink(window.location.hash)
+      const got = decodePlanLink(fullAddress().hash)
       if (!got) return
       setIncoming(got)
       setListOpen(true)
@@ -690,7 +691,7 @@ export function Dashboard({ profile, onEdit, onSwitch }: { profile: PlannerProfi
           incoming={incoming}
           onIncomingDone={() => {
             setIncoming(null)
-            window.history.replaceState(null, '', window.location.pathname + window.location.search)
+            showAddress({ ...fullAddress(), hash: '' })
           }}
           window={model.window}
           obs={obs}

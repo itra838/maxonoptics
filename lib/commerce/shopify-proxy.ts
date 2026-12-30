@@ -23,7 +23,8 @@ export async function proxyStorefront(request: Request, version: string, { domai
   const headers = new Headers({ 'x-shopify-storefront-access-token': token, 'sec-shopify-storefront-origin': url.origin })
   for (const name of PASS) {
     const v = request.headers.get(name)
-    if (v !== null) headers.set(name, v)
+    // What is filled in on a tool's page can be part of its address. The page alone is enough for counting.
+    if (v !== null) headers.set(name, name === 'referer' && v.includes('/tools/') ? v.split(/[?#]/)[0] : v)
   }
   const cookie = (request.headers.get('cookie') ?? '').split(';').filter((c) => COOKIE.test(c)).join(';').trim()
   if (cookie) headers.set('cookie', cookie)

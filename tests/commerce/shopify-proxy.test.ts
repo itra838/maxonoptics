@@ -22,6 +22,12 @@ describe('the shop, reached from our own address', () => {
     expect(sent(f).headers.get('shopify-storefront-buyer-ip')).toBe('1.2.3.4')
   })
 
+  it('leaves out what a visitor filled in on a tool\'s page', async () => {
+    const f = upstream()
+    await proxyStorefront(post({ referer: 'https://site.example/tools/backfocus?v=1&p=x_o.mine' }), '2026-10', CFG, f)
+    expect(sent(f).headers.get('referer')).toBe('https://site.example/tools/backfocus')
+  })
+
   it('sends only Shopify\'s own cookies, and no other header a browser adds', async () => {
     const f = upstream()
     await proxyStorefront(post({ cookie: 'secret=1; _shopify_essential=a; other=2; _shopify_analytics=b', authorization: 'x' }), 'unstable', CFG, f)
